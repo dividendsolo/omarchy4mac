@@ -24,7 +24,7 @@ jobs:
       - run: for t in tests/*-test.sh; do echo "== $t"; bash "$t" || exit 1; done
 
   docs:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     timeout-minutes: 20
