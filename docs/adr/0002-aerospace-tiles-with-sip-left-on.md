@@ -11,7 +11,8 @@ repo is written in it.
 The bill arrives in what AeroSpace does not have: no groups, no scratchpad, no
 pin, no per-window opacity, and no gap toggle at runtime. Those v4 keys have
 no port here, and `docs/parity-v4.md` lists them as such. What is left is the
-workspace model this repo does ship: five workspaces per monitor, `alt-N` to
-the workspace whose number the key holds on whichever monitor holds it, and
-`cmd-shift-N` to move a window there, so the keys match the numbers on the
-bar.
+workspace model this repo does ship: five workspaces in total, not five per
+monitor. `alt-N` goes to workspace N on whatever monitor holds it, and
+`cmd-shift-N` moves the window there, so the keys match the numbers on the
+bar. A per-monitor count was tried and removed on 2026-11-24: it sent `alt-1`
+to workspace 2 on the right monitor and 4 on the laptop.
