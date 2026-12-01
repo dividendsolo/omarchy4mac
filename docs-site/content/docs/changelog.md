@@ -21,6 +21,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
   only when someone deployed it by hand, which is how the Tokyo Night pictures
   merged and stayed off the site.
 
+- The repo's CI asks GitHub for one macOS runner per run, not two. The `docs`
+  job moved to `ubuntu-latest`: the docs site is a Node project whose deployable
+  artifact is built on Linux already (its image builds it on
+  `node:24-bookworm-slim`, which is what serves the site), so none of its four
+  steps needs a Mac. GitHub's hosted macOS pool starves jobs: a job that gets no
+  runner in fifteen minutes is cancelled, GitHub concludes the whole run a
+  failure, and no step of it ever runs, so a commit whose checks all pass gets
+  filed as a bug (`main` at ce54eb05, twice that day). One macOS job per run
+  is half the chances of that. `tests/ci-test.sh` holds the shape.
+
 ## 2026-11-26
 
 - `install.sh` asks for a star at the end of a fresh install. The closing lines
