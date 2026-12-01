@@ -215,6 +215,11 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `tests/docs-links-test.sh` answers every external link with a live request,
   except a page of the docs site that the repo holds: the site is the static
   export of `docs-site/content/docs` and the deploy is a separate, manual step,
-  so a page is not a broken link between its commit and its deploy.
+  so a page is not a broken link between its commit and its deploy. The link is
+  broken only when the host answers 4xx (a 429 is the host asking us to slow
+  down, and a 5xx is its own fault) or does not answer at all, so a live check
+  of someone else's site never turns the build red over that site. The check
+  runs against a fixture on a local HTTP server too, so the rule is proven
+  without a third-party host.
 - Deployment: the docs site is a Vercel project built from `docs-site/`. There
   is no server; everything else runs on the Mac.
