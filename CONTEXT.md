@@ -73,15 +73,22 @@ bun tools/no-comments/check.ts --diff origin/main     the ban, on the lines a br
 bun tools/no-comments/strip.ts . [paths]              remove comments; name what it cannot
 ```
 
-`tests/*-test.sh` needs `starship` and `luajit` on PATH (the CI job installs
-both). A stub (sketchybar, aerospace, osascript, open, defaults, curl) goes on
-PATH with a shebang and a throwaway HOME, so no test touches the running
+`tests/*-test.sh` needs `starship` and `luajit` on PATH (CI's `check` job
+installs both). A stub (sketchybar, aerospace, osascript, open, defaults, curl)
+goes on PATH with a shebang and a throwaway HOME, so no test touches the running
 desktop; `tests/aerospace-test.sh` also reads the live AeroSpace and takes
 `ALLOW_ACCORDION="1 2"` for workspaces the user has switched to accordion.
 A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 ## Dangers
 
+- A GitHub-hosted macOS job can be cancelled before its first step, on GitHub's
+  side (actions/runner#4833): the jobs API reports the job `cancelled`,
+  `runner_name` empty, zero steps, about fifteen minutes after the run starts,
+  and the run holds no log to read. The foreman's gate reads that cancelled run
+  as a red CI, so a red-main card can name a commit whose checks pass. Read a
+  run's jobs before believing a red `origin/main`, and keep this repo to one
+  macOS job per run (omarchy4mac#142, #162, #163).
 - `~/.local/bin/<name>` is a symlink into the clone, so a script must find its
   own real folder by reading the link, and a helper added under `bin/` has no
   link there until `install.sh` runs again: a `git pull` has to be enough.
@@ -207,8 +214,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   page. The first `#` of the source becomes the page title, so the body must not
   repeat it.
 - `.github/workflows/ci.yml` runs by hand (`workflow_dispatch`) on the PR
-  branch, on a GitHub macOS runner: this repo is public, and the Jog runners
-  take private repos only, and its scripts use the Mac's own tools (BSD date).
+  branch, in two jobs. The `check` job runs the repo's whole check on a GitHub
+  macOS runner: this repo is public, the Jog runners take private repos only,
+  and the check's scripts use the Mac's own tools (BSD date). The `docs` job
+  runs on `ubuntu-latest`, because every step of it is Node (`npm ci`,
+  `check-content`, the static `next build`, `check-seo`) and the Kamal image
+  makes the same build on Linux: one macOS job per run is one request fewer on
+  a runner pool GitHub documents as capacity-constrained (omarchy4mac#163).
   The actions are pinned in `actions.lock` and `gh actions-lock --verify` fails
   a workflow that adds an unpinned one. Run
   `vps/scripts/actions-lock.py lock .` in the repo after adding an action.
