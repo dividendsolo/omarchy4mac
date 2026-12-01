@@ -207,10 +207,18 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   page. The first `#` of the source becomes the page title, so the body must not
   repeat it.
 - `.github/workflows/ci.yml` runs by hand (`workflow_dispatch`) on the PR
-  branch, on a GitHub macOS runner: this repo is public, and the Jog runners
-  take private repos only, and its scripts use the Mac's own tools (BSD date).
-  The actions are pinned in `actions.lock` and `gh actions-lock --verify` fails
-  a workflow that adds an unpinned one. Run
+  branch. The shell tests need a Mac (BSD date, `brew`), so that job runs on a
+  GitHub macOS runner: this repo is public, and the Jog runners take private
+  repos only. The `docs` job runs on `ubuntu-latest`, where the docs site's own
+  image builds it (`node:24-bookworm-slim`): a run asks for one macOS runner,
+  not two, because GitHub's hosted macOS pool starves jobs, and a starved job
+  is cancelled at GitHub's 15-minute assignment timeout with the run concluded
+  `failure` and no step run (`main` was filed as a bug twice that way on
+  2026-12-01). A red run whose job shows an empty `runner_name` and zero steps
+  is that starvation, not a failing test: read it with
+  `gh api repos/dividendsolo/omarchy4mac/actions/runs/<id>/jobs`. `tests/ci-test.sh`
+  holds the shape. The actions are pinned in `actions.lock` and
+  `gh actions-lock --verify` fails a workflow that adds an unpinned one. Run
   `vps/scripts/actions-lock.py lock .` in the repo after adding an action.
 - `tests/docs-links-test.sh` answers every external link with a live request,
   except a page of the docs site that the repo holds: the site is the static
