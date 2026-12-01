@@ -37,25 +37,35 @@ every link in the README, this content and the repo's `docs/`.
 
 ## Adding a page
 
-Write `content/docs/<name>.md` or `.mdx` with frontmatter (`title`, and
-`description` when it helps), then add `<name>` to `content/docs/meta.json`.
-Quote a description that contains a colon: YAML reads the rest as a nested
-mapping and the build stops.
+Write `content/docs/<name>.md` or `.mdx` with frontmatter (`title`, and a
+`description` — one sentence written for the search result), then add `<name>`
+to `content/docs/meta.json`. Quote a description that contains a colon: YAML
+reads the rest as a nested mapping and the build stops. `tests/docs-seo-test.sh`
+in the repo root fails on a page with no title or description, on two pages that
+share one, and on a description longer than 160 characters.
+
+A page reaches Google through `app/sitemap.ts`, which lists every page the
+content directory holds, and `app/robots.ts`, which allows crawling and names
+the sitemap. `npm run check-seo` reads the two files the build wrote and fails
+when the sitemap does not carry every page in `meta.json`, when a listed
+address has no built page, or when robots stops allowing crawlers. CI runs it
+after `npm run build` in the docs job.
 
 MDX parses `<` and `{` as JSX, so put anything like `<file>` or `<cmd>` in
 backticks, as the keybinding tables do.
 
 ## Deploy
 
-This directory is the Kamal app `omarchy4mac-docs` on ezio: a static export in
-an nginx image (`Dockerfile`, `nginx.conf`, `config/deploy.yml`), served at
-https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio
-deploys its own Kamal apps from `main`, so a merge puts the site live with no
-hand deploy; `omarchy4mac-docs` joins that registry in agent-stack#560. Never
-deploy this directory by hand. The Vercel project `omarchy4mac-docs` keeps a
-Git connection to this repo, but the Vercel team is soft blocked, so it serves
-nothing. The repo root's `CONTEXT.md` holds the same fact with the rest of the
-repo's facts.
+This directory is the Kamal app `omarchy4mac-docs` on ezio: the image builds
+this directory and nginx serves the static export from it (`Dockerfile`,
+`nginx.conf`, `config/deploy.yml`), with `/up` for the healthcheck, at
+https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio's
+pull-deploy deploys it from `main`, so a merge puts the site live with no hand
+deploy. Never deploy this directory by hand. The Vercel project
+`omarchy4mac-docs` keeps a Git connection to this repo, but the Vercel team is
+soft blocked until 2026-12-24, so it serves nothing. The repo root's
+`CONTEXT.md` holds the same fact with the rest of the repo's facts.
 
-Nothing here needs an env var; `NEXT_PUBLIC_SITE_URL` overrides the Open Graph
-address on a custom domain.
+Nothing here needs an env var; `NEXT_PUBLIC_SITE_URL` overrides the address the
+pages answer on — the Open Graph address, the sitemap and robots.txt — and the
+default is `https://omarchy4mac.dividendsolo.com`.

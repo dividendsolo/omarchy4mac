@@ -46,6 +46,13 @@ one when a fact changes, and checks the deployed page.
   `lib/omarchy4mac-cheat-sheet.ts` in dividendsolo/dividend-solo.
 - The one-line pitch: the GitHub repo description, the README's first line,
   the docs home, dividendsolo.com's project card.
+- The hire offer's entry price and window ("fixed price, fixed date, from
+  $500, live in 1 to 2 weeks"): the README's last line. The prices and their
+  delivery windows are `lib/tiers.ts` in dividendsolo/dividend-solo, read onto
+  its home page by `lib/home-offer.ts`.
+- The agent skill: `docs-site/public/SKILL.md`, served at
+  https://omarchy4mac.dividendsolo.com/SKILL.md; `tests/docs-skill-test.sh`
+  holds the commands it names and the score it quotes to the repo.
 - The deployed docs page, https://omarchy4mac.dividendsolo.com, served from the
   Kamal app `omarchy4mac-docs` (see Generated files and CI).
 
@@ -59,7 +66,7 @@ bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
 bin/no-comments                            the comment ban over every tracked file
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
 node docs-site/scripts/sync-content.mjs [--check]
-cd docs-site && npm ci && npm run check-content && npm run build
+cd docs-site && npm ci && npm run check-content && npm run build && npm run check-seo
 bun tools/no-comments/check.ts --diff origin/main     the ban, on the lines a branch adds
 bun tools/no-comments/strip.ts . [paths]              remove comments; name what it cannot
 ```
@@ -166,6 +173,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `NSStatusItem VisibleCC Item-0` default that guards AeroSpace's
   terminate-on-launch bug when its menu-bar icon is hidden;
   `com.omarchy-mac.theme-appearance` runs the light/dark listener.
+- `install.sh` asks for Accessibility before it starts AeroSpace or
+  Hammerspoon (omarchy4mac#111). macOS raises its own "would like to control
+  this computer" dialog the first time an app asks for the permission, and the
+  dialog outlives the app, so the permission has to come first. macOS lists an
+  app in that pane only after it has run once, so the step says to add a
+  missing app with + from /Applications. The launchd agent starts AeroSpace
+  right after the step, and the step starts Hammerspoon.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
@@ -196,16 +210,19 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   The actions are pinned in `actions.lock` and `gh actions-lock --verify` fails
   a workflow that adds an unpinned one. Run
   `vps/scripts/actions-lock.py lock .` in the repo after adding an action.
+- `tests/docs-links-test.sh` answers every external link with a live request,
+  except a page of the docs site that the repo holds: the site is the static
+  export of `docs-site/content/docs` and goes live when its merge to `main`
+  deploys, so a page is not a broken link between its commit and its deploy.
 - Deployment: the docs site is the Kamal app `omarchy4mac-docs` on ezio, built
   from `docs-site/` as a static export (`docs-site/Dockerfile`,
   `docs-site/nginx.conf`, `docs-site/config/deploy.yml`) and served at
   https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio
-  deploys its own Kamal apps from `main` (agent-stack's pull-deploy reads its
-  `vps/config/apps.json` and `PULL_APPS`), so a merge to `main` puts the site
-  live with no hand deploy; `omarchy4mac-docs` joins that registry in
-  agent-stack#560, and until it does nothing deploys the docs site; no agent
-  can either, because the deploy tool has no entry for it. The Vercel project
+  deploys it from `main`: agent-stack's pull-deploy carries it in
+  `vps/config/apps.json` and `PULL_APPS` (agent-stack#560), so a merge to
+  `main` puts the site live with no hand deploy, and the deploy tool's
+  `deploy_app omarchy4mac-docs` deploys `main` on demand. The Vercel project
   `omarchy4mac-docs` keeps its Git connection to this repo (`docs-site` as the
   root directory and `main` as the production branch), but the Vercel team is
-  soft blocked (agent-stack#552), so Vercel serves nothing here. Everything
-  else runs on the Mac.
+  soft blocked (fair-use CPU limit, agent-stack#552) until 2026-12-24, so
+  Vercel serves nothing here. Everything else runs on the Mac.

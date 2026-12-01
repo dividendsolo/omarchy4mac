@@ -5,15 +5,54 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-01
+
+- A merge to `main` puts the docs site live by itself. The site is the Kamal
+  app `omarchy4mac-docs` on ezio: a static export in an nginx image, behind the
+  Cloudflare tunnel. It moved there from the Vercel team, which is paused for
+  passing its plan's limits (agent-stack#552) and had answered `402` since
+  2026-11-24. ezio's pull-deploy now carries the app (agent-stack#560), so a
+  merge deploys it with no hand step. Before that, a docs change went live
+  only when someone deployed it by hand, which is how the Tokyo Night pictures
+  merged and stayed off the site.
+
+## 2026-11-26
+
+- `install.sh` asks for a star at the end of a fresh install. The closing lines
+  are the last thing an installer reads, and nothing there asked for one. A
+  fresh install now ends with "If it saved you an afternoon, a star helps:
+  https://github.com/dividendsolo/omarchy4mac". An update run and a dry run do
+  not show it, and it is never a prompt or a pause.
+
 ## 2026-11-25
 
-- The docs site answers again, from ezio. It moved off the Vercel team, which
-  is paused for passing its plan's limits (agent-stack#552), and where the page
-  had answered `402` since 2026-11-24. The site is the Kamal app
-  `omarchy4mac-docs` now: a static export in an nginx image, behind the
-  Cloudflare tunnel. ezio deploys its own Kamal apps from `main`, so a merge
-  puts the site live with no hand deploy; the app joins that registry in
-  agent-stack#560.
+- The docs site has five more pages, one per search the repo answers: a tiling
+  window manager on a Mac, the AeroSpace config, the SketchyBar config,
+  Hyprland on a Mac, and ricing a Mac. Each page answers its own search from
+  the config this repo installs, carries the search in its title and H1, and is
+  linked from `/docs` and the README, so the sitemap carries them too.
+  `docs/keyword-volumes.md` records what the keyword data and the Search
+  Console say, and the one rule the five were picked by: no volume source
+  reachable from the build machine can order those searches by volume.
+- The screenshots on the docs site load again. The static export pointed every
+  picture at Next's image route, which nginx does not serve, so each page showed
+  the alt text in place of the picture. The pictures are now served as the files
+  themselves, and `check-seo` fails the build when a page shows an image that
+  the export does not hold.
+- `install.sh` asks for Accessibility before it starts AeroSpace or
+  Hammerspoon. On a first run the launchd agent started AeroSpace and the
+  script opened Hammerspoon while neither had the permission, so macOS raised
+  its own "would like to control this computer" dialog for each app, and the
+  dialog stayed on screen after the switches were on and the apps restarted.
+  The permission step now comes first and starts Hammerspoon itself; AeroSpace
+  starts with the agent right after it. The step also says to add an app with
+  + from /Applications, because macOS lists an app only after it has run once.
+- The docs site serves `/SKILL.md`: the page an AI agent reads before it
+  touches a Mac for this repo. It says what omarchy4mac is, that it costs
+  nothing, how to look before it changes a Mac, and every command with what it
+  does. `/llms.txt` links it, and every markdown file the site serves now
+  answers `text/markdown` instead of arriving as a download, so an agent gets
+  the file itself.
 - The install waits for AeroSpace and Hammerspoon before it prints Done. It ends
   both with a signal (the `killall` the first run already needed) and waits until
   each is gone, then starts them again and waits until AeroSpace answers
@@ -39,6 +78,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
   the moment it found a link already in place; the install says "Rerun this
   script to update", so every update run failed. `link()` now returns success
   when the link is already there.
+- The docs pages now answer, in their first sentence, the five questions a Mac
+  user asks an AI, and `docs/ai-answers.md` records what ChatGPT, Perplexity
+  and Claude name for each one. On 2026-11-25 all of them named Omarchy itself
+  or AeroSpace, and none named omarchy4mac, so the docs home, Install and
+  "What you get" open on the answer instead of on a feature list: the home page
+  says omarchy4mac is Omarchy 4 for macOS and the Hyprland look without Linux,
+  Install says omarchy4mac puts Omarchy 4's desktop on a Mac with no Linux and
+  no dual boot,
+  and "What you get" opens on AeroSpace. Each page's `/llms.txt` line carries
+  the same answer.
 
 ## 2026-11-24
 

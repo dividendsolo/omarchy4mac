@@ -37,5 +37,16 @@ troubleshooting, the changelog, and the score against Omarchy v4.5.0 (75%).
 
 https://omarchy4mac.dividendsolo.com
 
+A search brought you here? The docs has a page for each of these:
+[tiling window manager for a Mac](https://omarchy4mac.dividendsolo.com/docs/tiling-window-manager-mac),
+[AeroSpace config](https://omarchy4mac.dividendsolo.com/docs/aerospace-config),
+[SketchyBar config](https://omarchy4mac.dividendsolo.com/docs/sketchybar-config),
+[Hyprland on a Mac](https://omarchy4mac.dividendsolo.com/docs/hyprland-on-mac),
+[mac rice](https://omarchy4mac.dividendsolo.com/docs/mac-rice).
+
 MIT. The reference for every behaviour is
 [omacom/omarchy](https://github.com/omacom/omarchy).
+
+I build AI droids for your GitHub repo: fixed price, fixed date, from $500,
+live in 1 to 2 weeks. If you want one built, see
+https://dividendsolo.com/work-with-me?utm_source=github&utm_medium=readme&utm_campaign=omarchy4mac

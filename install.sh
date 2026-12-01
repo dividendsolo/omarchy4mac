@@ -9,6 +9,7 @@ REPO="https://github.com/dividendsolo/omarchy4mac.git"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ORIG="$HOME/.local/state/omarchy4mac/originals"
+FRESH=0
 
 say()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m  !\033[0m %s\n' "$*"; WARNINGS=$((WARNINGS+1)); }
@@ -144,6 +145,7 @@ if [ -d "$DIR/.git" ]; then
   fi
   run git -C "$DIR" pull --ff-only
 else
+  FRESH=1
   if [ -e "$DIR" ]; then
     warn "$DIR exists but is not a git clone; the real run's 'git clone' will fail and stop"
   fi
@@ -259,6 +261,29 @@ if command -v swiftc >/dev/null 2>&1; then
 else
   say "swiftc not found; skipping the light/dark listener, its launchd agent, and video backgrounds"
 fi
+say "One manual step: Accessibility for AeroSpace and Hammerspoon"
+if [ "$DRY" = 1 ]; then
+  echo "    would: open System Settings on Accessibility, wait for both switches,"
+  echo "    would: then start Hammerspoon and the AeroSpace agent"
+else
+  echo "    System Settings opens on Privacy & Security > Accessibility."
+  echo "    Turn on AeroSpace and Hammerspoon. Neither has run yet, so if a"
+  echo "    switch is not in the list, add the app with + from /Applications:"
+  echo "    /Applications/AeroSpace.app and /Applications/Hammerspoon.app."
+  open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" || true
+  if [ -r /dev/tty ]; then
+    printf '    Press Return here when both switches are on... '
+    read -r _ </dev/tty || true
+    osascript -e 'quit app "System Settings"' >/dev/null 2>&1 || true
+    say "Starting Hammerspoon with its new permission"
+    stop_app AeroSpace
+    stop_app Hammerspoon
+    open -a Hammerspoon
+  else
+    echo "    No terminal to wait on: switch both on, then open AeroSpace and Hammerspoon again."
+  fi
+fi
+
 say "Loading launchd agents"
 run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 for p in "$SRC"/launchd/*.plist; do
@@ -377,23 +402,6 @@ if [ "$DRY" = 1 ]; then
   exit 0
 fi
 
-say "One manual step: Accessibility for AeroSpace and Hammerspoon"
-echo "    System Settings opens on Privacy & Security > Accessibility."
-echo "    Turn on AeroSpace and Hammerspoon there (close any other permission dialogs)."
-open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" || true
-if [ -r /dev/tty ]; then
-  printf '    Press Return here when both switches are on... '
-  read -r _ </dev/tty || true
-  say "Restarting AeroSpace and Hammerspoon with their new permission"
-  stop_app AeroSpace
-  stop_app Hammerspoon
-  open -a AeroSpace
-  open -a Hammerspoon
-  osascript -e 'quit app "System Settings"' >/dev/null 2>&1 || true
-else
-  echo "    No terminal to wait on: after you switch them on, open AeroSpace and Hammerspoon again."
-fi
-
 say "Waiting for AeroSpace and Hammerspoon to answer"
 wait_app AeroSpace aerospace list-workspaces --focused \
   || warn "AeroSpace did not answer; its keys wait until it starts"
@@ -407,4 +415,7 @@ fi
 say "Done. ⌥Return opens Ghostty. ⌥T switches to a random theme."
 say "⌥K shows every keybinding. ⌘⇧Space opens the menu. Rerun this script to update."
 say "Your previous Ghostty/btop/Neovim/Claude/Obsidian settings are saved in $ORIG."
+if [ "$FRESH" = 1 ]; then
+  say "If it saved you an afternoon, a star helps: https://github.com/dividendsolo/omarchy4mac"
+fi
 }

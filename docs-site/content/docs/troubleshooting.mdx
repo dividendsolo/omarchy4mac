@@ -11,8 +11,11 @@ print.
 
 Neither works until macOS gives it Accessibility. `install.sh` opens System
 Settings on Privacy & Security > Accessibility and waits: turn AeroSpace and
-Hammerspoon on, press Return, and it restarts both. If you clicked past it, add
-both by hand in the same pane and restart them.
+Hammerspoon on, press Return, and it starts both. The install starts them only
+after this step, so macOS raises no "would like to control this computer"
+dialog. macOS lists an app only after it has run once, so if a switch is not
+there yet, add the app with + from `/Applications`. If you clicked past the
+step, add and turn on both in the same pane and run `install.sh` again.
 
 ## A key does nothing
 
@@ -33,8 +36,7 @@ The installer hides the macOS menu bar and SketchyBar takes its place. macOS
 brings its own bar back whenever the pointer reaches the top edge, and it is
 drawn above windows, so it is under the pointer at that moment. The bar is
 drawn above the menu bar now, and the app's menu titles are under the bar.
-Press ⌘⇧/ to search an app's menus, or ⌘⌃⌥F to hide the bar and use the menu
-bar itself.
+Press ⌘⌃⌥F to hide the bar and use the menu bar itself.
 
 ## The bar shows `:finder:` or boxes instead of icons
 
