@@ -213,7 +213,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `tests/docs-links-test.sh` answers every external link with a live request,
   except a page of the docs site that the repo holds: the site is the static
   export of `docs-site/content/docs` and goes live when its merge to `main`
-  deploys, so a page is not a broken link between its commit and its deploy.
+  deploys, so a page is not a broken link between its commit and its deploy. The
+  link is broken only when the host answers 4xx (a 429 is the host asking us to
+  slow down, and a 5xx is its own fault) or does not answer at all, so a live
+  check of someone else's site never turns the build red over that site. The
+  check runs against a fixture on a local HTTP server too, so the rule is proven
+  without a third-party host.
 - Deployment: the docs site is the Kamal app `omarchy4mac-docs` on ezio, built
   from `docs-site/` as a static export (`docs-site/Dockerfile`,
   `docs-site/nginx.conf`, `docs-site/config/deploy.yml`) and served at

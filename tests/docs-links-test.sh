@@ -48,8 +48,8 @@ def resolves(path, src):
     return (src.parent / path).is_file() or (root / path).is_file()
 
 def status(url):
-    """The URL's status, following redirects. 200 is the only pass. A failure is
-    tried again twice: a rate limit or a slow host is not a broken link."""
+    """The URL's status, following redirects. A failure is tried again twice: a
+    rate limit or a slow host is not a broken link."""
     import time
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -68,6 +68,14 @@ def status(url):
         if attempt < 2:
             time.sleep(2)
     return code
+
+def broken(code):
+    """A client error (4xx) or no answer at all is a broken link. A 5xx is the
+    host answering with its own fault and a 429 is the host asking us to slow
+    down, so neither of those is our link broken."""
+    if not isinstance(code, int):
+        return True
+    return 400 <= code < 500 and code != 429
 
 external, internal, bad = set(), [], []
 for src in sources:
@@ -89,7 +97,7 @@ codes = {}
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
     for url, code in zip(sorted(external), pool.map(status, sorted(external))):
         codes[url] = code
-        if code != 200:
+        if broken(code):
             bad.append(f"{url} -> {code}")
 
 print(f"link check: {len(sources)} files, {len(external) + len(internal)} links "
@@ -107,6 +115,49 @@ BROKEN="$(printf '%s\n' "$OUT" | sed -n '/^  broken  /p' | sed 's/^  broken  //'
 BROKEN="${BROKEN//$'\n'/}"
 
 echo "Links:"
-check "every link answers 200 or resolves" "" "$BROKEN"
+check "no link is broken" "" "$BROKEN"
+
+echo "the verdict on a host that answers with its own fault:"
+
+SRV="$(mktemp -d)"; FIX="$(mktemp -d)"
+srv_stop() {
+  if [[ -n "${SRV_PID:-}" ]]; then kill "$SRV_PID" 2>/dev/null; fi
+  rm -rf "$SRV" "$FIX"
+  return 0
+}
+trap srv_stop EXIT
+
+read -r -d '' SRVPY <<'SRVPYEOF'
+import http.server, socketserver
+codes = {"/two": 200, "/gone": 404, "/slow": 429, "/five": 500}
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(codes.get(self.path, 404))
+        self.end_headers()
+        self.wfile.write(b"x")
+    def log_message(self, *parts):
+        pass
+server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+print(server.server_address[1], flush=True)
+server.serve_forever()
+SRVPYEOF
+
+python3 -c "$SRVPY" > "$SRV/port" 2> "$SRV/err" &
+SRV_PID=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$SRV/port" ]] && break; sleep 0.3; done
+PORT="$(head -1 "$SRV/port")"
+
+printf '# Fixture\n\n[two](http://127.0.0.1:%s/two)\n[gone](http://127.0.0.1:%s/gone)\n[slow](http://127.0.0.1:%s/slow)\n[faulty](http://127.0.0.1:%s/five)\n' \
+  "$PORT" "$PORT" "$PORT" "$PORT" > "$FIX/README.md"
+printf '# Fixture\n' > "$FIX/CHANGELOG.md"
+
+FIXBROKEN="$(python3 -c "$PY" "$FIX" | sed -n '/^  broken  /p' | sed 's/^  broken  //')"
+
+check "a 404 is a broken link" "yes" \
+  "$(printf '%s' "$FIXBROKEN" | grep -q '/gone -> 404' && echo yes || echo no)"
+check "a 429 is not a broken link" "yes" \
+  "$(printf '%s' "$FIXBROKEN" | grep -q '/slow -> 429' && echo no || echo yes)"
+check "a 500 is not a broken link" "yes" \
+  "$(printf '%s' "$FIXBROKEN" | grep -q '/five -> 500' && echo no || echo yes)"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
