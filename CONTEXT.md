@@ -53,10 +53,8 @@ one when a fact changes, and checks the deployed page.
 - The agent skill: `docs-site/public/SKILL.md`, served at
   https://omarchy4mac.dividendsolo.com/SKILL.md; `tests/docs-skill-test.sh`
   holds the commands it names and the score it quotes to the repo.
-- The docs site deploys to ezio from `docs-site/config/deploy.yml` (Kamal, and
-  nginx serves the static export) at https://omarchy4mac.dividendsolo.com.
-  Vercel project `omarchy4mac-docs` is soft-blocked (fair-use CPU limit) until
-  2026-12-24, and the site may move back there.
+- The deployed docs page, https://omarchy4mac.dividendsolo.com, served from the
+  Kamal app `omarchy4mac-docs` (see Generated files and CI).
 
 ## Commands
 
@@ -222,12 +220,22 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `vps/scripts/actions-lock.py lock .` in the repo after adding an action.
 - `tests/docs-links-test.sh` answers every external link with a live request,
   except a page of the docs site that the repo holds: the site is the static
-  export of `docs-site/content/docs` and the deploy is a separate, manual step,
-  so a page is not a broken link between its commit and its deploy. The link is
-  broken only when the host answers 4xx (a 429 is the host asking us to slow
-  down, and a 5xx is its own fault) or does not answer at all, so a live check
-  of someone else's site never turns the build red over that site. The check
-  runs against a fixture on a local HTTP server too, so the rule is proven
+  export of `docs-site/content/docs` and goes live when its merge to `main`
+  deploys, so a page is not a broken link between its commit and its deploy. The
+  link is broken only when the host answers 4xx (a 429 is the host asking us to
+  slow down, and a 5xx is its own fault) or does not answer at all, so a live
+  check of someone else's site never turns the build red over that site. The
+  check runs against a fixture on a local HTTP server too, so the rule is proven
   without a third-party host.
-- Deployment: the docs site is a Vercel project built from `docs-site/`. There
-  is no server; everything else runs on the Mac.
+- Deployment: the docs site is the Kamal app `omarchy4mac-docs` on ezio, built
+  from `docs-site/` as a static export (`docs-site/Dockerfile`,
+  `docs-site/nginx.conf`, `docs-site/config/deploy.yml`) and served at
+  https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio
+  deploys it from `main`: agent-stack's pull-deploy carries it in
+  `vps/config/apps.json` and `PULL_APPS` (agent-stack#560), so a merge to
+  `main` puts the site live with no hand deploy, and the deploy tool's
+  `deploy_app omarchy4mac-docs` deploys `main` on demand. The Vercel project
+  `omarchy4mac-docs` keeps its Git connection to this repo (`docs-site` as the
+  root directory and `main` as the production branch), but the Vercel team is
+  soft blocked (fair-use CPU limit, agent-stack#552) until 2026-12-24, so
+  Vercel serves nothing here. Everything else runs on the Mac.

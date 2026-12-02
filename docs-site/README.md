@@ -56,16 +56,16 @@ backticks, as the keybinding tables do.
 
 ## Deploy
 
-Kamal, from `config/deploy.yml`, to ezio: the image builds this directory and
-nginx serves the static export from it, with `/up` for the healthcheck.
+This directory is the Kamal app `omarchy4mac-docs` on ezio: the image builds
+this directory and nginx serves the static export from it (`Dockerfile`,
+`nginx.conf`, `config/deploy.yml`), with `/up` for the healthcheck, at
+https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio's
+pull-deploy deploys it from `main`, so a merge puts the site live with no hand
+deploy. Never deploy this directory by hand. The Vercel project
+`omarchy4mac-docs` keeps a Git connection to this repo, but the Vercel team is
+soft blocked until 2026-12-24, so it serves nothing. The repo root's
+`CONTEXT.md` holds the same fact with the rest of the repo's facts.
 
-```sh
-cd docs-site && kamal deploy
-```
-
-Vercel project `omarchy4mac-docs` is connected to this repo, and its
-deployments answer 402 (`DEPLOYMENT_DISABLED`) under a fair-use CPU limit until
-2026-12-24; the site may move back there. Nothing here needs an env var;
-`NEXT_PUBLIC_SITE_URL` overrides the address the pages answer on — the Open
-Graph address, the sitemap and robots.txt — and the default is
-`https://omarchy4mac.dividendsolo.com`.
+Nothing here needs an env var; `NEXT_PUBLIC_SITE_URL` overrides the address the
+pages answer on — the Open Graph address, the sitemap and robots.txt — and the
+default is `https://omarchy4mac.dividendsolo.com`.

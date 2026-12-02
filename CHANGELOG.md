@@ -7,6 +7,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-01
 
+- A merge to `main` puts the docs site live by itself. The site is the Kamal
+  app `omarchy4mac-docs` on ezio: a static export in an nginx image, behind the
+  Cloudflare tunnel. It moved there from the Vercel team, which is paused for
+  passing its plan's limits (agent-stack#552) and had answered `402` since
+  2026-11-24. ezio's pull-deploy now carries the app (agent-stack#560), so a
+  merge deploys it with no hand step. Before that, a docs change went live
+  only when someone deployed it by hand, which is how the Tokyo Night pictures
+  merged and stayed off the site.
+
 - The repo's CI asks GitHub for one macOS runner per run, not two. The `docs`
   job moved to `ubuntu-latest`: the docs site is a Node project whose deployable
   artifact is built on Linux already (its image builds it on
