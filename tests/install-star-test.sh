@@ -56,4 +56,13 @@ check "FRESH=1 is on the clone path, not the update path" "yes" \
   "$( [ -n "$F1" ] && [ -n "$UPD" ] && [ -n "$BREW" ] && [ "$F1" -gt "$UPD" ] && [ "$F1" -lt "$BREW" ] && echo yes || echo no )"
 check "the install stops on the first failure" 1 "$(grep -c '^set -euo pipefail$' "$ROOT/install.sh")"
 
+echo "the README asks for the same three things, in one section (omarchy4mac#173):"
+README="$ROOT/README.md"
+WANTS="$(awk '/^## If it helped$/{on=1;next} on&&/^## /{exit} on' "$README")"
+check "the README has the section" 1 "$(grep -c '^## If it helped$' "$README")"
+check "it names the repo for a star" 1 \
+  "$(printf '%s\n' "$WANTS" | grep -cF 'https://github.com/dividendsolo/omarchy4mac')"
+check "it asks for an issue" 1 "$(printf '%s\n' "$WANTS" | grep -ci 'open an issue')"
+check "it asks for one person told" 1 "$(printf '%s\n' "$WANTS" | grep -ci 'tell')"
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

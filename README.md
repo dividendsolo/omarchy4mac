@@ -29,6 +29,13 @@ Hammerspoon once, and opens the settings pane for it.
 - The menu tree on ⌘⇧Space, web apps as app windows, the herdr layouts, the
   `omarchy-*` commands, a ttfx screensaver, video backgrounds, theme intros.
 
+## If it helped
+
+A star points the next person at this repo: https://github.com/dividendsolo/omarchy4mac
+
+Something broken or missing? Open an issue. Know someone setting up a Mac?
+Tell them about this.
+
 ## Documentation
 
 The docs page carries the rest: the install steps and every option, all the

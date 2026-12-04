@@ -5,6 +5,14 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-04
+
+- The README now names what the project wants from someone it helped: a star,
+  an open issue, or one person told. A first install has ended with the star
+  line since 2026-11-26 and an update run stays silent, but a reader who never
+  runs the script lands on the README, and it asked for nothing
+  (omarchy4mac#173).
+
 ## 2026-12-01
 
 - A merge to `main` puts the docs site live by itself. The site is the Kamal
