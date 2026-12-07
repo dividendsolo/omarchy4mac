@@ -76,6 +76,34 @@ check "a login restarts the video background" grep -qxF "$W/clip.mp4" "$T/player
 check "the restarted player keeps running" player_alive
 teardown
 
+echo "a still's loop and the animations switch (Omarchy 4.6):"
+setup
+printf '#!/bin/bash\ncat "%s/power"\n' "$T" > "$STUBS/pmset"
+echo "Now drawing from 'AC Power'" > "$T/power"; chmod +x "$STUBS/pmset"
+mkdir -p "$W/loops"; : > "$W/jade_1.webp"; : > "$W/loops/jade_1.mp4"
+run "$W/jade_1.webp"
+check "on AC the still's loop plays" grep -qxF "$W/loops/jade_1.mp4" "$T/player.log"
+check "the loop's player keeps running" player_alive
+pid="$(cat "$H/.local/state/omarchy/background-video.pid" 2>/dev/null)"
+toggle >/dev/null
+rm -f "$T/player.log" "$T/picture.log"
+run --power
+check "Animations > Theme Intros stops the loop" bash -c "! kill -0 $pid 2>/dev/null"
+check "the still is the picture again" grep -qxF "$W/jade_1.webp" "$T/picture.log"
+toggle >/dev/null
+rm -f "$T/picture.log"
+run --power
+check "the switch back on resumes the loop" grep -qxF "$W/loops/jade_1.mp4" "$T/player.log"
+pkill -f "$H/.local/bin/omarchy-video-wallpaper" 2>/dev/null
+echo 1 > "$T/reduce"; rm -f "$T/player.log"
+run --power
+check "Reduce motion on keeps the loop off" test ! -e "$T/player.log"
+rm -f "$T/reduce"
+: > "$W/clip.mp4"; run "$W/clip.mp4"
+check "a video background is not replaced by a loop" grep -qxF "$W/clip.mp4" "$T/player.log"
+check "the video background keeps playing" player_alive
+teardown
+
 echo "a screen change (#69):"
 setup
 screens() { echo "$1" > "$T/arrangement"; }

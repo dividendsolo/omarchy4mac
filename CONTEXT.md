@@ -117,6 +117,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - Backgrounds land as `<theme>_<file>` under `~/Pictures/Wallpapers` so the
   cycler and `bin/omarchy-bg-set` find them by prefix. A theme intro is
   `backgrounds/intros/<stem>.mp4` next to the still.
+- A still's live loop (Omarchy 4.6) is `backgrounds/loops/<stem>.mp4` upstream,
+  synced from `omacom/omarchy-themes-loops` as
+  `~/Pictures/Wallpapers/loops/<theme>_<stem>.mp4`. It plays in the still's
+  place only on external power and with animations on: `omarchy-bg-set`,
+  `--reapply` and `--login` call `apply_loop`, and the
+  `com.omarchy-mac.background-power` agent runs `omarchy-bg-set --power` every
+  ten seconds, so a power change swaps loop and still within one poll.
 - `theme random` never repeats the current theme, keeps the last three in
   `~/.config/theme-switcher/recent`, and picks inside the system's light or dark
   bucket. One `mkdir` lock stops two switches from interleaving.
@@ -166,13 +173,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   window cannot go full screen in AeroSpace.
   `tests/window-fixes-test.sh` reads this list and fails when a float rule is
   missing from it.
-- Two launchd agents, templated in `launchd/` with `/Users/YOU` paths that
+- Three launchd agents, templated in `launchd/` with `/Users/YOU` paths that
   `install.sh` rewrites: `com.omarchy-mac.aerospace-keepalive` starts AeroSpace
   at login and relaunches it only on a crash (a clean quit stays quit, and a
   5 s throttle stops a crash loop), after writing the
   `NSStatusItem VisibleCC Item-0` default that guards AeroSpace's
   terminate-on-launch bug when its menu-bar icon is hidden;
-  `com.omarchy-mac.theme-appearance` runs the light/dark listener.
+  `com.omarchy-mac.theme-appearance` runs the light/dark listener;
+  `com.omarchy-mac.background-power` runs `omarchy-bg-set --power` every ten
+  seconds, and `install.sh` loads it only when `omarchy-video-wallpaper`
+  compiled.
 - `install.sh` asks for Accessibility before it starts AeroSpace or
   Hammerspoon (omarchy4mac#111). macOS raises its own "would like to control
   this computer" dialog the first time an app asks for the permission, and the
