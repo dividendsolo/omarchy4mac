@@ -39,6 +39,15 @@ binary is missing, runs `theme --sync`, and reloads the launchd agents so each
 one runs the new code. It prints the old and new commit and the number of
 commits pulled, and says "already up to date" when there is nothing new.
 
+`install.sh` loads a launchd agent, `com.omarchy-mac.update`, that runs
+`omarchy4mac-update` at 04:00 every day and again when the agent loads, so a
+merge to `main` reaches this Mac within a day without you running anything.
+The run writes to `~/Library/Logs/omarchy4mac-update.log`, and an update that
+refuses (local changes, another branch, local commits) puts its reason there
+and waits a day instead of retrying. Turn the daily run off with
+`launchctl bootout gui/$(id -u)/com.omarchy-mac.update`, and load it again
+with `launchctl load ~/Library/LaunchAgents/com.omarchy-mac.update.plist`.
+
 Running `install.sh` again still updates everything, packages and settings
 included.
 

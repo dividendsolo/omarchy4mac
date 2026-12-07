@@ -17,8 +17,12 @@ curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/insta
 Run the same command to update, or `omarchy4mac-update` once it is installed:
 that pulls `main`, links new commands, rebuilds a Swift helper the pull
 changed, resyncs the themes and reloads the launchd agents, and it refuses a
-checkout with local changes. The install asks for Accessibility for AeroSpace
-and Hammerspoon once, and opens the settings pane for it.
+checkout with local changes. The install also loads a launchd agent that runs
+`omarchy4mac-update` once a day, so `main` reaches the desktop on its own; it
+writes to `~/Library/Logs/omarchy4mac-update.log`, and
+`launchctl bootout gui/$(id -u)/com.omarchy-mac.update` turns the daily run
+off. The install asks for Accessibility for AeroSpace and Hammerspoon once, and
+opens the settings pane for it.
 
 ## What you get
 

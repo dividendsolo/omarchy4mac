@@ -216,7 +216,7 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   window cannot go full screen in AeroSpace.
   `tests/window-fixes-test.sh` reads this list and fails when a float rule is
   missing from it.
-- Three launchd agents, templated in `launchd/` with `/Users/YOU` paths that
+- Four launchd agents, templated in `launchd/` with `/Users/YOU` paths that
   `install.sh` rewrites: `com.omarchy-mac.aerospace-keepalive` starts AeroSpace
   at login and relaunches it only on a crash (a clean quit stays quit, and a
   5 s throttle stops a crash loop), after writing the
@@ -225,7 +225,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `com.omarchy-mac.theme-appearance` runs the light/dark listener;
   `com.omarchy-mac.background-power` runs `omarchy-bg-set --power` every ten
   seconds, and `install.sh` loads it only when `omarchy-video-wallpaper`
-  compiled.
+  compiled; `com.omarchy-mac.update` runs `omarchy4mac-update` at 04:00 every
+  day and at load, with no `KeepAlive`, so a refused update waits a day
+  instead of retrying, and its stdout and stderr both go to
+  `~/Library/Logs/omarchy4mac-update.log`. `uninstall.sh` names every label in
+  one loop, and `tests/install-services-test.sh` fails when a plist's label is
+  missing from it.
 - `install.sh` asks for Accessibility before it starts AeroSpace or
   Hammerspoon (omarchy4mac#111). macOS raises its own "would like to control
   this computer" dialog the first time an app asks for the permission, and the

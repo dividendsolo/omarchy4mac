@@ -73,7 +73,7 @@ for s in sketchybar borders; do
   pgrep -x "$s" >/dev/null 2>&1 && run pkill -x "$s" || true
 done
 say "Unloading launchd agents"
-for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance com.omarchy-mac.background-power; do
+for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance com.omarchy-mac.background-power com.omarchy-mac.update; do
   plist="$HOME/Library/LaunchAgents/$label.plist"
   if [ -f "$plist" ]; then
     run launchctl unload "$plist" 2>/dev/null || true
@@ -284,7 +284,7 @@ if [ "$PURGE" = 1 ]; then
   run rm -rf "$HOME/.config/theme-switcher"
   run rm -rf "$HOME/.config/omarchy"
   run rm -rf "$HOME/.local/state/omarchy4mac"
-  run rm -f "$HOME/Library/Logs/aerospace-keepalive.log" "$HOME/Library/Logs/theme-appearance.log"
+  run rm -f "$HOME/Library/Logs/aerospace-keepalive.log" "$HOME/Library/Logs/theme-appearance.log" "$HOME/Library/Logs/omarchy4mac-update.log"
   if command -v cargo >/dev/null 2>&1 && cargo install --list 2>/dev/null | grep -q '^ttfx '; then
     run cargo uninstall ttfx
   fi

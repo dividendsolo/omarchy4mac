@@ -12,6 +12,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `install.sh` loads a fourth launchd agent, `com.omarchy-mac.update`, that runs
+  `omarchy4mac-update` at 04:00 every day and once when the agent loads, so a
+  merge to `main` reaches the Mac within a day with nothing to run by hand. The
+  agent has no `KeepAlive`: a run that refuses (uncommitted changes, another
+  branch, commits `origin/main` does not have) writes its reason to
+  `~/Library/Logs/omarchy4mac-update.log` and waits for the next day instead of
+  retrying. `uninstall.sh` unloads and deletes the agent, `--purge` deletes its
+  log, and `launchctl bootout gui/$(id -u)/com.omarchy-mac.update` turns the
+  daily run off. `tests/install-services-test.sh` holds the plist, the install
+  load and the uninstall unload, and fails when a plist's label is missing from
+  the uninstall loop (omarchy4mac#206).
 - `⌘⇧⌃⌥C` records the screen, the Omarchy 4.6 way: the first press starts a
   recording with no microphone track, the same keys stop it, and the movie
   lands in `~/Pictures`. `bin/omarchy-screen-record` is the whole toggle: it
