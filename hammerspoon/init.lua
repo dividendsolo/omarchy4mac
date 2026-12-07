@@ -101,7 +101,7 @@ local bindings = {
   { "SUPER + CTRL + ALT + B",   "Battery toast" },
   { "SUPER + ESC",              "System menu (Lock/Sleep/Restart/…)" },
 
-  { "SUPER + ALT + SPACE",      "Apps launcher (curated)" },
+  { "SUPER + ALT + SPACE",      "Apps launcher (every app, with versions)" },
   { "SUPER + SHIFT + SPACE",    "Omarchy control menu" },
   { "SUPER + CTRL + SHIFT + SPACE", "Theme chooser" },
   { "SUPER + CTRL + T",         "Theme chooser" },
@@ -698,19 +698,11 @@ showTimezoneChooser = function()
   timezoneChooser:show()
 end
 
-local apps = {
-  { name = "1Password",        sub = "Passwords",         action = function() hs.application.launchOrFocus("1Password") end },
+local shortcuts = {
   { name = "Basecamp",         sub = "Web",               action = function() hs.execute("open https://3.basecamp.com") end },
   { name = "Bluetooth",        sub = "Settings",          action = function() hs.execute([[open "x-apple.systempreferences:com.apple.BluetoothSettings"]]) end },
-  { name = "Brave",            sub = "Browser",           action = function() hs.application.launchOrFocus("Brave Browser") end },
-  { name = "Calculator",       sub = "Math",              action = function() hs.application.launchOrFocus("Calculator") end },
-  { name = "Chrome",           sub = "Browser",           action = function() hs.application.launchOrFocus("Google Chrome") end },
-  { name = "Claude",           sub = "AI",                action = function() hs.application.launchOrFocus("Claude") end },
-  { name = "Discord",          sub = "Comms",             action = function() hs.application.launchOrFocus("Discord") end },
-  { name = "Docker",           sub = "Containers",        action = function() hs.application.launchOrFocus("Docker") end },
   { name = "Figma",            sub = "Web · figma.com",   action = function() hs.execute("open https://figma.com") end },
   { name = "Finder",           sub = "Files",             action = function() hs.application.launchOrFocus("Finder") end },
-  { name = "Ghostty",          sub = "Terminal",          action = function() hs.execute("open -na Ghostty") end },
   { name = "Ghostty + nvim",   sub = "Editor",            action = function() hs.execute("open -na Ghostty --args -e nvim") end },
   { name = "GitHub",           sub = "Web · github.com",  action = function() hs.execute("open https://github.com") end },
   { name = "Google Contacts",  sub = "Web",               action = function() hs.execute("open https://contacts.google.com") end },
@@ -719,34 +711,48 @@ local apps = {
   { name = "HEY (mail)",       sub = "Web",               action = function() hs.execute("open https://app.hey.com") end },
   { name = "HEY Calendar",     sub = "Web",               action = function() hs.execute("open https://app.hey.com/calendar") end },
   { name = "Lazygit",          sub = "Ghostty + lazygit", action = function() hs.execute("open -na Ghostty --args -e lazygit") end },
-  { name = "LocalSend",        sub = "Cross-device file share", action = function() hs.application.launchOrFocus("LocalSend") end },
-  { name = "mpv",              sub = "Media player",      action = function() hs.application.launchOrFocus("mpv") end },
-  { name = "OBS Studio",       sub = "brew install --cask obs", action = function() hs.application.launchOrFocus("OBS") end },
-  { name = "Obsidian",         sub = "Notes",             action = function() hs.application.launchOrFocus("Obsidian") end },
-  { name = "Pinta",            sub = "Image editor",      action = function() hs.application.launchOrFocus("Pinta") end },
-  { name = "Signal",           sub = "Comms",             action = function() hs.application.launchOrFocus("Signal") end },
-  { name = "Slack",            sub = "Comms",             action = function() hs.application.launchOrFocus("Slack") end },
-  { name = "Spotify",          sub = "Music",             action = function() hs.application.launchOrFocus("Spotify") end },
-  { name = "System Settings",  sub = "macOS preferences", action = function() hs.application.launchOrFocus("System Settings") end },
-  { name = "Typora",           sub = "Markdown",          action = function() hs.application.launchOrFocus("Typora") end },
-  { name = "WhatsApp",         sub = "Comms",             action = function() hs.application.launchOrFocus("WhatsApp") end },
   { name = "X (Twitter)",      sub = "Brave web app",     action = function() hs.application.launchOrFocusByBundleID("com.brave.Browser.app.lodlkdfmihgonocnmddehnfgiljnadcf") end },
   { name = "YouTube",          sub = "Brave web app",     action = function() hs.application.launchOrFocusByBundleID("com.brave.Browser.app.agimnkijcaahngcdmfeangaknmldooml") end },
 }
 
-for _, m in ipairs(MICROSOFT) do table.insert(apps, { name = m.text, sub = m.sub, action = m.action }) end
-table.sort(apps, function(x, y) return x.name:lower() < y.name:lower() end)
+local function installedApps()
+  local found = {}
+  local list = hs.execute(shellQuote(D .. "/bin/omarchy-apps"))
+  for line in (list or ""):gmatch("[^\r\n]+") do
+    local name, version, path = line:match("^(.-)\t(.-)\t(.+)$")
+    if name and path then
+      found[#found + 1] = { name = name, sub = version,
+        action = function() hs.task.new("/usr/bin/open", nil, { path }):start() end }
+    end
+  end
+  return found
+end
+
+local function appRows()
+  local rows = installedApps()
+  local named = {}
+  for _, app in ipairs(rows) do named[app.name:lower()] = true end
+  local extras = {}
+  for _, shortcut in ipairs(shortcuts) do table.insert(extras, shortcut) end
+  for _, m in ipairs(MICROSOFT) do table.insert(extras, { name = m.text, sub = m.sub, action = m.action }) end
+  for _, extra in ipairs(extras) do
+    if not named[extra.name:lower()] then table.insert(rows, extra) end
+  end
+  table.sort(rows, function(x, y) return x.name:lower() < y.name:lower() end)
+  return rows
+end
 
 local appsChooser
 showAppsMenu = function()
   if closeIfOpen(appsChooser) then return end
+  local rows = appRows()
   local colors = themeColors()
   local choices = {}
-  for i, app in ipairs(apps) do
+  for i, app in ipairs(rows) do
     table.insert(choices, { text = app.name, subText = app.sub, idx = i })
   end
   appsChooser = hs.chooser.new(function(choice)
-    if choice and apps[choice.idx] then apps[choice.idx].action() end
+    if choice and rows[choice.idx] then rows[choice.idx].action() end
   end)
   appsChooser:choices(choices)
   appsChooser:width(25)
