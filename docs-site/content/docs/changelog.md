@@ -12,6 +12,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- Setup has a Region section, the Omarchy 4.6 place for language, timezone and
+  formats. It opens the Mac's Language & Region pane, sets the timezone from a
+  list of every zone on the system, and sets the measurement units, the first
+  day of the week and the short date format. macOS asks for the admin password
+  to change the clock, and the picker does the same; the other three are plain
+  `defaults` writes. They live in `bin/omarchy-region`, where a bare word
+  prints what macOS has now (`omarchy-region measurement`, `weekday`, `date`,
+  `timezone`), so the menu row and its checkmark always show the truth
+  (omarchy4mac#185).
 - The terminal can read and change the network, and check the hardware, the
   Omarchy 4.6 way. `bin/omarchy-network` prints Wi-Fi, Ethernet and Bluetooth
   state, one line each, and `omarchy-network wifi|ethernet|bluetooth on|off`
