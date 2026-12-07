@@ -30,6 +30,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   prints what macOS has now (`omarchy-region measurement`, `weekday`, `date`,
   `timezone`), so the menu row and its checkmark always show the truth
   (omarchy4mac#185).
+- The terminal can read and change the network, and check the hardware, the
+  Omarchy 4.6 way. `bin/omarchy-network` prints Wi-Fi, Ethernet and Bluetooth
+  state, one line each, and `omarchy-network wifi|ethernet|bluetooth on|off`
+  changes one and prints the result. `bin/omarchy-rollcall` prints one line per
+  subsystem (Wi-Fi, Ethernet, Bluetooth, audio, display, camera), marks each
+  line `ok`, `skip` or `fail`, and exits 1 when a line fails. Wi-Fi and Ethernet
+  come from `networksetup`, Bluetooth from `blueutil` (now in the Brewfile), and
+  the rest from `system_profiler` (omarchy4mac#183).
 
 - `⌘⌃X` opens the agents panel, the Omarchy 4.6 way to pick an agent. It lists
   every agent installed on this Mac with its current usage, and picking one
