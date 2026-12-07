@@ -14,7 +14,27 @@ maintainer's Mac runs from a clone of it, the same as yours.
   it here. The row dims and reads "✓ signed in" once `gh auth token` finds a stored token,
   and after the token is pasted, `gh auth setup-git` teaches git to ask `gh` for
   it (omarchy4mac#184).
-
+- `⌥↩` opens a terminal in the folder Finder is showing. `bin/omarchy-terminal`
+  reads the front app's bundle id with the window's pid in one AeroSpace call,
+  so when Finder is front it asks Finder for the front window's folder and
+  Ghostty opens there; asking Finder is the only `osascript` read, and the
+  first press raises macOS's Automation prompt for AeroSpace, once. A focused
+  terminal keeps its own shell's folder, an app with no shell of its own still
+  lands in your home folder, and a Finder window whose folder is gone — or no
+  Finder window at all — lands there too. `tests/terminal-test.sh` holds both
+  paths (omarchy4mac#188).
+- A display that comes or goes now settles the workspaces before you touch a
+  key. Hammerspoon's screen watcher runs `bin/omarchy-settle-displays` two
+  seconds after the change, and it re-reads `aerospace list-monitors` until
+  the set stops changing. AeroSpace re-reads its displays inside a command,
+  so that read is what puts each workspace on its home monitor from
+  `[workspace-to-monitor-force-assignment]` in `aerospace/aerospace.toml`, or
+  on the first present fallback in that list, and what brings it back when
+  the display returns. `move-workspace-to-monitor` cannot do it: AeroSpace
+  refuses that command for a workspace with a force assignment. The same
+  watcher still reapplies the background. The script puts both Homebrew
+  folders on its PATH, since Hammerspoon starts it with launchd's PATH
+  (omarchy4mac#187).
 - Notifications stay quiet while a window is fullscreen, the Omarchy 4.6 way.
   Every two seconds Hammerspoon asks AeroSpace whether a visible workspace holds
   a fullscreen window. On the way in it runs the user shortcut "Get Current

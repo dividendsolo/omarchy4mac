@@ -152,6 +152,18 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
   else right, else left).
+- A display that comes or goes is settled by `bin/omarchy-settle-displays`,
+  which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs from the
+  clone (`D .. "/bin/..."`, so a `git pull` is enough) 2 s after the change:
+  it re-reads `aerospace list-monitors` until the set stops
+  changing. AeroSpace re-reads the displays only inside a command session
+  (`server.swift` runs every CLI command through `runLightSession`), and its
+  own `workspace-to-monitor-force-assignment` resolution then puts each
+  workspace on the first present pattern in the toml, so the home map stays
+  in `aerospace/aerospace.toml` and a config reload cannot lose it. No script
+  moves a workspace by hand: AeroSpace refuses `move-workspace-to-monitor`
+  for a force-assigned workspace ("workspace-to-monitor-force-assignment
+  doesn't allow it").
 - `outer.top = 40` is the 32-pixel SketchyBar height plus the 8-pixel gap.
 - `cmd-shift-x` and `cmd-shift-alt-x` open x.com with `open`, so Finicky
   routes them to Brave. `cmd-ctrl-s` opens LocalSend, the share menu; the
@@ -202,6 +214,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
+  front window folder when Finder is front: `bin/omarchy-terminal` reads the
+  front app's bundle id with its pid in one AeroSpace call, so `osascript` (and
+  macOS's Automation prompt for AeroSpace, on the first press) is reached only
+  while Finder is front. A Finder folder that is gone, or no Finder window at
+  all, lands in the home folder.
 - `⌘⌃X` opens the agents panel (Omarchy 4.6). `bin/omarchy-agents` builds the
   rows: every agent `bin/omarchy-default-agent --list` names whose command is
   installed, with its usage from `bin/omarchy-agent-usage` (claude, codex,
