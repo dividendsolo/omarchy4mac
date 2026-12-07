@@ -70,6 +70,9 @@ bin/omarchy4mac-update                     pull main, relink the bin scripts, re
                                            helper, theme --sync, reload the launchd agents
 bin/omarchy-apps                            every installed app, its version and its bundle path
 bin/no-comments                            the comment ban over every tracked file
+tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --email <e>
+                                           rewrite an identity domain out of every ref; --push
+                                           force-pushes the branch heads and the tags
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
 node docs-site/scripts/sync-content.mjs [--check]
 cd docs-site && npm ci && npm run check-content && npm run build && npm run check-seo
@@ -106,6 +109,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   own timeout does not cover that case. It is what a fresh install hit right
   after its Done line. A script calls `hs` only while `pgrep -x Hammerspoon`
   answers; `bin/theme`, `install.sh` and `uninstall.sh` each guard it that way.
+- `tools/scrub-history/scrub-history` rewrites every ref of the repo it is
+  given: a commit id changes, so every other clone of that repo needs
+  `git fetch && git reset --hard origin/<branch>` after the push, and the old
+  commits stay reachable through the pull request refs and the forks. It
+  prints no address it finds and no credential from a repository URL, and it
+  pushes only with `--push`.
 - The first `install.sh` run snapshots every setting `theme` rewrites, plus
   `~/.zshrc`, into `~/.local/state/omarchy4mac/originals`. Later runs leave that
   snapshot alone; `uninstall.sh` is the only thing that puts it back.

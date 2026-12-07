@@ -18,6 +18,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
   daily run off. `tests/install-services-test.sh` holds the plist, the install
   load and the uninstall unload, and fails when a plist's label is missing from
   the uninstall loop (omarchy4mac#206).
+- `tools/scrub-history/scrub-history` takes one identity domain out of a
+  repo's whole history. It rewrites the author, committer and tagger names and
+  emails, a name field that holds an address included, and the
+  `Co-authored-by:` trailers that a mailmap never reads. It then fails unless
+  every ref keeps its commits, trees, subjects and dates and no address at
+  the domain is left. It prints no address it finds, and it force-pushes the branch
+  heads and the tags only with `--push`; every other clone of that repo then
+  needs `git fetch && git reset --hard origin/<branch>`. `tests/scrub-history-test.sh`
+  holds the name field, the trailer, a second branch, an annotated tag and a
+  bare origin (omarchy4mac#175).
 - `⌘⇧⌃⌥C` records the screen, the Omarchy 4.6 way: the first press starts a
   recording with no microphone track, the same keys stop it, and the movie
   lands in `~/Pictures`. `bin/omarchy-screen-record` is the whole toggle: it
