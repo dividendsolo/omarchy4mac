@@ -28,6 +28,8 @@ while [[ \$# -gt 0 ]]; do
 done
 exit 0
 EOF
+  printf '#!/bin/bash\n' > "$STUBS/defaults"
+  printf '#!/bin/bash\ncat "$T/power" 2>/dev/null\n' > "$STUBS/pmset"
   printf '#!/bin/bash\necho "pgrep $*" >> "%s"\n[[ "$*" == *Hammerspoon* ]]\n' "$LOG" > "$STUBS/pgrep"
   chmod +x "$STUBS"/*
 }
@@ -279,6 +281,7 @@ check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
 check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '$H/.config/theme-switcher/cache/catppuccin/neovim.lua'"
 [[ "$CODE" -eq 0 ]] || cat "$T/sync.txt"
 run gruvbox
+for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$T/player.log" ]] && break; sleep 0.2; done
 check "a switch to Gruvbox plays the intro it synced" \
   grep -qxF -- "--once $H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4" "$T/player.log"
 rm "$T/repo/OMARCHY_INTROS_COMMIT"
