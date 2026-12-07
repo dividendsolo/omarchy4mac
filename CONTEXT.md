@@ -230,6 +230,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- `Setup › Git` (Omarchy 4.6) opens GitHub's new-token page with the port's
+  scopes filled (`repo,workflow,write:packages,read:org`) and the Mac named in
+  the token description, then runs `gh auth login` in a Ghostty window,
+  installing the GitHub CLI first when it is missing. The row dims and reads
+  "✓ signed in" when `gh auth token --hostname github.com` finds a token, a
+  local check with no network call, so the menu never waits on GitHub. A menu
+  row's done text is the item's `presentText`, "✓ installed" by default.
 - `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
   `weekday`, `date` and `timezone` print what macOS has now, and the same word
   with a value writes it, so a menu row and its checkmark show what macOS
