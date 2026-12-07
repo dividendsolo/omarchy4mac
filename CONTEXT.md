@@ -158,7 +158,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   DirectDisplayID through `sketchybar --query displays` to an arrangement id.
   Centre items (clock, weather, theme name, sunset, stand-up) draw on the
   external screens only; their right-side copies cover the notched built-in
-  panel. Right items lay out right-to-left in add order.
+  panel. Right items lay out right-to-left in add order. The weather item and
+  the update count also run on `wifi_change`, and each one draws itself again
+  at the first fetch that works, so a reconnect fills them in within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
 - Floats: every app whose windows open floating, ported from Omarchy's
