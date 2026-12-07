@@ -212,30 +212,14 @@ else
   brew bundle --file="$DIR/Brewfile"
 fi
 
-link() {
-  local src="$DIR/$1" dst="$2"
-  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
-    [ "$DRY" = 1 ] && echo "    ok: ${dst/#$HOME/$TILDE} already linked"
-    return 0
-  fi
-  if [ -e "$dst" ] || [ -L "$dst" ]; then
-    say "  backing up $dst -> $dst.bak-$STAMP"
-    run mv "$dst" "$dst.bak-$STAMP"
-  fi
-  [ "$DRY" = 1 ] || mkdir -p "$(dirname "$dst")"
-  run ln -s "$src" "$dst"
-}
+source "$SRC/lib/omarchy4mac-steps.sh"
 say "Linking config"
 link aerospace/aerospace.toml   "$HOME/.aerospace.toml"
 link sketchybar                 "$HOME/.config/sketchybar"
 link borders                    "$HOME/.config/borders"
 link starship/starship.toml     "$HOME/.config/starship.toml"
 link hammerspoon/init.lua       "$HOME/.hammerspoon/init.lua"
-for f in "$SRC"/bin/*; do
-  name="${f##*/}"
-  case "$name" in *.swift) continue ;; esac
-  link "bin/$name" "$HOME/.local/bin/$name"
-done
+omarchy_link_bin "$SRC"
 run mkdir -p "$HOME/.config/omarchy/branding"
 [ -e "$HOME/.config/omarchy/branding/screensaver.txt" ] && { [ "$DRY" = 0 ] || echo "    ok: screensaver.txt exists, kept"; } || run cp "$DIR/omarchy/screensaver.txt" "$HOME/.config/omarchy/branding/screensaver.txt"
 
@@ -254,9 +238,9 @@ fi
 LISTENER=0; PLAYER=0
 if command -v swiftc >/dev/null 2>&1; then
   say "Compiling the light/dark listener"
-  run swiftc -O -o "$HOME/.local/bin/theme-appearance-listener" "$DIR/bin/theme-appearance-listener.swift" && LISTENER=1
+  omarchy_build_swift "$SRC" theme-appearance-listener && LISTENER=1
   say "Compiling the video background player"
-  if run swiftc -O -o "$HOME/.local/bin/omarchy-video-wallpaper" "$DIR/bin/omarchy-video-wallpaper.swift"; then
+  if omarchy_build_swift "$SRC" omarchy-video-wallpaper; then
     PLAYER=1
   else
     warn "video backgrounds and theme intros are off until omarchy-video-wallpaper builds"
@@ -288,18 +272,7 @@ else
 fi
 
 say "Loading launchd agents"
-run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
-for p in "$SRC"/launchd/*.plist; do
-  name="${p##*/}"; dst="$HOME/Library/LaunchAgents/$name"
-  case "$name" in
-    *theme-appearance*) [ "$LISTENER" = 1 ] || continue ;;
-    *background-power*) [ "$PLAYER" = 1 ] || continue ;;
-  esac
-  if [ "$DRY" = 1 ]; then echo "    would: install ${dst/#$HOME/$TILDE} and launchctl load it"; continue; fi
-  sed "s|/Users/YOU|$HOME|g" "$p" > "$dst"
-  launchctl unload "$dst" 2>/dev/null || true
-  launchctl load "$dst"
-done
+omarchy_load_launchd "$SRC"
 
 if command -v cargo >/dev/null 2>&1 && ! command -v ttfx >/dev/null 2>&1; then
   say "Building ttfx for the screensaver"

@@ -63,6 +63,8 @@ install.sh                                  install or update, from a clone or `
 install.sh --dry-run                        print what a real run would do, change nothing
 uninstall.sh [-h] [--dry-run] [--purge] [--remove-packages]
 bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
+bin/omarchy4mac-update                     pull main, relink the bin scripts, rebuild a changed Swift
+                                           helper, theme --sync, reload the launchd agents
 bin/omarchy-apps                            every installed app, its version and its bundle path
 bin/no-comments                            the comment ban over every tracked file
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check

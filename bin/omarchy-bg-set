@@ -46,7 +46,7 @@ stop_video() {
 }
 
 start_video() {
-  [[ -x "$PLAYER" ]] || { echo "omarchy-video-wallpaper is not built: rerun install.sh" >&2; return 1; }
+  [[ -x "$PLAYER" ]] || { echo "omarchy-video-wallpaper is not built: run omarchy4mac-update, or rerun install.sh" >&2; return 1; }
   mkdir -p "$STATE"
   nohup "$PLAYER" "$1" >/dev/null 2>&1 &
   echo $! > "$PID_FILE"
