@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TYPES="txt md conf"
+APPS="${OMARCHY_APP_DIRS:-/Applications:$HOME/Applications:/System/Applications}"
+EDITORS="com.barebones.bbedit|BBEdit|BBEdit.app
+com.todesktop.230313mzl4w4u92|Cursor|Cursor.app
+com.panic.Nova|Nova|Nova.app
+com.sublimetext.4|Sublime Text|Sublime Text.app
+com.apple.TextEdit|TextEdit|TextEdit.app
+abnerworks.Typora|Typora|Typora.app
+com.microsoft.VSCode|Visual Studio Code|Visual Studio Code.app
+dev.zed.Zed|Zed|Zed.app"
+
+die() { printf 'omarchy-editor: %s\n' "$1" >&2; exit 1; }
+
+usage() {
+  cat >&2 <<'USAGE'
+usage: omarchy-editor --list          the installed text editors
+usage: omarchy-editor <bundle id>     make it open .txt, .md and .conf
+USAGE
+  exit 1
+}
+
+installed() {
+  local dir
+  local IFS=:
+  for dir in $APPS; do
+    if [ -d "$dir/$1" ]; then return 0; fi
+  done
+  return 1
+}
+
+handler() {
+  command -v duti >/dev/null || return 0
+  duti -x txt 2>/dev/null | sed -n 3p || true
+}
+
+row() {
+  local want="$1" bundle name app
+  while IFS='|' read -r bundle name app; do
+    if [ "$bundle" = "$want" ]; then
+      printf '%s\t%s\n' "$name" "$app"
+      return 0
+    fi
+  done <<< "$EDITORS"
+  return 1
+}
+
+list() {
+  local here bundle name app
+  here="$(handler)"
+  while IFS='|' read -r bundle name app; do
+    if [ -z "$bundle" ] || ! installed "$app"; then continue; fi
+    if [ "$bundle" = "$here" ]; then
+      printf '%s\t%s\tcurrent\n' "$bundle" "$name"
+    else
+      printf '%s\t%s\n' "$bundle" "$name"
+    fi
+  done <<< "$EDITORS"
+}
+
+case "${1:-}" in
+  ""|-h|--help) usage ;;
+  --list) list; exit 0 ;;
+esac
+
+found="$(row "$1")" || die "unknown editor: $1 (--list names the installed ones)"
+name="${found%%$'\t'*}"
+app="${found#*$'\t'}"
+installed "$app" || die "$name is not installed here"
+command -v duti >/dev/null || die "duti is not installed: brew install duti"
+for type in $TYPES; do duti -s "$1" "$type" all; done
+read_back="$(duti -x txt 2>/dev/null | sed -n 3p || true)"
+if [ "$read_back" != "$1" ]; then die "duti still opens .txt with ${read_back:-nothing}"; fi
+printf '%s opens .txt, .md and .conf\n' "$name"

@@ -38,8 +38,11 @@ GIT_URL="https://github.com/$REPO.git"
 INTROS_REPO="omacom/omarchy-themes-intros"
 INTROS_REF="${OMARCHY_INTROS_REF:-}"
 INTROS_GIT_URL="https://github.com/$INTROS_REPO.git"
+LOOPS_REPO="omacom/omarchy-themes-loops"
+LOOPS_GIT_URL="https://github.com/$LOOPS_REPO.git"
 SRC=""
 INTRO_SRC=""
+LOOPS=""
 TEMPLATES=(btop.theme.tpl ghostty.conf.tpl neovim.lua.tpl claude.json.tpl obsidian.css.tpl)
 
 CACHE="$HOME/.config/theme-switcher/cache"
@@ -303,6 +306,29 @@ copy_intros() {
   echo "$got"
 }
 
+fetch_loops() {
+  LOOPS="$(mktemp -d "${TMPDIR:-/tmp}/omarchy-loops.XXXXXX")"
+  { git -C "$LOOPS" init --quiet && git -C "$LOOPS" remote add origin "$LOOPS_GIT_URL" \
+      && git -C "$LOOPS" fetch --quiet --depth 1 --filter=blob:none origin; } 2>/dev/null \
+    || { rm -rf "$LOOPS"; LOOPS=""; }
+}
+
+sync_loops() {
+  local n="$1" files f got=0 loop
+  [[ -n "$LOOPS" ]] || return 0
+  files="$(git -C "$LOOPS" ls-tree --name-only "FETCH_HEAD:$n" 2>/dev/null)" || return 0
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    valid_name "$f" || continue
+    loop="$WALLPAPERS/loops/${n}_$f"
+    [[ -f "$loop" ]] && continue
+    mkdir -p "$WALLPAPERS/loops"
+    git -C "$LOOPS" show "FETCH_HEAD:$n/$f" > "$loop.part" 2>/dev/null && mv "$loop.part" "$loop" && got=$((got+1))
+    rm -f "$loop.part"
+  done <<< "$files"
+  echo "$got"
+}
+
 sync_themes() {
   command -v git >/dev/null || die "git is required"
   [[ -n "$REF" ]] || REF="$(pinned_commit)"
@@ -311,13 +337,15 @@ sync_themes() {
   echo "${c_bold}Fetching themes from $REPO@$REF …${c_rst}"
   SRC="$(shallow_clone "$GIT_URL" "$REF" '/default/themed/' '/themes/*/colors.toml' '/themes/*/neovim.lua')" \
     || die "could not fetch $REPO@$REF (network down?)"
-  trap 'rm -rf "$SRC" ${INTRO_SRC:+"$INTRO_SRC"}' EXIT
+  trap 'rm -rf "$SRC" ${INTRO_SRC:+"$INTRO_SRC"} ${LOOPS:+"$LOOPS"}' EXIT
   INTRO_SRC="$(shallow_clone "$INTROS_GIT_URL" "$iref" '/*/')" || INTRO_SRC=""
   [[ -n "$INTRO_SRC" ]] || echo "  ${c_yel}intros${c_rst} ! could not fetch $INTROS_REPO@$iref — keeping the ones already installed"
   local names
   names="$(git -C "$SRC" ls-tree -d --name-only HEAD:themes)" || die "no themes/ folder in $REPO@$REF"
   [[ -n "$names" ]] || die "no themes in $REPO@$REF"
   sync_templates
+  fetch_loops
+  [[ -n "$LOOPS" ]] || printf '  %sloops%s %scould not fetch %s — the themes keep their stills%s\n' "$c_dim" "$c_rst" "$c_yel" "$LOOPS_REPO" "$c_rst"
 
   mkdir -p "$CACHE"
   local d; while IFS= read -r d; do mkdir -p "$d"; done < <(ghostty_theme_dirs)
@@ -358,10 +386,12 @@ sync_themes() {
         render_template "$CACHE/$n/colors.toml" "$TPL_CACHE/ghostty.conf.tpl"; } > "$td/omarchy-$n"
     done < <(ghostty_theme_dirs)
 
-    local bgs intros; bgs="$(sync_backgrounds "$n")"; intros="$(copy_intros "$n")"
-    printf '  %s%-18s%s ghostty✓ btop✓ claude✓ obsidian✓ nvim✓(%s)%s%s\n' "$c_dim" "$n" "$c_rst" "$nvim_src" \
+    local bgs intros loops
+    bgs="$(sync_backgrounds "$n")"; intros="$(copy_intros "$n")"; loops="$(sync_loops "$n")"
+    printf '  %s%-18s%s ghostty✓ btop✓ claude✓ obsidian✓ nvim✓(%s)%s%s%s\n' "$c_dim" "$n" "$c_rst" "$nvim_src" \
       "$([[ "${bgs:-0}" -gt 0 ]] && echo " +$bgs wallpapers" || echo "")" \
-      "$([[ "${intros:-0}" -gt 0 ]] && echo " +$intros intros" || echo "")"
+      "$([[ "${intros:-0}" -gt 0 ]] && echo " +$intros intros" || echo "")" \
+      "$([[ "${loops:-0}" -gt 0 ]] && echo " +$loops loops" || echo "")"
     got=$((got+1))
   done <<< "$names"
 

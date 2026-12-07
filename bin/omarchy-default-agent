@@ -2,6 +2,30 @@
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
 agent_file="$HOME/.config/omarchy/defaults/agent"
 
+agent_for() {
+  case "$1" in
+    claude|claude-code) agent=claude;   name="Claude Code"
+      install="brew install --cask claude-code" ;;
+    codex)              agent=codex;    name="Codex"
+      install="brew install --cask codex" ;;
+    grok)               agent=grok;     name="Grok"
+      install="npm install -g @xai-official/grok" ;;
+    hermes)             agent=hermes;   name="Hermes"
+      install="curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash" ;;
+    openclaw)           agent=openclaw; name="OpenClaw"
+      install="npm install -g openclaw@latest" ;;
+    *) return 1 ;;
+  esac
+}
+
+if [[ ${1:-} == --list ]]; then
+  for id in claude codex grok hermes openclaw; do
+    agent_for "$id" || continue
+    printf '%s\t%s\n' "$id" "$name"
+  done
+  exit 0
+fi
+
 installing=false
 if [[ ${1:-} == --install ]]; then
   installing=true
@@ -14,15 +38,10 @@ if (( $# == 0 )); then
   exit 0
 fi
 
-case "$1" in
-  claude|claude-code) agent=claude;   name="Claude Code"; install="brew install --cask claude-code" ;;
-  codex)              agent=codex;    name="Codex";       install="brew install --cask codex" ;;
-  grok)               agent=grok;     name="Grok";        install="npm install -g @xai-official/grok" ;;
-  hermes)             agent=hermes;   name="Hermes"
-    install="curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash" ;;
-  openclaw)           agent=openclaw; name="OpenClaw";    install="npm install -g openclaw@latest" ;;
-  *) echo "Usage: omarchy-default-agent [--install] [claude|codex|grok|hermes|openclaw]" >&2; exit 1 ;;
-esac
+if ! agent_for "$1"; then
+  echo "Usage: omarchy-default-agent [--list] [--install] [claude|codex|grok|hermes|openclaw]" >&2
+  exit 1
+fi
 
 if ! command -v "$agent" >/dev/null && ! zsh -lic "command -v $agent" >/dev/null 2>&1; then
   if [[ $installing == false ]]; then

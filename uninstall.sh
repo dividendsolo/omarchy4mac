@@ -73,7 +73,7 @@ for s in sketchybar borders; do
   pgrep -x "$s" >/dev/null 2>&1 && run pkill -x "$s" || true
 done
 say "Unloading launchd agents"
-for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance; do
+for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance com.omarchy-mac.background-power; do
   plist="$HOME/Library/LaunchAgents/$label.plist"
   if [ -f "$plist" ]; then
     run launchctl unload "$plist" 2>/dev/null || true
@@ -307,6 +307,6 @@ note "Not reverted automatically: Hermes skins if you use Hermes, Accessibility 
 note "(System Settings > Privacy & Security), and the desktop picture if no snapshot existed."
 [ "$PKGS" = 1 ] || note "WM packages left installed; rerun with --remove-packages to remove them."
 note "Shared tools from the Brewfile, remove by hand if unwanted:"
-note "  brew uninstall starship btop neovim fastfetch bun eza bat fzf zoxide"
+note "  brew uninstall starship btop neovim fastfetch bun eza bat fzf zoxide duti"
 note "  brew uninstall --cask ghostty font-hack-nerd-font brave-browser raycast hex"
 note "Open a new terminal (or exec zsh) so the shell hook is gone."

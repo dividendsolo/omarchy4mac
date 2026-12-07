@@ -63,6 +63,7 @@ install.sh                                  install or update, from a clone or `
 install.sh --dry-run                        print what a real run would do, change nothing
 uninstall.sh [-h] [--dry-run] [--purge] [--remove-packages]
 bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
+bin/omarchy-apps                            every installed app, its version and its bundle path
 bin/no-comments                            the comment ban over every tracked file
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
 node docs-site/scripts/sync-content.mjs [--check]
@@ -123,6 +124,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - Backgrounds land as `<theme>_<file>` under `~/Pictures/Wallpapers` so the
   cycler and `bin/omarchy-bg-set` find them by prefix. A theme intro is
   `backgrounds/intros/<stem>.mp4` next to the still.
+- A still's live loop (Omarchy 4.6) is `backgrounds/loops/<stem>.mp4` upstream,
+  synced from `omacom/omarchy-themes-loops` as
+  `~/Pictures/Wallpapers/loops/<theme>_<stem>.mp4`. It plays in the still's
+  place only on external power and with animations on: `omarchy-bg-set`,
+  `--reapply` and `--login` call `apply_loop`, and the
+  `com.omarchy-mac.background-power` agent runs `omarchy-bg-set --power` every
+  ten seconds, so a power change swaps loop and still within one poll.
 - `theme random` never repeats the current theme, keeps the last three in
   `~/.config/theme-switcher/recent`, and picks inside the system's light or dark
   bucket. One `mkdir` lock stops two switches from interleaving.
@@ -172,13 +180,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   window cannot go full screen in AeroSpace.
   `tests/window-fixes-test.sh` reads this list and fails when a float rule is
   missing from it.
-- Two launchd agents, templated in `launchd/` with `/Users/YOU` paths that
+- Three launchd agents, templated in `launchd/` with `/Users/YOU` paths that
   `install.sh` rewrites: `com.omarchy-mac.aerospace-keepalive` starts AeroSpace
   at login and relaunches it only on a crash (a clean quit stays quit, and a
   5 s throttle stops a crash loop), after writing the
   `NSStatusItem VisibleCC Item-0` default that guards AeroSpace's
   terminate-on-launch bug when its menu-bar icon is hidden;
-  `com.omarchy-mac.theme-appearance` runs the light/dark listener.
+  `com.omarchy-mac.theme-appearance` runs the light/dark listener;
+  `com.omarchy-mac.background-power` runs `omarchy-bg-set --power` every ten
+  seconds, and `install.sh` loads it only when `omarchy-video-wallpaper`
+  compiled.
 - `install.sh` asks for Accessibility before it starts AeroSpace or
   Hammerspoon (omarchy4mac#111). macOS raises its own "would like to control
   this computer" dialog the first time an app asks for the permission, and the
@@ -189,6 +200,34 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- `⌘⌃X` opens the agents panel (Omarchy 4.6). `bin/omarchy-agents` builds the
+  rows: every agent `bin/omarchy-default-agent --list` names whose command is
+  installed, with its usage from `bin/omarchy-agent-usage` (claude, codex,
+  grok), `not signed in` when that collector finds no login, and `no limits
+  seen` when there is nothing to show (an agent with no collector included). Hammerspoon runs the list through
+  `hs.task`, never on the main thread, because the collectors wait on the
+  network; picking a row opens `bin/omarchy-agent <id>`, which refuses an id
+  `--list` does not name. Every chooser draws in the theme's palette through
+  `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
+  Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
+  `weekday`, `date` and `timezone` print what macOS has now, and the same word
+  with a value writes it, so a menu row and its checkmark show what macOS
+  holds, not a copy. The three formats are `NSGlobalDomain` writes
+  (`AppleMetricUnits` with `AppleMeasurementUnits` and `AppleTemperatureUnit`,
+  `AppleFirstWeekday` with `gregorian` 1 to 7, `AppleICUDateFormatStrings` key
+  1). The timezone is read from the `/etc/localtime` link and changed through
+  `systemsetup -settimezone`, which needs the admin password: `osascript` asks
+  for it, and a zone is accepted only when it names a file under
+  `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
+  editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
+  Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with
+  `current` on the one `duti -x txt` says opens a text file now. A bundle id
+  from that list writes the handler for `.txt`, `.md` and `.conf` with
+  `duti -s`, then reads it back; a bundle id from outside the list, an editor
+  that is not installed and a read-back that disagrees all exit 1. `OMARCHY_APP_DIRS`
+  names other app folders, which is how the test reads a fixture.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and

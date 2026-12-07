@@ -23,6 +23,71 @@ maintainer's Mac runs from a clone of it, the same as yours.
   no intro until now, and a theme's own `backgrounds/intros/` still syncs for a
   pin that has them (`omarchy4mac#182`).
 
+- Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
+  `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
+  Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
+  the one macOS opens a text file with now; picking one writes the handler for
+  all three types with `duti` and reads the choice back, so the menu never
+  shows a copy. They live in `bin/omarchy-editor`; a bundle id from outside the
+  list, an editor that is not installed and a read-back that disagrees all
+  exit 1. `duti` joins the Brewfile (omarchy4mac#189).
+
+- Setup has a Region section, the Omarchy 4.6 place for language, timezone and
+  formats. It opens the Mac's Language & Region pane, sets the timezone from a
+  list of every zone on the system, and sets the measurement units, the first
+  day of the week and the short date format. macOS asks for the admin password
+  to change the clock, and the picker does the same; the other three are plain
+  `defaults` writes. They live in `bin/omarchy-region`, where a bare word
+  prints what macOS has now (`omarchy-region measurement`, `weekday`, `date`,
+  `timezone`), so the menu row and its checkmark always show the truth
+  (omarchy4mac#185).
+- The terminal can read and change the network, and check the hardware, the
+  Omarchy 4.6 way. `bin/omarchy-network` prints Wi-Fi, Ethernet and Bluetooth
+  state, one line each, and `omarchy-network wifi|ethernet|bluetooth on|off`
+  changes one and prints the result. `bin/omarchy-rollcall` prints one line per
+  subsystem (Wi-Fi, Ethernet, Bluetooth, audio, display, camera), marks each
+  line `ok`, `skip` or `fail`, and exits 1 when a line fails. Wi-Fi and Ethernet
+  come from `networksetup`, Bluetooth from `blueutil` (now in the Brewfile), and
+  the rest from `system_profiler` (omarchy4mac#183).
+
+- `⌘⌃X` opens the agents panel, the Omarchy 4.6 way to pick an agent. It lists
+  every agent installed on this Mac with its current usage, and picking one
+  opens that agent in a Ghostty window. The rows come from `bin/omarchy-agents`,
+  which reads `bin/omarchy-agent-usage` for Claude, Codex and Grok, says "not
+  signed in" when a provider has no login, and "no limits seen" when there is
+  nothing to show. The list is built off the Hammerspoon main thread, so three
+  network reads never freeze the chooser, and the chooser draws in the theme's
+  own palette: `themeColors()` reads `~/.config/sketchybar/colors.sh`, and every
+  chooser now uses it in place of a hard-coded Tokyo Night table. `bin/omarchy-agent`
+  takes the agent to open, checked against `omarchy-default-agent --list`
+  (omarchy4mac#177).
+- The apps launcher (⌘⌥Space) lists every app installed on the Mac, each row
+  with its version, instead of the thirty names typed into `init.lua`. It reads
+  `/Applications`, `/System/Applications`, `~/Applications` and the Homebrew
+  Caskrooms: `bin/omarchy-apps` walks every `.app` bundle (in a Caskroom only
+  the app a cask keeps at `<token>/<version>/`, never an SDK's own tree), reads
+  its `Contents/Info.plist` (text or binary) and prints the name, the version
+  and the bundle's path, and Hammerspoon builds the chooser from that list
+  (omarchy4mac#179). Rows are drawn in the theme's accent and foreground,
+  read from the palette `theme` generates, so the launcher follows a theme
+  switch, and a row opens its app by path, so an app installed today is in the
+  launcher the moment its bundle lands. The web app windows, Ghostty + nvim,
+  Lazygit, Finder and the Bluetooth pane stay in the list under their own rows:
+  they are not app bundles, so no scan can find them.
+
+- Omarchy 4.6's background loops. Eight themes ship a quiet moving version of
+  their still in `omacom/omarchy-themes-loops`: Catppuccin, Catppuccin Latte,
+  Hackerman, Lumon, Ristretto, Rosé Pine, Vantablack and White. `theme --sync`
+  now brings each loop in as `~/Pictures/Wallpapers/loops/<theme>_<stem>.mp4`,
+  beside the still of the same name, and `omarchy-bg-set` plays it where the
+  still would be, under any intro. The Animations > Theme Intros switch and
+  macOS Reduce Motion stop a loop the same way they stop an intro, because a
+  loop costs far more power than a still. For that reason `omarchy-bg-set
+  --power` reads `pmset -g batt`: on battery the loop stops and the still is
+  set, and plugging back in resumes the loop, both within one poll of the
+  `com.omarchy-mac.background-power` agent ten seconds apart. A sync that
+  cannot reach the loops repo keeps the stills and says so (omarchy4mac#181).
+
 ## 2026-12-04
 
 - The README now names what the project wants from someone it helped: a star,

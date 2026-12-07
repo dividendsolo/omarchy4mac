@@ -79,6 +79,8 @@ bound to a key too; the keys are in [Keybindings](/docs/keybindings).
 |---|---|
 | `theme` | Sync, list, switch, and randomise themes; remove one. See [Themes](/docs/themes). |
 | `omarchy-appearance` | Window transparency (opaque, transparent, glassy) and corners (theme, sharp, rounded), Omarchy 4.5's Appearance menu. |
+| `omarchy-region` | The timezone, measurement units, first day of the week and short date format (Setup > Region). |
+| `omarchy-editor` | Which editor opens `.txt`, `.md` and `.conf`; `--list` names the ones installed (Setup > Defaults > Editor). |
 | `omarchy-cycle-wallpaper` | The next wallpaper for the active theme (⌘⌃P). |
 | `omarchy-bg-set` | Set the desktop background to an image or a video. |
 | `omarchy-toggle-intros` | Theme intros on or off (the same flag Omarchy 4.5 uses). |
@@ -86,11 +88,14 @@ bound to a key too; the keys are in [Keybindings](/docs/keybindings).
 | `omarchy-workspace-layout` | Cycle the focused workspace through tiles, accordion and floating (⌥L). |
 | `omarchy-move-to-monitor` | Move the focused window to the next monitor; a floating window lands centred. |
 | `omarchy-terminal` | A new Ghostty window in the focused terminal's folder (⌥↩). |
-| `omarchy-agent` | The default coding agent in a fresh terminal (⌘⇧⌃A). |
+| `omarchy-agent` | The default coding agent in a fresh terminal (⌘⇧⌃A), or the agent you name: `omarchy-agent grok`. |
+| `omarchy-agents` | Every installed coding agent with its current limits, one row each; the panel on ⌘⌃X reads it. |
 | `omarchy-default-agent` | Print, set or install the default agent (Setup > Defaults > Agent). |
 | `omarchy-launch-browser` | The browser, and web apps, in the default browser. |
 | `omarchy-copy-url` | Copies the front tab's URL (⌥⇧L); runs `install.sh` too, for the password-manager native messaging hosts and overlay scrollbars in every Chromium browser. |
 | `omarchy-notice` | The time, weather or battery toast (⌘⌃⌥ T/W/B). |
+| `omarchy-network` | What the network is doing, and how to change it: `omarchy-network` prints Wi-Fi, Ethernet and Bluetooth state, one line each, and `omarchy-network wifi on` (or `off`, `ethernet`, `bluetooth`) changes one and prints the new state. |
+| `omarchy-rollcall` | A roll call of the machine: Wi-Fi, Ethernet, Bluetooth, audio, display and camera, one line each, marked `ok`, `skip` or `fail`; it exits 1 when a line fails. |
 | `omarchy-system-menu` | The system menu: Lock, Sleep, Restart (⌘⎋). |
 | `omarchy-agent-usage` | The coding-agent limits for the bar: `claude`, `codex` or `grok`. Prints nothing, and the bar hides it, when that provider has no login here. |
 | `omarchy-tui` | Runs a command in a fresh Ghostty window and holds it open at the end. |

@@ -113,6 +113,7 @@ is also available.
 | ⌘⌃R | Set a reminder (20m message) |
 | ⌘⌃Z | Zoom (macOS accessibility) |
 | ⌘⇧⌃A | Coding agent (the pick in Setup > Defaults > Agent, Claude Code by default) |
+| ⌘⌃X | Agents panel: every installed coding agent with its limits; pick one to open it |
 | ⌥⇧T | Activity (Ghostty + btop) |
 | ⌘⌃⌥E | World clock (Clock) |
 | ⌘⌃⌥F | Full screen desktop: hide or show the bar (the gaps stay) |
@@ -137,7 +138,7 @@ is also available.
 
 | Keys | Action |
 |---|---|
-| ⌘⌥⎵ | Apps launcher (curated) |
+| ⌘⌥⎵ | Apps launcher (every app, with its version) |
 | ⌘⇧⎵ | Omarchy control menu |
 | ⌘⌃⇧⎵ | Theme chooser |
 | ⌘⌃T | Theme chooser |

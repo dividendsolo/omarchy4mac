@@ -66,6 +66,15 @@ Appearance > Animations > Theme Intros turns intros off; macOS Reduce Motion
 does too. `omarchy-toggle-intros` is the same switch from a terminal, and needs
 the compiled `omarchy-video-wallpaper`.
 
+Omarchy 4.6 gives eight themes a loop: a quiet version of the still that keeps
+moving, at `backgrounds/loops/<name>.mp4` upstream and
+`~/Pictures/Wallpapers/loops/<theme>_<name>.mp4` here, brought in by
+`theme --sync` from `omacom/omarchy-themes-loops`. The loop plays in the still's
+place, under the intro, and stops when Appearance > Animations > Theme Intros is
+off or Reduce Motion is on. On battery the still shows instead, and the loop
+returns when you plug in: `omarchy-bg-set --power` reads `pmset -g batt` every
+ten seconds from the `com.omarchy-mac.background-power` launchd agent.
+
 ## Window transparency and corners
 
 Omarchy 4.5's Appearance > Window Transparency (opaque, transparent, glassy)

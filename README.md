@@ -27,7 +27,8 @@ Hammerspoon once, and opens the settings pane for it.
   bar, the wallpaper, Claude Code, Obsidian and Hermes; ⌥T shuffles within the
   system's light or dark bucket, and the system flip re-themes everything.
 - The menu tree on ⌘⇧Space, web apps as app windows, the herdr layouts, the
-  `omarchy-*` commands, a ttfx screensaver, video backgrounds, theme intros.
+  `omarchy-*` commands, a ttfx screensaver, video backgrounds, theme intros,
+  and a live loop on eight themes that holds the still on battery.
 
 ## If it helped
 

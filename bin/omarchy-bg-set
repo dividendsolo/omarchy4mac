@@ -4,6 +4,7 @@ STATE="$HOME/.local/state/omarchy"
 VIDEO_STATE="$STATE/background-video"
 IMAGE_STATE="$STATE/background"
 PID_FILE="$STATE/background-video.pid"
+LOOP_STATE="$STATE/background-loop"
 INTROS_OFF="$STATE/toggles/background-intros-off"
 STILLS="$HOME/.cache/omarchy/background-stills"
 PLAYER="$HOME/.local/bin/omarchy-video-wallpaper"
@@ -14,6 +15,25 @@ set_picture() {
   osascript -e 'on run argv' -e 'tell application "System Events" to set picture of every desktop to item 1 of argv' -e 'end run' "$1" >/dev/null 2>&1
 }
 
+power_source() {
+  local line; line="$(pmset -g batt 2>/dev/null | head -n 1)"
+  line="${line#*\'}"; echo "${line%%\'*}"
+}
+
+on_battery() { [[ "$(power_source)" == "Battery Power" ]]; }
+
+animations_on() {
+  [[ ! -f "$INTROS_OFF" ]] && [[ "$(defaults read com.apple.universalaccess reduceMotion 2>/dev/null)" != 1 ]]
+}
+
+loop_for() {
+  local name="${1##*/}" ext
+  for ext in mp4 mov m4v; do
+    [[ -f "${1%/*}/loops/${name%.*}.$ext" ]] && { echo "${1%/*}/loops/${name%.*}.$ext"; return 0; }
+  done
+  return 1
+}
+
 video_pid() {
   local pid; pid="$(cat "$PID_FILE" 2>/dev/null)"
   [[ "$pid" =~ ^[0-9]+$ ]] && [[ "$(ps -p "$pid" -o command= 2>/dev/null)" == *omarchy-video-wallpaper* ]] && echo "$pid"
@@ -22,7 +42,7 @@ video_pid() {
 stop_video() {
   local pid; pid="$(video_pid)"
   [[ -n "$pid" ]] && kill "$pid" 2>/dev/null
-  rm -f "$PID_FILE"
+  rm -f "$PID_FILE" "$LOOP_STATE"
 }
 
 start_video() {
@@ -32,9 +52,23 @@ start_video() {
   echo $! > "$PID_FILE"
 }
 
+apply_loop() {
+  local still loop=""
+  [[ -x "$PLAYER" ]] || return 0
+  [[ -f "$VIDEO_STATE" ]] && return 0
+  still="$(cat "$IMAGE_STATE" 2>/dev/null)"
+  if [[ -n "$still" ]] && ! on_battery && animations_on; then loop="$(loop_for "$still" || true)"; fi
+  if [[ -z "$loop" ]]; then
+    if [[ -n "$(video_pid)" ]]; then stop_video; [[ -n "$still" ]] && set_picture "$still"; fi
+    return 0
+  fi
+  [[ -n "$(video_pid)" && "$(cat "$LOOP_STATE" 2>/dev/null)" == "$loop" ]] && return 0
+  stop_video
+  start_video "$loop" && echo "$loop" > "$LOOP_STATE"
+}
+
 intro_for() {
-  [[ -f "$INTROS_OFF" ]] && return 1
-  [[ "$(defaults read com.apple.universalaccess reduceMotion 2>/dev/null)" == 1 ]] && return 1
+  animations_on || return 1
   local name="${1##*/}" ext
   for ext in mp4 mov m4v; do
     [[ -f "${1%/*}/intros/${name%.*}.$ext" ]] && { echo "${1%/*}/intros/${name%.*}.$ext"; return 0; }
@@ -67,6 +101,7 @@ set_background() {
     rm -f "$VIDEO_STATE"
     echo "$file" > "$IMAGE_STATE"
     intro="$(intro_for "$file")" && play_intro "$intro"
+    apply_loop
   fi
 }
 
@@ -82,6 +117,7 @@ login() {
   mkdir -p "$STATE"; echo "$1" > "$marker"
   file="$(osascript -e 'tell application "System Events" to tell current desktop to get picture' 2>/dev/null)"
   [[ -n "$file" ]] && intro="$(intro_for "$file")" && play_intro "$intro"
+  apply_loop
   return 0
 }
 
@@ -94,12 +130,14 @@ reapply() {
     file="$(cat "$IMAGE_STATE" 2>/dev/null)"
   fi
   [[ -n "$file" && -f "$file" ]] && set_picture "$file"
+  apply_loop
   return 0
 }
 
 case "${1:-}" in
   --reapply) reapply ;;
+  --power)   apply_loop ;;
   --login) [[ -n "${2:-}" ]] || { echo "usage: omarchy-bg-set --login <id>" >&2; exit 1; }; login "$2" ;;
-  ""|-*)   echo "usage: omarchy-bg-set <image or video> | --login <id> | --reapply" >&2; exit 1 ;;
+  ""|-*)   echo "usage: omarchy-bg-set <image or video> | --login <id> | --reapply | --power" >&2; exit 1 ;;
   *)       [[ -f "$1" ]] || { echo "no such file: $1" >&2; exit 1; }; set_background "$1" ;;
 esac
