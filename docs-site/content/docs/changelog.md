@@ -12,6 +12,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `⌥↩` opens a terminal in the folder Finder is showing. `bin/omarchy-terminal`
+  reads the front app's bundle id with the window's pid in one AeroSpace call,
+  so when Finder is front it asks Finder for the front window's folder and
+  Ghostty opens there; asking Finder is the only `osascript` read, and the
+  first press raises macOS's Automation prompt for AeroSpace, once. A focused
+  terminal keeps its own shell's folder, an app with no shell of its own still
+  lands in your home folder, and a Finder window whose folder is gone — or no
+  Finder window at all — lands there too. `tests/terminal-test.sh` holds both
+  paths (omarchy4mac#188).
 - A display that comes or goes now settles the workspaces before you touch a
   key. Hammerspoon's screen watcher runs `bin/omarchy-settle-displays` two
   seconds after the change, and it re-reads `aerospace list-monitors` until
