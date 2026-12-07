@@ -237,10 +237,14 @@ IPIN="$(git -C "$UPI" rev-parse HEAD)"
 echo intro > "$UPI/kanagawa/2-later.mp4"; gi add -A; gi commit -qm later
 gi config uploadpack.allowFilter true; gi config uploadpack.allowAnySHA1InWant true
 gl init -q -b main; gl add -A; gl commit -qm loops
+LOOPS_PIN="$(git -C "$LO" rev-parse HEAD)"
+echo later > "$LO/pinned/2-later.mp4"
+gl add -A; gl commit -qm later
 gl config uploadpack.allowFilter true; gl config uploadpack.allowAnySHA1InWant true
 mkdir -p "$T/repo/bin" "$H/.local/bin"
 cp "$THEME_BIN" "$T/repo/bin/theme"
 echo "$PIN" > "$T/repo/OMARCHY_COMMIT"; echo "$IPIN" > "$T/repo/OMARCHY_INTROS_COMMIT"
+echo "$LOOPS_PIN" > "$T/repo/OMARCHY_LOOPS_COMMIT"
 ln -s "$T/repo/bin/theme" "$H/.local/bin/theme"
 printf '#!/bin/bash\necho "$*" >> "%s"\nexit 0\n' "$T/player.log" > "$H/.local/bin/omarchy-video-wallpaper"
 chmod +x "$H/.local/bin/omarchy-video-wallpaper"
@@ -269,6 +273,8 @@ check "the eight themes get their loop next to their still" bash -c '
               vantablack:0-dot-hands white:1-white; do
     [[ -f "$1/loops/${pair%%:*}_${pair#*:}.mp4" ]] || exit 1
   done' _ "$H/Pictures/Wallpapers"
+check "loops come from the commit pinned in OMARCHY_LOOPS_COMMIT, not the branch head (#203)" \
+  test ! -e "$H/Pictures/Wallpapers/loops/pinned_2-later.mp4"
 check "a loop is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/catppuccin_1-totoro.mp4"
 check "syncs the Gruvbox intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4"
 check "syncs the Kanagawa intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/kanagawa_1-kanagawa.mp4"

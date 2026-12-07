@@ -7,6 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `Setup › Git` signs in to GitHub. It opens GitHub's new-token page with the
+  scopes this desktop needs already filled (`repo`, `workflow`, `write:packages`,
+  `read:org`), names the Mac in the token's description, and runs `gh auth login`
+  in a Ghostty window, installing the GitHub CLI first when Homebrew has not put
+  it here. The row dims and reads "✓ signed in" once `gh auth token` finds a stored token,
+  and after the token is pasted, `gh auth setup-git` teaches git to ask `gh` for
+  it (omarchy4mac#184).
 - `⌥↩` opens a terminal in the folder Finder is showing. `bin/omarchy-terminal`
   reads the front app's bundle id with the window's pid in one AeroSpace call,
   so when Finder is front it asks Finder for the front window's folder and
