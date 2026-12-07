@@ -35,9 +35,13 @@ BIN_DIR="$(cd "$(dirname "$self")" && pwd)"
 REPO="omacom/omarchy"
 REF="${OMARCHY_REF:-}"
 GIT_URL="https://github.com/$REPO.git"
+INTROS_REPO="omacom/omarchy-themes-intros"
+INTROS_REF="${OMARCHY_INTROS_REF:-}"
+INTROS_GIT_URL="https://github.com/$INTROS_REPO.git"
 LOOPS_REPO="omacom/omarchy-themes-loops"
 LOOPS_GIT_URL="https://github.com/$LOOPS_REPO.git"
 SRC=""
+INTRO_SRC=""
 LOOPS=""
 TEMPLATES=(btop.theme.tpl ghostty.conf.tpl neovim.lua.tpl claude.json.tpl obsidian.css.tpl)
 
@@ -80,6 +84,26 @@ pinned_commit() {
   local sha; sha="$(tr -d '[:space:]' < "$f" 2>/dev/null)" || sha=""
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "no pinned commit in $f (bump it with OMARCHY_VERSION)"
   echo "$sha"
+}
+
+pinned_intros_commit() {
+  local f; f="$(cd "$BIN_DIR/.." && pwd)/OMARCHY_INTROS_COMMIT"
+  local sha; sha="$(tr -d '[:space:]' < "$f" 2>/dev/null)" || sha=""
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "no pinned commit in $f (it pins $INTROS_REPO)"
+  echo "$sha"
+}
+
+shallow_clone() {
+  local url="$1" ref="$2" dir; shift 2
+  case "$ref" in ""|-*) return 1 ;; esac
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/theme-sync.XXXXXX")" || return 1
+  { git init --quiet "$dir" && git -C "$dir" remote add origin "$url" \
+      && git -C "$dir" fetch --quiet --depth 1 --filter=blob:none origin "$ref"; } 2>/dev/null \
+    || { rm -rf "$dir"; return 1; }
+  git -C "$dir" sparse-checkout set --no-cone "$@" 2>/dev/null \
+    && git -C "$dir" checkout --quiet FETCH_HEAD 2>/dev/null \
+    || { rm -rf "$dir"; return 1; }
+  echo "$dir"
 }
 
 notify() {
@@ -266,6 +290,22 @@ sync_backgrounds() {
   echo "$got"
 }
 
+copy_intros() {
+  local n="$1" f dest got=0
+  [[ -n "$INTRO_SRC" && -d "$INTRO_SRC/$n" ]] || { echo 0; return 0; }
+  for f in "$INTRO_SRC/$n"/*.mp4; do
+    [[ -f "$f" ]] || continue
+    f="${f##*/}"
+    valid_name "$f" || continue
+    dest="$WALLPAPERS/intros/${n}_$f"
+    [[ -f "$dest" ]] && continue
+    mkdir -p "$WALLPAPERS/intros"
+    cp "$INTRO_SRC/$n/$f" "$dest.part" 2>/dev/null && mv "$dest.part" "$dest" && got=$((got + 1))
+    rm -f "$dest.part"
+  done
+  echo "$got"
+}
+
 fetch_loops() {
   LOOPS="$(mktemp -d "${TMPDIR:-/tmp}/omarchy-loops.XXXXXX")"
   { git -C "$LOOPS" init --quiet && git -C "$LOOPS" remote add origin "$LOOPS_GIT_URL" \
@@ -292,15 +332,14 @@ sync_loops() {
 sync_themes() {
   command -v git >/dev/null || die "git is required"
   [[ -n "$REF" ]] || REF="$(pinned_commit)"
+  local iref="$INTROS_REF"
+  [[ -n "$iref" ]] || iref="$(pinned_intros_commit)"
   echo "${c_bold}Fetching themes from $REPO@$REF …${c_rst}"
-  SRC="$(mktemp -d "${TMPDIR:-/tmp}/theme-sync.XXXXXX")"
-  trap 'rm -rf "$SRC"; [[ -n "${LOOPS:-}" ]] && rm -rf "$LOOPS"' EXIT
-  { git init --quiet "$SRC" && git -C "$SRC" remote add origin "$GIT_URL" \
-      && git -C "$SRC" fetch --quiet --depth 1 --filter=blob:none origin "$REF"; } 2>/dev/null \
+  SRC="$(shallow_clone "$GIT_URL" "$REF" '/default/themed/' '/themes/*/colors.toml' '/themes/*/neovim.lua')" \
     || die "could not fetch $REPO@$REF (network down?)"
-  git -C "$SRC" sparse-checkout set --no-cone '/default/themed/' '/themes/*/colors.toml' '/themes/*/neovim.lua' 2>/dev/null \
-    && git -C "$SRC" checkout --quiet FETCH_HEAD 2>/dev/null \
-    || die "could not fetch themes from $REPO@$REF"
+  trap 'rm -rf "$SRC" ${INTRO_SRC:+"$INTRO_SRC"} ${LOOPS:+"$LOOPS"}' EXIT
+  INTRO_SRC="$(shallow_clone "$INTROS_GIT_URL" "$iref" '/*/')" || INTRO_SRC=""
+  [[ -n "$INTRO_SRC" ]] || echo "  ${c_yel}intros${c_rst} ! could not fetch $INTROS_REPO@$iref — keeping the ones already installed"
   local names
   names="$(git -C "$SRC" ls-tree -d --name-only HEAD:themes)" || die "no themes/ folder in $REPO@$REF"
   [[ -n "$names" ]] || die "no themes in $REPO@$REF"
@@ -347,9 +386,11 @@ sync_themes() {
         render_template "$CACHE/$n/colors.toml" "$TPL_CACHE/ghostty.conf.tpl"; } > "$td/omarchy-$n"
     done < <(ghostty_theme_dirs)
 
-    local bgs loops; bgs="$(sync_backgrounds "$n")"; loops="$(sync_loops "$n")"
-    printf '  %s%-18s%s ghostty✓ btop✓ claude✓ obsidian✓ nvim✓(%s)%s%s\n' "$c_dim" "$n" "$c_rst" "$nvim_src" \
+    local bgs intros loops
+    bgs="$(sync_backgrounds "$n")"; intros="$(copy_intros "$n")"; loops="$(sync_loops "$n")"
+    printf '  %s%-18s%s ghostty✓ btop✓ claude✓ obsidian✓ nvim✓(%s)%s%s%s\n' "$c_dim" "$n" "$c_rst" "$nvim_src" \
       "$([[ "${bgs:-0}" -gt 0 ]] && echo " +$bgs wallpapers" || echo "")" \
+      "$([[ "${intros:-0}" -gt 0 ]] && echo " +$intros intros" || echo "")" \
       "$([[ "${loops:-0}" -gt 0 ]] && echo " +$loops loops" || echo "")"
     got=$((got+1))
   done <<< "$names"
