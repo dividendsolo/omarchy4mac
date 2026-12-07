@@ -12,6 +12,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `theme --sync` takes the live background loops from
+  `omacom/omarchy-themes-loops` at the commit in the new `OMARCHY_LOOPS_COMMIT`
+  (repo root, next to `OMARCHY_COMMIT`), instead of the branch head. A loop is
+  a video the desktop plays, and every sync used to trust whatever the branch
+  held at that moment, while the theme tree and the intros were pinned. A
+  missing or malformed pin writes no loop, prints the line that names the pin,
+  and the themes keep their stills, so a sync never dies over the optional
+  media (omarchy4mac#203).
+
 - The bar's weather and update count come back when the network does. Both
   items now run again on SketchyBar's `wifi_change` event as well as on a wake
   or a display change, and each one draws itself again at the first fetch that

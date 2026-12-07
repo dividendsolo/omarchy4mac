@@ -223,8 +223,13 @@ g add -A; g commit -qm later
 g config uploadpack.allowFilter true; g config uploadpack.allowAnySHA1InWant true
 gl init -q -b main; gl add -A; gl commit -qm loops
 gl config uploadpack.allowFilter true; gl config uploadpack.allowAnySHA1InWant true
+LOOPS_PIN="$(git -C "$LO" rev-parse HEAD)"
+echo loop > "$LO/pinned/2-after-the-pin.mp4"
+echo loop > "$LO/catppuccin/2-after-the-pin.mp4"
+gl add -A; gl commit -qm after-the-pin
 mkdir -p "$T/repo/bin" "$H/.local/bin"
 cp "$THEME_BIN" "$T/repo/bin/theme"; echo "$PIN" > "$T/repo/OMARCHY_COMMIT"
+echo "$LOOPS_PIN" > "$T/repo/OMARCHY_LOOPS_COMMIT"
 ln -s "$T/repo/bin/theme" "$H/.local/bin/theme"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
@@ -250,11 +255,38 @@ check "the eight themes get their loop next to their still" bash -c '
     [[ -f "$1/loops/${pair%%:*}_${pair#*:}.mp4" ]] || exit 1
   done' _ "$H/Pictures/Wallpapers"
 check "a loop is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/catppuccin_1-totoro.mp4"
+check "does not take a loop added to the remote after the pin" \
+  test ! -e "$H/Pictures/Wallpapers/loops/pinned_2-after-the-pin.mp4"
+check "does not take a loop added to a synced theme after the pin" \
+  test ! -e "$H/Pictures/Wallpapers/loops/catppuccin_2-after-the-pin.mp4"
 check "does not bring back a removed theme" test ! -e "$H/.config/theme-switcher/cache/gone"
 check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
   grep -q '"catppuccin-mocha"' "$H/.config/theme-switcher/cache/catppuccin/neovim.lua"
 check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '$H/.config/theme-switcher/cache/catppuccin/neovim.lua'"
 [[ "$CODE" -eq 0 ]] || cat "$T/sync.txt"
+rm -rf "$H/Pictures/Wallpapers/loops" "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
+printf 'not-a-commit\n' > "$T/repo/OMARCHY_LOOPS_COMMIT"
+env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
+    XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
+    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
+    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
+    /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
+check "a malformed OMARCHY_LOOPS_COMMIT: sync exits 0" test "$?" -eq 0
+check "a malformed OMARCHY_LOOPS_COMMIT: no loop is written" test ! -e "$H/Pictures/Wallpapers/loops"
+check "a malformed OMARCHY_LOOPS_COMMIT: the stills still land" test -f "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
+check "a malformed OMARCHY_LOOPS_COMMIT: the run names the pin" grep -q 'OMARCHY_LOOPS_COMMIT' "$T/sync.txt"
+rm -rf "$H/Pictures/Wallpapers/loops" "$T/repo/OMARCHY_LOOPS_COMMIT"
+env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
+    XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
+    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
+    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
+    /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
+check "no OMARCHY_LOOPS_COMMIT: sync exits 0" test "$?" -eq 0
+check "no OMARCHY_LOOPS_COMMIT: no loop is written" test ! -e "$H/Pictures/Wallpapers/loops"
 rm "$T/repo/OMARCHY_COMMIT"
 env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null

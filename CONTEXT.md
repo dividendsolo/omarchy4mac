@@ -109,6 +109,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 - `OMARCHY_COMMIT` pins the commit `theme --sync` reads (next to
   `OMARCHY_VERSION`); `OMARCHY_REF` overrides it with a branch or SHA.
+  `OMARCHY_LOOPS_COMMIT` pins `omacom/omarchy-themes-loops` the same way: the
+  loops are media the desktop plays, so a missing or malformed pin stops the
+  loop download instead of falling back to the branch tip.
 - The sync uses one shallow, blobless partial clone, not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
 - Sync renders btop, Ghostty and neovim from Omarchy's `default/themed/*.tpl`
@@ -119,7 +122,8 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   cycler and `bin/omarchy-bg-set` find them by prefix. A theme intro is
   `backgrounds/intros/<stem>.mp4` next to the still.
 - A still's live loop (Omarchy 4.6) is `backgrounds/loops/<stem>.mp4` upstream,
-  synced from `omacom/omarchy-themes-loops` as
+  synced at the commit in `OMARCHY_LOOPS_COMMIT` from
+  `omacom/omarchy-themes-loops` as
   `~/Pictures/Wallpapers/loops/<theme>_<stem>.mp4`. It plays in the still's
   place only on external power and with animations on: `omarchy-bg-set`,
   `--reapply` and `--login` call `apply_loop`, and the

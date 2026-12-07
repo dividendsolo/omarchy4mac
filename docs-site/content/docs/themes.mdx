@@ -65,9 +65,11 @@ same switch from a terminal, and needs the compiled `omarchy-video-wallpaper`.
 Omarchy 4.6 gives eight themes a loop: a quiet version of the still that keeps
 moving, at `backgrounds/loops/<name>.mp4` upstream and
 `~/Pictures/Wallpapers/loops/<theme>_<name>.mp4` here, brought in by
-`theme --sync` from `omacom/omarchy-themes-loops`. The loop plays in the still's
-place, under the intro, and stops when Appearance > Animations > Theme Intros is
-off or Reduce Motion is on. On battery the still shows instead, and the loop
+`theme --sync` from `omacom/omarchy-themes-loops` at the commit pinned in
+`OMARCHY_LOOPS_COMMIT` (repo root, next to `OMARCHY_COMMIT`). A missing or
+malformed loops pin brings in no loop; the stills still land. The loop plays
+in the still's place, under the intro, and stops when Appearance > Animations >
+Theme Intros is off or Reduce Motion is on. On battery the still shows instead, and the loop
 returns when you plug in: `omarchy-bg-set --power` reads `pmset -g batt` every
 ten seconds from the `com.omarchy-mac.background-power` launchd agent.
 
