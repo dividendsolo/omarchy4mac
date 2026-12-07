@@ -69,8 +69,11 @@ check "the new bin script is linked" [ -L "$H/.local/bin/omarchy-hello" ]
 check "the link points into the clone" [ "$(readlink "$H/.local/bin/omarchy-hello")" = "$T/clone/bin/omarchy-hello" ]
 check "theme --sync ran" grep -qx 'theme --sync' "$LOG"
 AGENTS="$(ls "$ROOT"/launchd/*.plist | wc -l | tr -d ' ')"
-check "every launchd agent was loaded" [ "$(grep -c '^launchctl load' "$LOG")" -eq "$AGENTS" ]
-check "the agents were unloaded first" [ "$(grep -c '^launchctl unload' "$LOG")" -eq "$AGENTS" ]
+check "every other launchd agent was loaded" [ "$(grep -c '^launchctl load' "$LOG")" -eq "$((AGENTS - 1))" ]
+check "the other agents were unloaded first" [ "$(grep -c '^launchctl unload' "$LOG")" -eq "$((AGENTS - 1))" ]
+check "the update agent never unloads itself" bash -c "! grep -q '^launchctl unload.*com.omarchy-mac.update.plist' '$LOG'"
+check "the update agent never reloads itself" bash -c "! grep -q '^launchctl load.*com.omarchy-mac.update.plist' '$LOG'"
+check "the update agent's installed plist is refreshed" [ -f "$H/Library/LaunchAgents/com.omarchy-mac.update.plist" ]
 check "the pulled .swift change rebuilt its binary" grep -q 'sample.swift' "$LOG"
 check "the output names the old and new short commit" grep -q "$OLD_SHORT -> $(git -C "$T/clone" rev-parse --short HEAD)" "$OUT"
 check "the output names the commit count" grep -q '1 commit(s) pulled' "$OUT"

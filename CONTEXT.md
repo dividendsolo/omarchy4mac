@@ -228,7 +228,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   compiled; `com.omarchy-mac.update` runs `omarchy4mac-update` at 04:00 every
   day and at load, with no `KeepAlive`, so a refused update waits a day
   instead of retrying, and its stdout and stderr both go to
-  `~/Library/Logs/omarchy4mac-update.log`. `uninstall.sh` names every label in
+  `~/Library/Logs/omarchy4mac-update.log`. `omarchy4mac-update` rewrites the
+  update agent's plist but never unloads or reloads `com.omarchy-mac.update`
+  (it sets `RUNNING_AGENT` for `omarchy_load_launchd`): launchd kills a job
+  that unloads itself, so the `launchctl load` after it never runs and the
+  agent stays off. The new plist takes effect at the next login or install.
+  `uninstall.sh` names every label in
   one loop, and `tests/install-services-test.sh` fails when a plist's label is
   missing from it.
 - `install.sh` asks for Accessibility before it starts AeroSpace or

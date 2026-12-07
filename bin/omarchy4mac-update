@@ -94,6 +94,6 @@ if [ -x "$HOME/.local/bin/theme-appearance-listener" ]; then LISTENER=1; fi
 if [ -x "$HOME/.local/bin/omarchy-video-wallpaper" ]; then PLAYER=1; fi
 
 say "Restarting the launchd agents"
-omarchy_load_launchd "$DIR"
+RUNNING_AGENT="com.omarchy-mac.update.plist" omarchy_load_launchd "$DIR"
 
 say "omarchy4mac $(git -C "$DIR" rev-parse --short "$old") -> $(git -C "$DIR" rev-parse --short "$new"), $count commit(s) pulled"

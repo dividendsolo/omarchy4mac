@@ -41,6 +41,7 @@ omarchy_load_launchd() {
     esac
     if [ "${DRY:-0}" = 1 ]; then echo "    would: install ${dst/#$HOME/${TILDE:-~}} and launchctl load it"; continue; fi
     sed "s|/Users/YOU|$HOME|g" "$file" > "$dst"
+    [ "$name" = "${RUNNING_AGENT:-}" ] && continue
     launchctl unload "$dst" 2>/dev/null || true
     launchctl load "$dst"
   done
