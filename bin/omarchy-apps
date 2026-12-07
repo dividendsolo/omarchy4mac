@@ -9,6 +9,8 @@ Homebrew Caskrooms; OMARCHY_APPS_DIRS (colon separated) or the arguments
 replace them. Rows are sorted by name, and one app appears once: the first
 copy of a bundle ID wins, so the /Applications copy beats a Caskroom stage.
 A bundle with no readable Info.plist is not an app, so it is left out.
+A root named Caskroom is read only at <token>/<version>/*.app, the depth where
+a cask keeps its app, so an SDK cask's own tree is never walked.
 Runs on macOS's /usr/bin/python3 (3.9).
 """
 
@@ -35,8 +37,26 @@ def roots():
   return DEFAULT_ROOTS
 
 
+def folders(path):
+  try:
+    return sorted(entry.path for entry in os.scandir(path) if entry.is_dir())
+  except OSError:
+    return []
+
+
+def cask_bundles(root):
+  for token in folders(root):
+    for version in folders(token):
+      for bundle in folders(version):
+        if bundle.endswith(".app"):
+          yield bundle
+
+
 def bundles(root):
   if not os.path.isdir(root):
+    return
+  if os.path.basename(os.path.normpath(root)) == "Caskroom":
+    yield from cask_bundles(root)
     return
   for here, names, _ in os.walk(root):
     below = []

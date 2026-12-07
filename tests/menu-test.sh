@@ -6,9 +6,13 @@ command -v luajit >/dev/null || { echo "  FAIL  luajit is not installed (brew in
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
 mkdir -p "$TMP/.hammerspoon" "$TMP/.config/sketchybar"
+CLONE="$TMP/My Code/omarchy4mac"
+mkdir -p "$CLONE/bin"
+printf '#!/bin/bash\nprintf "Amazon Music\\t9.4.1\\t/Applications/Amazon Music.app\\nYoutube\\t23.1\\t/Applications/YouTube.app\\nZed\\t0.150.0\\t/Applications/Zed.app\\n"\n' > "$CLONE/bin/omarchy-apps"
+chmod +x "$CLONE/bin/omarchy-apps"
 printf '#!/usr/bin/env bash\nexport BG="0xff101010"\nexport FG="0xffabcdef"\nexport ACCENT="0xff123456"\n' > "$TMP/.config/sketchybar/colors.sh"
 
-HOME="$TMP" luajit - "$LUA" <<'LUAEOF'
+HOME="$TMP" CLONE="$CLONE" luajit - "$LUA" <<'LUAEOF'
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)
@@ -22,9 +26,11 @@ end
 hs = stub()
 require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
-local INSTALLED = "Amazon Music\t9.4.1\t/Applications/Amazon Music.app\nYoutube\t23.1\t/Applications/YouTube.app\nZed\t0.150.0\t/Applications/Zed.app\n"
 hs.execute = function(cmd)
-  if cmd:find("omarchy%-apps") then return INSTALLED end
+  if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
+  if cmd:find("omarchy%-apps") then
+    local shell = io.popen(cmd .. " 2>/dev/null"); local out = shell:read("*a"); shell:close(); return out
+  end
   local what = cmd:match("omarchy%-appearance (%a+)$")
   if what then return (SAVED[what] or "") .. "\n" end
   ran[#ran + 1] = cmd; return ""

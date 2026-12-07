@@ -26,9 +26,10 @@ maintainer's Mac runs from a clone of it, the same as yours.
 - The apps launcher (⌘⌥Space) lists every app installed on the Mac, each row
   with its version, instead of the thirty names typed into `init.lua`. It reads
   `/Applications`, `/System/Applications`, `~/Applications` and the Homebrew
-  Caskrooms: `bin/omarchy-apps` walks every `.app` bundle, reads its
-  `Contents/Info.plist` (text or binary) and prints the name, the version and
-  the bundle's path, and Hammerspoon builds the chooser from that list
+  Caskrooms: `bin/omarchy-apps` walks every `.app` bundle (in a Caskroom only
+  the app a cask keeps at `<token>/<version>/`, never an SDK's own tree), reads
+  its `Contents/Info.plist` (text or binary) and prints the name, the version
+  and the bundle's path, and Hammerspoon builds the chooser from that list
   (omarchy4mac#179). Rows are drawn in the theme's accent and foreground,
   read from the palette `theme` generates, so the launcher follows a theme
   switch, and a row opens its app by path, so an app installed today is in the

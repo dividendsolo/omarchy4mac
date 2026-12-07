@@ -656,7 +656,7 @@ local shortcuts = {
 
 local function installedApps()
   local found = {}
-  local list = hs.execute(D .. "/bin/omarchy-apps")
+  local list = hs.execute(shellQuote(D .. "/bin/omarchy-apps"))
   for line in (list or ""):gmatch("[^\r\n]+") do
     local name, version, path = line:match("^(.-)\t(.-)\t(.+)$")
     if name and path then
