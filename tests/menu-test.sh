@@ -8,6 +8,8 @@ mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
 mkdir -p "$TMP/.hammerspoon" "$TMP/code/omarchy4mac/bin"
 printf '#!/bin/bash\ncase "$1" in timezones) printf "America/New_York\\nAsia/Tokyo\\n" ;; esac\n' > "$TMP/code/omarchy4mac/bin/omarchy-region"
 chmod +x "$TMP/code/omarchy4mac/bin/omarchy-region"
+printf '#!/bin/bash\ncase "$1" in --list) printf "com.apple.TextEdit\\tTextEdit\\ncom.microsoft.VSCode\\tVisual Studio Code\\tcurrent\\n" ;; esac\n' > "$TMP/code/omarchy4mac/bin/omarchy-editor"
+chmod +x "$TMP/code/omarchy4mac/bin/omarchy-editor"
 
 HOME="$TMP" luajit - "$LUA" <<'LUAEOF'
 local fails = 0
@@ -232,6 +234,26 @@ local d = descend({ "Setup", "Region", "Date Format" })
 check("Date Format offers four choices", texts(d.shown) == "ISO (2025-01-31), US (1/31/2025), Day first (31/1/2025), Region default", texts(d.shown))
 searchAll({ { "Metric", "omarchy-region measurement metric" } }, "Setup \226\128\186 Region \226\128\186 Measurement")
 searchAll({ { "Monday", "omarchy-region weekday monday" } }, "Setup \226\128\186 Region \226\128\186 First Day of Week")
+
+local defaults = descend({ "Setup", "Defaults" })
+check("Defaults lists Agent and Editor", texts(defaults.shown) == "Agent, Editor", texts(defaults.shown))
+check("Editor names the handler macOS holds", row(defaults, "Editor").subText == "Visual Studio Code",
+  row(defaults, "Editor").subText)
+local editorLevel = pick(defaults, row(defaults, "Editor"))
+check("Editor opens a chooser", editorLevel == "chooser:Editor\226\128\166", editorLevel)
+local ed = choosers[#choosers]
+check("the editor chooser lists the installed editors", texts(ed.shown) == "TextEdit, Visual Studio Code",
+  texts(ed.shown))
+check("the editor chooser marks the handler macOS holds", row(ed, "Visual Studio Code").subText == "\226\151\143 current",
+  row(ed, "Visual Studio Code").subText)
+ed.cb({ bundle = "com.apple.TextEdit" })
+local edTask = tasks[#tasks]
+check("the editor chooser runs in a login shell",
+  edTask.path == "/bin/bash" and edTask.args[1] == "-lc", edTask.path .. " " .. tostring(edTask.args[1]))
+check("the editor chooser keeps the bundle id out of the script",
+  edTask.args[2] == os.getenv("HOME") .. '/code/omarchy4mac/bin/omarchy-editor "$1"', tostring(edTask.args[2]))
+check("the editor chooser passes the bundle id as one argument",
+  (#edTask.args) == 4 and edTask.args[4] == "com.apple.TextEdit", table.concat(edTask.args, " | "))
 
 local slackThere = false
 hs.application = stub()
