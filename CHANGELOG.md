@@ -7,6 +7,18 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- A display that comes or goes now settles the workspaces before you touch a
+  key. Hammerspoon's screen watcher runs `bin/omarchy-settle-displays` two
+  seconds after the change, and it re-reads `aerospace list-monitors` until
+  the set stops changing. AeroSpace re-reads its displays inside a command,
+  so that read is what puts each workspace on its home monitor from
+  `[workspace-to-monitor-force-assignment]` in `aerospace/aerospace.toml`, or
+  on the first present fallback in that list, and what brings it back when
+  the display returns. `move-workspace-to-monitor` cannot do it: AeroSpace
+  refuses that command for a workspace with a force assignment. The same
+  watcher still reapplies the background. The script puts both Homebrew
+  folders on its PATH, since Hammerspoon starts it with launchd's PATH
+  (omarchy4mac#187).
 - Notifications stay quiet while a window is fullscreen, the Omarchy 4.6 way.
   Every two seconds Hammerspoon asks AeroSpace whether a visible workspace holds
   a fullscreen window. On the way in it runs the user shortcut "Get Current
