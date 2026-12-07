@@ -285,7 +285,7 @@ bgScreenWatcher = hs.screen.watcher.new(function()
   reapplyTimer = hs.timer.doAfter(2, function() hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start() end)
 end):start()
 
-local showAppsMenu, showThemeChooser, showOmarchyMenu, reloadIfWhole
+local showAppsMenu, showThemeChooser, showTimezoneChooser, showOmarchyMenu, reloadIfWhole
 
 local function sh(cmd) return function() hs.execute(withBrew(cmd), true) end end
 local function app(name) return function() hs.application.launchOrFocus(name) end end
@@ -298,10 +298,12 @@ local function keystroke(code, mods)
 end
 local function toast(scriptName) return function() notifyFromScript("~/.local/bin/" .. scriptName) end end
 local APPEARANCE = os.getenv("HOME") .. "/.local/bin/omarchy-appearance"
-local function look(what, value, text, sub)
-  return { text = text, action = function() hs.alert.show((hs.execute(APPEARANCE .. " " .. what .. " " .. value):gsub("%s+$", "")), 4) end,
-    sub = function() return (hs.execute(APPEARANCE .. " " .. what):gsub("%s+$", "") == value and "✓ " or "") .. sub end }
+local function current(tool, what) return (hs.execute(tool .. " " .. what):gsub("%s+$", "")) end
+local function preference(tool, what, value, text, sub)
+  return { text = text, action = function() hs.alert.show((hs.execute(tool .. " " .. what .. " " .. value):gsub("%s+$", "")), 4) end,
+    sub = function() return (current(tool, what) == value and "✓ " or "") .. sub end }
 end
+local function look(what, value, text, sub) return preference(APPEARANCE, what, value, text, sub) end
 local function webapp(u) return sh("~/.local/bin/omarchy-launch-browser --app=" .. u) end
 local MICROSOFT = {
   { text = "Outlook",    sub = "Microsoft 365 web app", action = webapp("https://outlook.cloud.microsoft/mail/") },
@@ -317,6 +319,7 @@ local D = (function()
   return target:match("^(.*)/hammerspoon/[^/]+$") or (os.getenv("HOME") .. "/code/omarchy4mac")
 end)()
 local ZSH = hs.fs.attributes(D .. "/zsh/omarchy.zsh") and (D .. "/zsh/omarchy.zsh") or (D .. "/zsh/zshrc")
+local REGION = D .. "/bin/omarchy-region"
 
 local MENU = {
   { text = "Apps", sub = "Launch an app", action = function() showAppsMenu() end },
@@ -415,6 +418,29 @@ local MENU = {
         { text = "Grok", sub = "grok", action = toast("omarchy-default-agent grok") },
         { text = "Hermes", sub = "hermes", action = toast("omarchy-default-agent hermes") },
         { text = "OpenClaw", sub = "openclaw", action = toast("omarchy-default-agent openclaw") },
+      }},
+    }},
+    { text = "Region", sub = "Language, timezone and formats", children = {
+      { text = "Language & Region", sub = "macOS Language & Region settings", action = settings("com.apple.Localization-Settings.extension") },
+      { text = "Timezone", sub = function() return current(REGION, "timezone") end, action = function() showTimezoneChooser() end },
+      { text = "Measurement", sub = "Units and temperature", children = {
+        preference(REGION, "measurement", "metric", "Metric", "Centimeters and Celsius"),
+        preference(REGION, "measurement", "us", "US", "Inches and Fahrenheit"),
+      }},
+      { text = "First Day of Week", sub = "Where the calendar week starts", children = {
+        preference(REGION, "weekday", "sunday", "Sunday", ""),
+        preference(REGION, "weekday", "monday", "Monday", ""),
+        preference(REGION, "weekday", "tuesday", "Tuesday", ""),
+        preference(REGION, "weekday", "wednesday", "Wednesday", ""),
+        preference(REGION, "weekday", "thursday", "Thursday", ""),
+        preference(REGION, "weekday", "friday", "Friday", ""),
+        preference(REGION, "weekday", "saturday", "Saturday", ""),
+      }},
+      { text = "Date Format", sub = "The short date", children = {
+        preference(REGION, "date", "iso", "ISO (2025-01-31)", "Year, month, day"),
+        preference(REGION, "date", "us", "US (1/31/2025)", "Month, day, year"),
+        preference(REGION, "date", "day-first", "Day first (31/1/2025)", "Day, month, year"),
+        preference(REGION, "date", "region", "Region default", "The region's own"),
       }},
     }},
     { text = "Monitors", sub = "Displays", action = settings("com.apple.Displays-Settings.extension") },
@@ -636,6 +662,41 @@ end
 hs.hotkey.bind({"cmd", "ctrl", "shift"}, "space", showThemeChooser)
 hs.hotkey.bind({"cmd", "ctrl"}, "t", showThemeChooser)
 hs.hotkey.bind({"cmd", "alt"}, "space", function() showAppsMenu() end)
+
+local timezoneChooser
+showTimezoneChooser = function()
+  if closeIfOpen(timezoneChooser) then return end
+  local colors = themeColors()
+  local zones = {}
+  local handle = io.popen(REGION .. " timezones 2>/dev/null")
+  if handle then
+    for line in handle:lines() do table.insert(zones, line) end
+    handle:close()
+  end
+  if #zones == 0 then
+    hs.notify.new({title="Region", informativeText="No timezones read from /usr/share/zoneinfo.", withdrawAfter=5}):send()
+    return
+  end
+  local here = current(REGION, "timezone")
+  local choices = {}
+  for _, zone in ipairs(zones) do
+    table.insert(choices, { text = zone, subText = (zone == here) and "● current" or "", zone = zone })
+  end
+  timezoneChooser = hs.chooser.new(function(choice)
+    if not choice then return end
+    hs.task.new("/bin/bash", function(code, out, err)
+      local said = ((code == 0 and out or err) or ""):gsub("%s+$", "")
+      if said ~= "" then hs.alert.show(said, 4) end
+    end, { "-lc", REGION .. " timezone \"$1\"", "region", choice.zone }):start()
+  end)
+  timezoneChooser:choices(choices)
+  timezoneChooser:width(34)
+  timezoneChooser:rows(12)
+  timezoneChooser:bgDark(bgDark(colors))
+  timezoneChooser:subTextColor(colors.fg)
+  timezoneChooser:placeholderText("Timezone…")
+  timezoneChooser:show()
+end
 
 local shortcuts = {
   { name = "Basecamp",         sub = "Web",               action = function() hs.execute("open https://3.basecamp.com") end },
