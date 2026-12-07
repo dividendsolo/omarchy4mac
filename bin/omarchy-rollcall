@@ -1,0 +1,79 @@
+#!/bin/bash
+set -u
+export PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
+
+BIN="$(cd "$(dirname "$0")" && pwd)"
+USAGE="usage: omarchy-rollcall"
+FAILED=0
+
+say() { printf '%-9s %-5s %s\n' "$1" "$2" "$3"; }
+ok() { say "$1" ok "$2"; }
+skip() { say "$1" skip "$2"; }
+fail() { say "$1" fail "$2"; FAILED=1; }
+
+network_lines() {
+  local out
+  if [[ ! -x "$BIN/omarchy-network" ]]; then
+    fail Wi-Fi "omarchy-network is not installed"
+    fail Ethernet "omarchy-network is not installed"
+    fail Bluetooth "omarchy-network is not installed"
+    return 0
+  fi
+  out="$("$BIN/omarchy-network" 2>/dev/null)"
+  if [[ -n "$out" ]]; then printf '%s\n' "$out"; fi
+  if printf '%s\n' "$out" | grep -q ' fail  '; then FAILED=1; fi
+  return 0
+}
+
+profiler() {
+  command -v system_profiler >/dev/null 2>&1 || return 1
+  system_profiler "$1" 2>/dev/null
+}
+
+audio_line() {
+  local out defaults out_dev in_dev
+  out="$(profiler SPAudioDataType)" || { fail Audio "system_profiler is not installed"; return 1; }
+  if [[ -z "$out" ]]; then fail Audio "no audio data"; return 1; fi
+  defaults="$(printf '%s\n' "$out" | awk '
+    /^        [^ ].*:$/ { name = $0; sub(/^ +/, "", name); sub(/:$/, "", name); next }
+    /Default System Output Device: Yes/ { outdev = name }
+    /Default Output Device: Yes/ { if (outdev == "") outdev = name }
+    /Default Input Device: Yes/ { indev = name }
+    END { printf "%s\t%s\n", outdev, indev }
+  ')"
+  out_dev="${defaults%%$'\t'*}"
+  in_dev="${defaults#*$'\t'}"
+  if [[ -z "$out_dev" ]]; then fail Audio "no output device"; return 1; fi
+  if [[ -z "$in_dev" ]]; then ok Audio "$out_dev, no input"; else ok Audio "$out_dev, $in_dev"; fi
+}
+
+display_line() {
+  local out counts online main
+  out="$(profiler SPDisplaysDataType)" || { fail Display "system_profiler is not installed"; return 1; }
+  counts="$(printf '%s\n' "$out" | awk '
+    /Online: Yes/ { online++ }
+    /Resolution:/ { res = $0; sub(/^ *Resolution: /, "", res); sub(/ \(.*/, "", res) }
+    /Main Display: Yes/ { mainres = res }
+    END { printf "%d\t%s\n", online + 0, mainres }
+  ')"
+  online="${counts%%$'\t'*}"
+  main="${counts#*$'\t'}"
+  if (( online == 0 )); then fail Display "no display online"; return 1; fi
+  if [[ -z "$main" ]]; then ok Display "$online online"; else ok Display "$online online, main $main"; fi
+}
+
+camera_line() {
+  local out count
+  out="$(profiler SPCameraDataType)" || { fail Camera "system_profiler is not installed"; return 1; }
+  count="$(printf '%s\n' "$out" | awk '/^    [^ ].*:$/ { cameras++ } END { print cameras + 0 }')"
+  if (( count == 0 )); then skip Camera "no camera"; return 0; fi
+  ok Camera "$count installed"
+}
+
+case "${1:-}" in
+  -h|--help) echo "$USAGE" ;;
+  "") network_lines; audio_line; display_line; camera_line ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
+esac
+
+[[ "$FAILED" == 0 ]] || exit 1
