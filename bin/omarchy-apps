@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+"""Every app installed on this Mac, one tab-separated line per app.
+
+  omarchy-apps [root ...]
+
+Each line is the app's name, its version, and the path of its bundle. Roots
+default to /Applications, /System/Applications, ~/Applications and the two
+Homebrew Caskrooms; OMARCHY_APPS_DIRS (colon separated) or the arguments
+replace them. Rows are sorted by name, and one app appears once: the first
+copy of a bundle ID wins, so the /Applications copy beats a Caskroom stage.
+A bundle with no readable Info.plist is not an app, so it is left out.
+Runs on macOS's /usr/bin/python3 (3.9).
+"""
+
+import os
+import plistlib
+import sys
+
+HOME = os.path.expanduser("~")
+DEFAULT_ROOTS = [
+  "/Applications",
+  "/System/Applications",
+  os.path.join(HOME, "Applications"),
+  "/opt/homebrew/Caskroom",
+  "/usr/local/Caskroom",
+]
+
+
+def roots():
+  if len(sys.argv) > 1:
+    return sys.argv[1:]
+  named = os.environ.get("OMARCHY_APPS_DIRS")
+  if named:
+    return [path for path in named.split(os.pathsep) if path]
+  return DEFAULT_ROOTS
+
+
+def bundles(root):
+  if not os.path.isdir(root):
+    return
+  for here, names, _ in os.walk(root):
+    below = []
+    for name in names:
+      if name.endswith(".app"):
+        yield os.path.join(here, name)
+      else:
+        below.append(name)
+    names[:] = below
+
+
+def clean(value):
+  return " ".join(str(value).split())
+
+
+def read(bundle):
+  try:
+    with open(os.path.join(bundle, "Contents", "Info.plist"), "rb") as handle:
+      info = plistlib.load(handle)
+  except (OSError, ValueError, plistlib.InvalidFileException):
+    return None
+  if not isinstance(info, dict):
+    return None
+  name = info.get("CFBundleDisplayName") or info.get("CFBundleName") or os.path.basename(bundle)[:-len(".app")]
+  version = info.get("CFBundleShortVersionString") or info.get("CFBundleVersion") or ""
+  return clean(name), clean(version), clean(info.get("CFBundleIdentifier") or "")
+
+
+def rows():
+  seen_bundles, seen_apps, found = set(), set(), []
+  for root in roots():
+    for bundle in bundles(root):
+      path = os.path.realpath(bundle)
+      if path in seen_bundles:
+        continue
+      seen_bundles.add(path)
+      app = read(path)
+      if not app:
+        continue
+      name, version, ident = app
+      if not name:
+        continue
+      key = ident or path
+      if key in seen_apps:
+        continue
+      seen_apps.add(key)
+      found.append((name, version, path))
+  found.sort(key=lambda row: (row[0].lower(), row[0], row[2]))
+  return found
+
+
+for row in rows():
+  print("\t".join(row))

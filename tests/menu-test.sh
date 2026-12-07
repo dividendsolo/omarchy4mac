@@ -5,7 +5,8 @@ LUA="${HAMMERSPOON_LUA:-$HERE/../hammerspoon/init.lua}"
 command -v luajit >/dev/null || { echo "  FAIL  luajit is not installed (brew install luajit)"; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
-mkdir -p "$TMP/.hammerspoon"
+mkdir -p "$TMP/.hammerspoon" "$TMP/.config/sketchybar"
+printf '#!/usr/bin/env bash\nexport BG="0xff101010"\nexport FG="0xffabcdef"\nexport ACCENT="0xff123456"\n' > "$TMP/.config/sketchybar/colors.sh"
 
 HOME="$TMP" luajit - "$LUA" <<'LUAEOF'
 local fails = 0
@@ -21,7 +22,9 @@ end
 hs = stub()
 require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
+local INSTALLED = "Amazon Music\t9.4.1\t/Applications/Amazon Music.app\nYoutube\t23.1\t/Applications/YouTube.app\nZed\t0.150.0\t/Applications/Zed.app\n"
 hs.execute = function(cmd)
+  if cmd:find("omarchy%-apps") then return INSTALLED end
   local what = cmd:match("omarchy%-appearance (%a+)$")
   if what then return (SAVED[what] or "") .. "\n" end
   ran[#ran + 1] = cmd; return ""
@@ -34,6 +37,8 @@ end }
 hs.chooser = { new = function(cb)
   local c = { cb = cb, shown = {} }
   function c:choices(list) self.shown = list end
+  function c:fgColor(v) self.fg = v end
+  function c:subTextColor(v) self.sub = v end
   function c:queryChangedCallback(f) self.query = f end
   function c:placeholderText(p) self.placeholder = p end
   function c:rows(n) self.nrows = n end
@@ -217,6 +222,30 @@ searchAll(M365, "Install › Service › Microsoft")
 omarchyMenu()
 for _, r in ipairs(choosers[#choosers].shown) do if r.text == "Apps" then pick(choosers[#choosers], r); break end end
 local appsChooser = choosers[#choosers]
+local INSTALLED_ROWS = {
+  { "Amazon Music", "9.4.1",   "/Applications/Amazon Music.app" },
+  { "Youtube",      "23.1",    "/Applications/YouTube.app" },
+  { "Zed",          "0.150.0", "/Applications/Zed.app" },
+}
+for _, e in ipairs(INSTALLED_ROWS) do
+  local row
+  for _, r in ipairs(appsChooser.shown) do if r.text == e[1] then row = r end end
+  check("Apps launcher lists the installed " .. e[1], row ~= nil)
+  check("Apps launcher shows the version of " .. e[1], row ~= nil and row.subText == e[2], row and row.subText)
+  if row then
+    local nRan = (#ran)
+    appsChooser.cb(row)
+    local did = ran[nRan + 1] or "nothing"
+    check("Apps launcher " .. e[1] .. " opens its bundle", did == e[3], did)
+  end
+end
+local youtubes = 0
+for _, r in ipairs(appsChooser.shown) do if r.text:lower() == "youtube" then youtubes = youtubes + 1 end end
+check("an installed app replaces its shortcut row, not twice", youtubes == 1, youtubes)
+check("Apps launcher rows use the theme accent", appsChooser.fg and appsChooser.fg.hex == "#123456",
+  appsChooser.fg and appsChooser.fg.hex)
+check("Apps launcher subtext uses the theme foreground", appsChooser.sub and appsChooser.sub.hex == "#abcdef",
+  appsChooser.sub and appsChooser.sub.hex)
 for _, e in ipairs(M365) do
   local row
   for _, r in ipairs(appsChooser.shown) do if r.text == e[1] then row = r end end
