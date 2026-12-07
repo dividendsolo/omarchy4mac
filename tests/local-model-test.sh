@@ -182,7 +182,7 @@ check "the command line without sharing stays on this Mac" "OLLAMA_HOST=127.0.0.
   "$("$OLLAMA" --serve --dry-run)"
 check "sharing binds the tailnet address" "OLLAMA_HOST=198.51.100.7:11434 ollama serve" \
   "$(OMARCHY_TEST_TAILNET=198.51.100.7 "$OLLAMA" --serve --share --dry-run)"
-OMARCHY_TEST_TAILNET= "$OLLAMA" --share --serve --dry-run >/dev/null 2>&1; status=$?
+OMARCHY_TEST_TAILNET= "$OLLAMA" --serve --share --dry-run >/dev/null 2>&1; status=$?
 check "sharing with no tailnet address exits 1" 1 "$status"
 check "sharing with no tailnet address serves nothing" "" "$(cat "$LOG")"
 
