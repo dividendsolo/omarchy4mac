@@ -15,7 +15,7 @@ them would duplicate the OS.
 - [x] Active-window borders — JankyBorders (`borders/`)
 - [x] Every Omarchy theme, synced from the source repo (`theme --sync`), converted for Ghostty, Neovim/LazyVim, btop
 - [x] Auto light/dark: instant re-theme on macOS appearance flip (native listener; Omarchy itself doesn't have this)
-- [x] Theme chooser menu (⌘⌃⇧Space), system menu (⌘⌥Space), searchable keybindings overlay (⌥K)
+- [x] Apps launcher (⌘⌥Space, every installed app with its version), Omarchy control menu (⌘⇧Space), theme chooser (⌘⌃⇧Space), searchable keybindings overlay (⌥K)
 - [x] Wallpaper cycling scoped to the active theme (⌘⌃P)
 - [x] Time / weather / battery notices (⌘⌃⌥ T/W/B)
 - [x] **One-command install** (DONE 2026-09-03: `install.sh` + `Brewfile`): `install.sh` that runs a Brewfile + creates all symlinks + first `theme --sync`. Omarchy's whole identity is install-and-done; this repo currently asks for ~10 manual steps. Biggest lever for anyone adopting it.

@@ -73,7 +73,7 @@ for s in sketchybar borders; do
   pgrep -x "$s" >/dev/null 2>&1 && run pkill -x "$s" || true
 done
 say "Unloading launchd agents"
-for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance; do
+for label in com.omarchy-mac.aerospace-keepalive com.omarchy-mac.theme-appearance com.omarchy-mac.background-power; do
   plist="$HOME/Library/LaunchAgents/$label.plist"
   if [ -f "$plist" ]; then
     run launchctl unload "$plist" 2>/dev/null || true

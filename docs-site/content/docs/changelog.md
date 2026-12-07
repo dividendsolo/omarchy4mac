@@ -44,6 +44,32 @@ maintainer's Mac runs from a clone of it, the same as yours.
   chooser now uses it in place of a hard-coded Tokyo Night table. `bin/omarchy-agent`
   takes the agent to open, checked against `omarchy-default-agent --list`
   (omarchy4mac#177).
+- The apps launcher (⌘⌥Space) lists every app installed on the Mac, each row
+  with its version, instead of the thirty names typed into `init.lua`. It reads
+  `/Applications`, `/System/Applications`, `~/Applications` and the Homebrew
+  Caskrooms: `bin/omarchy-apps` walks every `.app` bundle (in a Caskroom only
+  the app a cask keeps at `<token>/<version>/`, never an SDK's own tree), reads
+  its `Contents/Info.plist` (text or binary) and prints the name, the version
+  and the bundle's path, and Hammerspoon builds the chooser from that list
+  (omarchy4mac#179). Rows are drawn in the theme's accent and foreground,
+  read from the palette `theme` generates, so the launcher follows a theme
+  switch, and a row opens its app by path, so an app installed today is in the
+  launcher the moment its bundle lands. The web app windows, Ghostty + nvim,
+  Lazygit, Finder and the Bluetooth pane stay in the list under their own rows:
+  they are not app bundles, so no scan can find them.
+
+- Omarchy 4.6's background loops. Eight themes ship a quiet moving version of
+  their still in `omacom/omarchy-themes-loops`: Catppuccin, Catppuccin Latte,
+  Hackerman, Lumon, Ristretto, Rosé Pine, Vantablack and White. `theme --sync`
+  now brings each loop in as `~/Pictures/Wallpapers/loops/<theme>_<stem>.mp4`,
+  beside the still of the same name, and `omarchy-bg-set` plays it where the
+  still would be, under any intro. The Animations > Theme Intros switch and
+  macOS Reduce Motion stop a loop the same way they stop an intro, because a
+  loop costs far more power than a still. For that reason `omarchy-bg-set
+  --power` reads `pmset -g batt`: on battery the loop stops and the still is
+  set, and plugging back in resumes the loop, both within one poll of the
+  `com.omarchy-mac.background-power` agent ten seconds apart. A sync that
+  cannot reach the loops repo keeps the stills and says so (omarchy4mac#181).
 
 ## 2026-12-04
 

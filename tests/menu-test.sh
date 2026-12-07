@@ -5,11 +5,16 @@ LUA="${HAMMERSPOON_LUA:-$HERE/../hammerspoon/init.lua}"
 command -v luajit >/dev/null || { echo "  FAIL  luajit is not installed (brew install luajit)"; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
-mkdir -p "$TMP/.hammerspoon" "$TMP/code/omarchy4mac/bin"
-printf '#!/bin/bash\ncase "$1" in timezones) printf "America/New_York\\nAsia/Tokyo\\n" ;; esac\n' > "$TMP/code/omarchy4mac/bin/omarchy-region"
-chmod +x "$TMP/code/omarchy4mac/bin/omarchy-region"
+mkdir -p "$TMP/.hammerspoon" "$TMP/.config/sketchybar"
+CLONE="$TMP/code/omarchy4mac"
+mkdir -p "$CLONE/bin"
+printf '#!/bin/bash\nprintf "Amazon Music\\t9.4.1\\t/Applications/Amazon Music.app\\nYoutube\\t23.1\\t/Applications/YouTube.app\\nZed\\t0.150.0\\t/Applications/Zed.app\\n"\n' > "$CLONE/bin/omarchy-apps"
+chmod +x "$CLONE/bin/omarchy-apps"
+printf '#!/usr/bin/env bash\nexport BG="0xff101010"\nexport FG="0xffabcdef"\nexport ACCENT="0xff123456"\n' > "$TMP/.config/sketchybar/colors.sh"
+printf '#!/bin/bash\ncase "$1" in timezones) printf "America/New_York\\nAsia/Tokyo\\n" ;; esac\n' > "$CLONE/bin/omarchy-region"
+chmod +x "$CLONE/bin/omarchy-region"
 
-HOME="$TMP" luajit - "$LUA" <<'LUAEOF'
+HOME="$TMP" CLONE="$CLONE" luajit - "$LUA" <<'LUAEOF'
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)
@@ -25,6 +30,11 @@ require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
 local REGION_SAVED = { measurement = "metric", weekday = "monday", date = "iso", timezone = "America/New_York" }
 hs.execute = function(cmd)
+  if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
+  if cmd:find("omarchy%-apps") then
+    appsCommand = cmd
+    local shell = io.popen(cmd .. " 2>/dev/null"); local out = shell:read("*a"); shell:close(); return out
+  end
   local what = cmd:match("omarchy%-appearance (%a+)$")
   if what then return (SAVED[what] or "") .. "\n" end
   local asked = cmd:match("omarchy%-region%s+(.+)$")
@@ -39,6 +49,8 @@ end }
 hs.chooser = { new = function(cb)
   local c = { cb = cb, shown = {} }
   function c:choices(list) self.shown = list end
+  function c:fgColor(v) self.fg = v end
+  function c:subTextColor(v) self.sub = v end
   function c:queryChangedCallback(f) self.query = f end
   function c:placeholderText(p) self.placeholder = p end
   function c:rows(n) self.nrows = n end
@@ -283,6 +295,31 @@ searchAll(M365, "Install › Service › Microsoft")
 omarchyMenu()
 for _, r in ipairs(choosers[#choosers].shown) do if r.text == "Apps" then pick(choosers[#choosers], r); break end end
 local appsChooser = choosers[#choosers]
+check("Apps launcher runs the lister as one shell word", appsCommand == "'" .. os.getenv("CLONE") .. "/bin/omarchy-apps'", appsCommand)
+local INSTALLED_ROWS = {
+  { "Amazon Music", "9.4.1",   "/Applications/Amazon Music.app" },
+  { "Youtube",      "23.1",    "/Applications/YouTube.app" },
+  { "Zed",          "0.150.0", "/Applications/Zed.app" },
+}
+for _, e in ipairs(INSTALLED_ROWS) do
+  local row
+  for _, r in ipairs(appsChooser.shown) do if r.text == e[1] then row = r end end
+  check("Apps launcher lists the installed " .. e[1], row ~= nil)
+  check("Apps launcher shows the version of " .. e[1], row ~= nil and row.subText == e[2], row and row.subText)
+  if row then
+    local nRan = (#ran)
+    appsChooser.cb(row)
+    local did = ran[nRan + 1] or "nothing"
+    check("Apps launcher " .. e[1] .. " opens its bundle", did == e[3], did)
+  end
+end
+local youtubes = 0
+for _, r in ipairs(appsChooser.shown) do if r.text:lower() == "youtube" then youtubes = youtubes + 1 end end
+check("an installed app replaces its shortcut row, not twice", youtubes == 1, youtubes)
+check("Apps launcher rows use the theme accent", appsChooser.fg and appsChooser.fg.hex == "#123456",
+  appsChooser.fg and appsChooser.fg.hex)
+check("Apps launcher subtext uses the theme foreground", appsChooser.sub and appsChooser.sub.hex == "#abcdef",
+  appsChooser.sub and appsChooser.sub.hex)
 for _, e in ipairs(M365) do
   local row
   for _, r in ipairs(appsChooser.shown) do if r.text == e[1] then row = r end end
