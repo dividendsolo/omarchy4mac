@@ -1,0 +1,21 @@
+#!/bin/bash
+set -u
+self="$0"
+while [[ -L "$self" ]]; do
+  link="$(readlink "$self")"
+  [[ "$link" == /* ]] && self="$link" || self="$(dirname "$self")/$link"
+done
+REPO="$(cd "$(dirname "$self")/.." && pwd)"
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
+
+"$REPO/bin/omarchy-default-agent" --list | while IFS=$'\t' read -r id name; do
+  command -v "$id" >/dev/null 2>&1 || continue
+  usage=""
+  case "$id" in
+    claude|codex|grok)
+      usage="$("$REPO/bin/omarchy-agent-usage" "$id" 2>/dev/null)" || usage="not signed in"
+      ;;
+  esac
+  [ -n "$usage" ] || usage="no limits seen"
+  printf '%s\t%s\t%s\n' "$id" "$name" "$usage"
+done
