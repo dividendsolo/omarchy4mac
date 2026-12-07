@@ -63,6 +63,7 @@ install.sh                                  install or update, from a clone or `
 install.sh --dry-run                        print what a real run would do, change nothing
 uninstall.sh [-h] [--dry-run] [--purge] [--remove-packages]
 bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
+bin/omarchy-apps                            every installed app, its version and its bundle path
 bin/no-comments                            the comment ban over every tracked file
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
 node docs-site/scripts/sync-content.mjs [--check]
@@ -199,6 +200,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   installing the GitHub CLI first when it is missing. The row dims and reads
   "✓ signed in" when `gh auth status --hostname github.com` answers. A menu
   row's done text is the item's `presentText`, "✓ installed" by default.
+- `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
+  `weekday`, `date` and `timezone` print what macOS has now, and the same word
+  with a value writes it, so a menu row and its checkmark show what macOS
+  holds, not a copy. The three formats are `NSGlobalDomain` writes
+  (`AppleMetricUnits` with `AppleMeasurementUnits` and `AppleTemperatureUnit`,
+  `AppleFirstWeekday` with `gregorian` 1 to 7, `AppleICUDateFormatStrings` key
+  1). The timezone is read from the `/etc/localtime` link and changed through
+  `systemsetup -settimezone`, which needs the admin password: `osascript` asks
+  for it, and a zone is accepted only when it names a file under
+  `/usr/share/zoneinfo` and goes to the script as one argument.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and

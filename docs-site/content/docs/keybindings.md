@@ -138,7 +138,7 @@ is also available.
 
 | Keys | Action |
 |---|---|
-| ⌘⌥⎵ | Apps launcher (curated) |
+| ⌘⌥⎵ | Apps launcher (every app, with its version) |
 | ⌘⇧⎵ | Omarchy control menu |
 | ⌘⌃⇧⎵ | Theme chooser |
 | ⌘⌃T | Theme chooser |
