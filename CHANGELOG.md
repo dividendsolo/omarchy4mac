@@ -15,6 +15,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   and after the token is pasted, `gh auth setup-git` teaches git to ask `gh` for
   it (omarchy4mac#184).
 
+- Install > AI and Install > Service carry the Omarchy 4.6 apps. Antigravity
+  opens the new Install > AI section, and Notion and WeChat join Install >
+  Service beside Microsoft and Slack. Each row installs its Homebrew cask
+  (`antigravity`, `notion`, `wechat`) in a Ghostty window and opens the app
+  when the install ends; when the app is already there, the row opens it
+  instead, dimmed and marked "✓ installed". One helper draws every app row in
+  that menu, so one more service app is one line (omarchy4mac#191).
+
 - The bar's weather and update count come back when the network does. Both
   items now run again on SketchyBar's `wifi_change` event as well as on a wake
   or a display change, and each one draws itself again at the first fetch that
