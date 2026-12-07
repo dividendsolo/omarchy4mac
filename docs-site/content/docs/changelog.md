@@ -12,6 +12,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- Install > AI and Install > Service carry the Omarchy 4.6 apps. Antigravity
+  opens the new Install > AI section, and Notion and WeChat join Install >
+  Service beside Microsoft and Slack. Each row installs its Homebrew cask
+  (`antigravity`, `notion`, `wechat`) in a Ghostty window and opens the app
+  when the install ends; when the app is already there, the row opens it
+  instead, dimmed and marked "✓ installed". One helper draws every app row in
+  that menu, so one more service app is one line (omarchy4mac#191).
+
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
   Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
