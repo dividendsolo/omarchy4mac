@@ -153,6 +153,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
   `com.omarchy-mac.background-power` agent ten seconds apart. A sync that
   cannot reach the loops repo keeps the stills and says so (omarchy4mac#181).
 
+- Trackpad swipes move between AeroSpace's workspaces, the way they do on
+  Omarchy. Three fingers left and right go to the previous and next workspace,
+  three fingers up opens the Quake console, three down opens the control menu,
+  four fingers left and right carry the focused window, and four fingers down
+  goes full screen. macOS keeps those swipes for Mission Control and Spaces,
+  so `omarchy-gestures on` keeps the Mac's trackpad values and takes the
+  swipes off macOS, and `omarchy-gestures off` puts them back
+  (omarchy4mac#180).
+
 ## 2026-12-04
 
 - The README now names what the project wants from someone it helped: a star,

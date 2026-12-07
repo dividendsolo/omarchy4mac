@@ -1041,6 +1041,99 @@ end
 hs.hotkey.bind({"cmd"}, "`", function() toggleConsole(1) end)
 hs.hotkey.bind({"cmd", "shift"}, "`", function() toggleConsole(2) end)
 
+local function makeSwipeTracker()
+  local swipe = { count = 0, from = {}, fired = false }
+
+  local function restart(touches)
+    swipe.count, swipe.from, swipe.fired = #touches, {}, false
+    for _, touch in ipairs(touches) do
+      swipe.from[touch.identity] = { x = touch.normalizedPosition.x, y = touch.normalizedPosition.y }
+    end
+  end
+
+  return function(touches)
+    if #touches == 0 then
+      restart({})
+      return nil
+    end
+    for _, touch in ipairs(touches) do
+      if touch.phase == "began" or not swipe.from[touch.identity] then
+        restart(touches)
+        return nil
+      end
+    end
+    if swipe.fired or swipe.count ~= #touches then return nil end
+    local dx, dy = 0, 0
+    for _, touch in ipairs(touches) do
+      local from = swipe.from[touch.identity]
+      dx = dx + (touch.normalizedPosition.x - from.x)
+      dy = dy + (touch.normalizedPosition.y - from.y)
+    end
+    dx, dy = dx / #touches, dy / #touches
+    local direction
+    if math.abs(dx) >= math.abs(dy) then
+      if math.abs(dx) < 0.2 then return nil end
+      direction = dx < 0 and "left" or "right"
+    else
+      if math.abs(dy) < 0.2 then return nil end
+      direction = dy > 0 and "up" or "down"
+    end
+    swipe.fired = true
+    return swipe.count, direction
+  end
+end
+
+local function gestureAction(fingers, direction)
+  local gestures = {
+    [3] = {
+      left  = { aerospace = "workspace --wrap-around prev" },
+      right = { aerospace = "workspace --wrap-around next" },
+      up    = { console = 1 },
+      down  = { menu = true },
+    },
+    [4] = {
+      left  = { aerospace = "move-node-to-workspace --wrap-around prev" },
+      right = { aerospace = "move-node-to-workspace --wrap-around next" },
+      down  = { aerospace = "fullscreen" },
+    },
+  }
+  local row = gestures[fingers]
+  return row and row[direction]
+end
+
+local trackSwipe = makeSwipeTracker()
+
+local function gestureEvent(touches)
+  local fingers, direction = trackSwipe(touches)
+  if direction then return gestureAction(fingers, direction) end
+end
+
+local function gesturesArmed()
+  local state = (os.getenv("HOME") or "") .. "/.local/state/omarchy4mac/gestures"
+  local file = io.open(state, "r")
+  if not file then return false end
+  file:close()
+  return true
+end
+
+local function runGesture(action)
+  if not gesturesArmed() then return end
+  if action.aerospace then
+    sh("aerospace " .. action.aerospace)()
+  elseif action.console then
+    toggleConsole(action.console)
+  elseif action.menu then
+    showOmarchyMenu()
+  end
+end
+
+GestureTap = hs.eventtap.new({ hs.eventtap.event.types.gesture }, function(event)
+  if event:getType(true) ~= hs.eventtap.event.types.gesture then return false end
+  local action = gestureEvent(event:getTouches() or {})
+  if action then runGesture(action) end
+  return false
+end):start()
+
 ConsoleWatcher = hs.application.watcher.new(function(_, event, app)
   if event ~= hs.application.watcher.deactivated and event ~= hs.application.watcher.terminated then return end
   for n, c in ipairs(consoles) do

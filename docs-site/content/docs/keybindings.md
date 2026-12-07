@@ -100,6 +100,23 @@ is also available.
 | ⌘⇧= | Grow height +50 px |
 | ⌘⇧- | Shrink height –50 px |
 
+### Trackpad gestures
+
+AeroSpace's workspaces are not macOS Spaces, so the Mac's own swipes never
+reach them. `omarchy-gestures on` keeps the Mac's three- and four-finger swipe
+values and takes those swipes off macOS, and `omarchy-gestures off` puts them
+back. If a swipe still fires a macOS action, log out and back in once.
+
+| Gesture | Action |
+|---|---|
+| 3 fingers left | Previous workspace |
+| 3 fingers right | Next workspace |
+| 3 fingers up | Quake console |
+| 3 fingers down | Omarchy control menu |
+| 4 fingers left | Move the window to the previous workspace |
+| 4 fingers right | Move the window to the next workspace |
+| 4 fingers down | Full screen the window |
+
 ### System
 
 | Keys | Action |
