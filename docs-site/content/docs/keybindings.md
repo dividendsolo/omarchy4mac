@@ -14,7 +14,7 @@ is also available.
 
 | Keys | Action |
 |---|---|
-| ⌥↩ | Ghostty (terminal), in the focused terminal's folder, else in your home folder |
+| ⌥↩ | Ghostty (terminal), in the focused terminal's folder or the folder Finder shows, else in your home folder |
 | ⌘⌥↩ | Ghostty + tmux (attaches to the session "Work", or makes it) |
 | ⌘⌃↩ | Ghostty + herdr (agent multiplexer) |
 | ⌘⇧↩ | Browser (macOS default; Safari when that browser is gone) |

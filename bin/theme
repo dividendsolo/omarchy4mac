@@ -80,7 +80,7 @@ die() { echo "${c_red}error:${c_rst} $*" >&2; exit 1; }
 valid_name() { [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]]; }
 
 pinned_commit() {
-  local f; f="$(cd "$BIN_DIR/.." && pwd)/OMARCHY_COMMIT"
+  local f; f="$(cd "$BIN_DIR/.." && pwd)/${1:-OMARCHY_COMMIT}"
   local sha; sha="$(tr -d '[:space:]' < "$f" 2>/dev/null)" || sha=""
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "no pinned commit in $f (bump it with OMARCHY_VERSION)"
   echo "$sha"
@@ -307,9 +307,10 @@ copy_intros() {
 }
 
 fetch_loops() {
+  local ref; ref="$(pinned_commit OMARCHY_LOOPS_COMMIT)"
   LOOPS="$(mktemp -d "${TMPDIR:-/tmp}/omarchy-loops.XXXXXX")"
   { git -C "$LOOPS" init --quiet && git -C "$LOOPS" remote add origin "$LOOPS_GIT_URL" \
-      && git -C "$LOOPS" fetch --quiet --depth 1 --filter=blob:none origin; } 2>/dev/null \
+      && git -C "$LOOPS" fetch --quiet --depth 1 --filter=blob:none origin "$ref"; } 2>/dev/null \
     || { rm -rf "$LOOPS"; LOOPS=""; }
 }
 

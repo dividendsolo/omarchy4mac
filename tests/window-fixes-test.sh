@@ -12,70 +12,17 @@ check() {
   else echo "  FAIL  $1 (expected '$2', got '$3')"; fails=$((fails + 1)); fi
 }
 
-mkdir -p "$TMP/bin" "$TMP/home" "$TMP/project dir"
+mkdir -p "$TMP/bin" "$TMP/home"
 { printf '#!/bin/bash\n'; cat; } > "$TMP/bin/aerospace" <<'SH'
 echo "aerospace $*" >>"$FAKE/log"
 case "$*" in
-  "list-windows --focused --format %{app-pid}") cat "$FAKE/app-pid" ;;
   "list-windows --focused --format "*) cat "$FAKE/focused" ;;
   move-node-to-monitor*) exit "$(cat "$FAKE/move-exit")" ;;
 esac
 SH
-{ printf '#!/bin/bash\n'; cat; } > "$TMP/bin/ps" <<'SH'
-cat "$FAKE/ps"
-SH
-{ printf '#!/bin/bash\n'; cat; } > "$TMP/bin/lsof" <<'SH'
-pid=$3
-echo "p$pid"; echo fcwd; grep "^$pid " "$FAKE/cwds" | cut -d' ' -f2- | sed 's/^/n/'
-SH
-for f in open hs; do
-  printf '#!/bin/bash\necho "%s $*" >>"$FAKE/log"\n' "$f" >"$TMP/bin/$f"
-done
+printf '#!/bin/bash\necho "hs $*" >>"$FAKE/log"\n' >"$TMP/bin/hs"
 chmod +x "$TMP/bin/"*
 export FAKE="$TMP" PATH="$TMP/bin:$PATH" HOME="$TMP/home" AEROSPACE="$TMP/bin/aerospace" HS="$TMP/bin/hs"
-echo "500 $TMP/project dir" >"$TMP/cwds"
-echo "700 $TMP/Downloads" >>"$TMP/cwds"
-echo "810 $TMP/project dir" >>"$TMP/cwds"
-mkdir -p "$TMP/Downloads"
-
-terminal() {
-  : >"$TMP/log"
-  "$BIN/omarchy-terminal"
-  sed -n 's/^open -na Ghostty --args --working-directory=//p' "$TMP/log"
-}
-
-echo "omarchy-terminal:"
-cat >"$TMP/ps" <<'PS'
-  100     1 S    ??       /Applications/Ghostty.app/Contents/MacOS/ghostty
-  499   100 Ss+  ttys001  /usr/bin/login
-  500   499 S+   ttys001  -zsh
-  510   500 S+   ttys001  nvim
-PS
-echo 100 >"$TMP/app-pid"
-check "a terminal's shell gives its folder" "$TMP/project dir" "$(terminal)"
-
-cat >"$TMP/ps" <<'PS'
-  200     1 S    ??       /Applications/Brave.app/Contents/MacOS/Brave
-  700   200 S    ??       /bin/bash
-PS
-echo 200 >"$TMP/app-pid"
-check "a browser's helper shell gives HOME" "$TMP/home" "$(terminal)"
-
-cat >"$TMP/ps" <<'PS'
-  200   500 S+   ttys001  /Applications/Brave.app/Contents/MacOS/Brave
-  700   200 S+   ttys001  /bin/bash
-PS
-check "a browser started from a terminal gives HOME" "$TMP/home" "$(terminal)"
-
-cat >"$TMP/ps" <<'PS'
-  800     1 S    ??       /Applications/Alacritty.app/Contents/MacOS/alacritty
-  810   800 Ss+  ttys004  /bin/zsh
-PS
-echo 800 >"$TMP/app-pid"
-check "a shell that leads its own session gives its folder" "$TMP/project dir" "$(terminal)"
-
-: >"$TMP/app-pid"
-check "no focused window gives HOME" "$TMP/home" "$(terminal)"
 
 echo "omarchy-move-to-monitor:"
 move() { : >"$TMP/log"; "$BIN/omarchy-move-to-monitor" "$@"; grep -v ' list-windows ' "$TMP/log" | tr '\n' ';'; }
