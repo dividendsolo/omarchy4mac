@@ -114,6 +114,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   as `<theme>/<name>.mp4`; `theme --sync` lands each one as
   `~/Pictures/Wallpapers/intros/<theme>_<name>.mp4` and keeps the in-tree
   `backgrounds/intros/` a 4.5 pin still ships.
+- `OMARCHY_LOOPS_COMMIT` pins the commit of `omacom/omarchy-themes-loops`
+  that `theme --sync` reads the background loops from. Bump it with
+  `OMARCHY_COMMIT`; the branch head is never fetched.
 - The sync uses one shallow, blobless partial clone per repository — the theme
   tree, then the intro package — not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
