@@ -344,6 +344,16 @@ local function preference(tool, what, value, text, sub)
 end
 local function look(what, value, text, sub) return preference(APPEARANCE, what, value, text, sub) end
 local function webapp(u) return sh("~/.local/bin/omarchy-launch-browser --app=" .. u) end
+local function caskApp(name, cask, bundle)
+  return {
+    text = name,
+    sub = "brew install --cask " .. cask,
+    present = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    action = function()
+      if not hs.application.launchOrFocus(name) then ghostty("brew install --cask " .. cask .. " && open -a " .. name)() end
+    end,
+  }
+end
 local MICROSOFT = {
   { text = "Outlook",    sub = "Microsoft 365 web app", action = webapp("https://outlook.cloud.microsoft/mail/") },
   { text = "Word",       sub = "Microsoft 365 web app", action = webapp("https://word.cloud.microsoft/") },
@@ -554,13 +564,14 @@ local MENU = {
     { text = "Package", sub = "brew search in Ghostty", action = ghostty("read -p \"brew search: \" q && brew search \"$q\"") },
     { text = "Homebrew", sub = "brew.sh", action = url("https://brew.sh") },
     { text = "Omarchy themes", sub = "Community themes", action = url("https://omarchy.org/themes/") },
+    { text = "AI", sub = "Agents and assistants", children = {
+      caskApp("Antigravity", "antigravity", "com.google.antigravity"),
+    }},
     { text = "Service", sub = "Apps and web services", children = {
       { text = "Microsoft", sub = "Outlook, Word, Excel, PowerPoint, Teams, OneDrive", children = MICROSOFT },
-      { text = "Slack", sub = "brew install --cask slack",
-        present = function() return hs.application.pathForBundleID("com.tinyspeck.slackmacgap") ~= nil end,
-        action = function()
-          if not hs.application.launchOrFocus("Slack") then ghostty("brew install --cask slack && open -a Slack")() end
-        end },
+      caskApp("Slack", "slack", "com.tinyspeck.slackmacgap"),
+      caskApp("Notion", "notion", "notion.id"),
+      caskApp("WeChat", "wechat", "com.tencent.xinWeChat"),
     }},
   }},
   { text = "Remove", sub = "Remove software", children = {

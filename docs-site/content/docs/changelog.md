@@ -22,6 +22,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
   so it needs no Full Disk Access. Make the three shortcuts once, each a single
   action: Get Current Focus, Set Focus to turn Do Not Disturb on until turned
   off, and Set Focus to turn Do Not Disturb off (omarchy4mac#186).
+- Install > AI and Install > Service carry the Omarchy 4.6 apps. Antigravity
+  opens the new Install > AI section, and Notion and WeChat join Install >
+  Service beside Microsoft and Slack. Each row installs its Homebrew cask
+  (`antigravity`, `notion`, `wechat`) in a Ghostty window and opens the app
+  when the install ends; when the app is already there, the row opens it
+  instead, dimmed and marked "✓ installed". One helper draws every app row in
+  that menu, so one more service app is one line (omarchy4mac#191).
 
 - The bar's weather and update count come back when the network does. Both
   items now run again on SketchyBar's `wifi_change` event as well as on a wake
@@ -30,6 +37,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
   hours for the update count. `weather.sh` still hides the item when the fetch
   fails, and `updates.sh` now hides it when `brew outdated` cannot read and
   shows the count again once it can (omarchy4mac#192).
+- A theme switch sets the new wallpaper on every screen before it drops the old
+  one. `omarchy-bg-set` stopped the old video background, and played the new
+  theme's intro, before the new picture reached the screens. The new picture
+  goes on first now, so no screen shows a black frame while the switch lands
+  (`omarchy4mac#182`).
+- Theme intros now come from their own package. Omarchy 4.6 moved them out of
+  the theme tree, so `theme --sync` reads `omacom/omarchy-themes-intros` at the
+  commit in `OMARCHY_INTROS_COMMIT`. Gruvbox, Kanagawa, Lupine and Solitude had
+  no intro until now, and a theme's own `backgrounds/intros/` still syncs for a
+  pin that has them (`omarchy4mac#182`).
 
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,

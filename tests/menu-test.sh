@@ -274,14 +274,24 @@ hs.application.launchOrFocus = function(name)
   return false
 end
 local SLACK = "brew install --cask slack && open -a Slack"
+local NOTION = "brew install --cask notion && open -a Notion"
+local WECHAT = "brew install --cask wechat && open -a WeChat"
+local SERVICE = {
+  { "Microsoft", "chooser:Install › Service › Microsoft › " },
+  { "Slack", SLACK },
+  { "Notion", NOTION },
+  { "WeChat", WECHAT },
+}
 omarchyMenu("Install")
 local inst = texts(choosers[#choosers].shown)
 check("Install lists Service", (", " .. inst .. ","):find(", Service,", 1, true) ~= nil, inst)
-local MS = { "Microsoft", "chooser:Install › Service › Microsoft › " }
-walk({ MS, { "Slack", SLACK } }, { "Install", "Service" })
+walk(SERVICE, { "Install", "Service" })
 searchAll({ { "Slack", SLACK } }, "Install › Service")
+searchAll({ { "Notion", NOTION } }, "Install › Service")
+searchAll({ { "WeChat", WECHAT } }, "Install › Service")
 slackThere = true
-walk({ MS, { "Slack", "ran:launchOrFocus Slack" } }, { "Install", "Service" })
+SERVICE[2] = { "Slack", "ran:launchOrFocus Slack" }
+walk(SERVICE, { "Install", "Service" })
 
 omarchyMenu("Trigger")
 local trig = texts(choosers[#choosers].shown)
@@ -311,9 +321,62 @@ omarchyMenu("Install")
 local inst = texts(choosers[#choosers].shown)
 check("Install has Service", (", " .. inst .. ","):find(", Service,", 1, true) ~= nil, inst)
 slackThere = true
-walk({ { "Microsoft", "chooser:Install › Service › Microsoft › ", M365 }, { "Slack", "ran:launchOrFocus Slack" } },
+walk({ { "Microsoft", "chooser:Install › Service › Microsoft › ", M365 }, { "Slack", "ran:launchOrFocus Slack" },
+  { "Notion", NOTION }, { "WeChat", WECHAT } },
   { "Install", "Service" })
 searchAll(M365, "Install › Service › Microsoft")
+
+local CASK_ROWS = {
+  { "Antigravity", "antigravity", "com.google.antigravity", { "Install", "AI" } },
+  { "Notion",      "notion",      "notion.id",              { "Install", "Service" } },
+  { "WeChat",      "wechat",      "com.tencent.xinWeChat",  { "Install", "Service" } },
+}
+local caskInstalled, caskLaunches = {}, 0
+local plainPath, plainLaunch = hs.application.pathForBundleID, hs.application.launchOrFocus
+hs.application.pathForBundleID = function(id)
+  for name, bundle in pairs(caskInstalled) do
+    if bundle == id then return "/Applications/" .. name .. ".app" end
+  end
+  return nil
+end
+hs.application.launchOrFocus = function(name)
+  if caskInstalled[name] then caskLaunches = caskLaunches + 1; ran[#ran + 1] = "launchOrFocus " .. name; return true end
+  return false
+end
+local function caskLevel(path, name)
+  local level = descend(path)
+  for _, r in ipairs(level.shown) do if r.text == name then return level, r end end
+  return level
+end
+
+check("Install lists AI", (", " .. texts(descend({ "Install" }).shown) .. ","):find(", AI,", 1, true) ~= nil,
+  texts(descend({ "Install" }).shown))
+check("Install > AI lists only Antigravity", texts(descend({ "Install", "AI" }).shown) == "Antigravity",
+  texts(descend({ "Install", "AI" }).shown))
+for _, e in ipairs(CASK_ROWS) do
+  local name, cask, bundle, path = e[1], e[2], e[3], e[4]
+  caskInstalled[name] = nil
+  styled = {}
+  local level, r = caskLevel(path, name)
+  check("Install row " .. name .. " names its cask", r ~= nil and r.subText == "brew install --cask " .. cask,
+    r and r.subText)
+  local did = r and pick(level, r) or "nothing"
+  check("Install row " .. name .. " installs and opens in one step",
+    did:find("brew install --cask " .. cask, 1, true) ~= nil and did:find("open -a " .. name, 1, true) ~= nil, did)
+  caskInstalled[name] = bundle
+  styled = {}
+  level, r = caskLevel(path, name)
+  check("Install row " .. name .. " shows the app as installed",
+    r ~= nil and r.subText == "\226\156\147 installed" and styled[name] ~= nil and styled[name].color.hex == "#565f89",
+    r and r.subText)
+  local launches = caskLaunches
+  did = r and pick(level, r) or "nothing"
+  check("Install row " .. name .. " opens an installed app instead of installing",
+    did == "ran:launchOrFocus " .. name and caskLaunches == launches + 1, did)
+  caskInstalled[name] = nil
+end
+hs.application.pathForBundleID = plainPath
+hs.application.launchOrFocus = plainLaunch
 omarchyMenu()
 for _, r in ipairs(choosers[#choosers].shown) do if r.text == "Apps" then pick(choosers[#choosers], r); break end end
 local appsChooser = choosers[#choosers]
