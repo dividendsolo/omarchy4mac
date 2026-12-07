@@ -21,9 +21,12 @@ end
 hs = stub()
 require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
+local ghAuthStatus = 1
 hs.execute = function(cmd)
   local what = cmd:match("omarchy%-appearance (%a+)$")
   if what then return (SAVED[what] or "") .. "\n" end
+  if cmd:find("gh auth status", 1, true) then return ghAuthStatus == 0 and "signed-in\n" or "" end
+  if cmd:find("uname %-n") then return "studio\n" end
   ran[#ran + 1] = cmd; return ""
 end
 local tasks = {}
@@ -252,6 +255,35 @@ local hit; for _, r in ipairs(c.shown) do if r.subText:find("Install › Service
 styled = {}; omarchyMenu(); c = choosers[#choosers]; c.query("slack"); hit = nil
 for _, r in ipairs(c.shown) do if r.subText:find("Install › Service › Slack", 1, true) then hit = r end end
 check("search hit for an installed Slack is dimmed too", hit ~= nil and dimmed("Slack"))
+
+local function setupRow(name)
+  omarchyMenu("Setup")
+  local c = choosers[#choosers]
+  for _, r in ipairs(c.shown) do if r.text == name then return c, r end end
+  return c
+end
+local TOKEN_PAGE = "https://github.com/settings/tokens/new?description=studio"
+  .. "&scopes=repo,workflow,write:packages,read:org&default_expires_at=none"
+ghAuthStatus = 1
+styled = {}
+local gitMenu, gitRow = setupRow("Git")
+check("Setup lists Git", gitRow ~= nil, texts(gitMenu.shown))
+check("Git signed out: listed, not dimmed, not marked",
+  gitRow ~= nil and not dimmed("Git") and gitRow.subText ~= "✓ signed in", gitRow and gitRow.subText)
+if gitRow then
+  local nRan = (#ran)
+  gitMenu.cb(gitRow)
+  local opened, launched = ran[nRan + 1] or "", ran[nRan + 2] or ""
+  check("Git opens the token page with the port's scopes", opened:find(TOKEN_PAGE, 1, true) ~= nil, opened)
+  check("Git runs gh auth login in a Ghostty window",
+    launched:find("Ghostty", 1, true) ~= nil and launched:find("gh auth login", 1, true) ~= nil, launched)
+  check("Git teaches git to ask gh for the token", launched:find("gh auth setup-git", 1, true) ~= nil, launched)
+end
+ghAuthStatus = 0
+styled = {}
+gitMenu, gitRow = setupRow("Git")
+check("Git signed in: dimmed and marked ✓ signed in",
+  gitRow ~= nil and dimmed("Git") and gitRow.subText == "✓ signed in", gitRow and gitRow.subText)
 
 omarchyMenu("Appearance")
 c = choosers[#choosers]

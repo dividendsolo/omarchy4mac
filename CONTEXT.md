@@ -193,6 +193,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- `Setup › Git` (Omarchy 4.6) opens GitHub's new-token page with the port's
+  scopes filled (`repo,workflow,write:packages,read:org`) and the Mac named in
+  the token description, then runs `gh auth login` in a Ghostty window,
+  installing the GitHub CLI first when it is missing. The row dims and reads
+  "✓ signed in" when `gh auth status --hostname github.com` answers. A menu
+  row's done text is the item's `presentText`, "✓ installed" by default.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and
