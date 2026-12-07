@@ -222,9 +222,13 @@ mkdir -p "$UP/themes/later"; cp "$FIXTURE/colors.toml" "$UP/themes/later/colors.
 g add -A; g commit -qm later
 g config uploadpack.allowFilter true; g config uploadpack.allowAnySHA1InWant true
 gl init -q -b main; gl add -A; gl commit -qm loops
+LOOPS_PIN="$(git -C "$LO" rev-parse HEAD)"
+echo later > "$LO/pinned/2-later.mp4"
+gl add -A; gl commit -qm later
 gl config uploadpack.allowFilter true; gl config uploadpack.allowAnySHA1InWant true
 mkdir -p "$T/repo/bin" "$H/.local/bin"
 cp "$THEME_BIN" "$T/repo/bin/theme"; echo "$PIN" > "$T/repo/OMARCHY_COMMIT"
+echo "$LOOPS_PIN" > "$T/repo/OMARCHY_LOOPS_COMMIT"
 ln -s "$T/repo/bin/theme" "$H/.local/bin/theme"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
@@ -249,6 +253,8 @@ check "the eight themes get their loop next to their still" bash -c '
               vantablack:0-dot-hands white:1-white; do
     [[ -f "$1/loops/${pair%%:*}_${pair#*:}.mp4" ]] || exit 1
   done' _ "$H/Pictures/Wallpapers"
+check "loops come from the commit pinned in OMARCHY_LOOPS_COMMIT, not the branch head (#203)" \
+  test ! -e "$H/Pictures/Wallpapers/loops/pinned_2-later.mp4"
 check "a loop is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/catppuccin_1-totoro.mp4"
 check "does not bring back a removed theme" test ! -e "$H/.config/theme-switcher/cache/gone"
 check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \

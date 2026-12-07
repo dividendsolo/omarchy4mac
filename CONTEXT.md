@@ -109,6 +109,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 - `OMARCHY_COMMIT` pins the commit `theme --sync` reads (next to
   `OMARCHY_VERSION`); `OMARCHY_REF` overrides it with a branch or SHA.
+- `OMARCHY_LOOPS_COMMIT` pins the commit of `omacom/omarchy-themes-loops`
+  that `theme --sync` reads the background loops from. Bump it with
+  `OMARCHY_COMMIT`; the branch head is never fetched.
 - The sync uses one shallow, blobless partial clone, not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
 - Sync renders btop, Ghostty and neovim from Omarchy's `default/themed/*.tpl`
