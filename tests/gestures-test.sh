@@ -147,4 +147,9 @@ check "a key with no value is saved as absent" 1 "$(grep -c 'TrackpadThreeFinger
 runs off >/dev/null
 check "off deletes a key that had no value" 1 "$(grep -c '^delete com.apple.AppleMultitouchTrackpad TrackpadThreeFingerHorizSwipeGesture$' "$TMP/log")"
 
+mkdir -p "$(dirname "$STATE")"
+printf 'TrackpadBogusKey 2\n' >"$STATE"
+runs off >/dev/null
+check "off ignores a key it never saved" 0 "$(grep -c 'TrackpadBogusKey' "$TMP/log")"
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

@@ -31,6 +31,7 @@ off() {
   local key value
   while read -r key value; do
     [[ -n $key ]] || continue
+    case " $KEYS " in *" $key "*) ;; *) continue ;; esac
     if [[ $value == "-" ]]; then
       "$DEFAULTS" delete "$DOMAIN" "$key" >/dev/null 2>&1 || true
     else
