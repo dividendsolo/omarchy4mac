@@ -12,9 +12,11 @@ setup() {
   T="$(mktemp -d)"; H="$T/home"; STUBS="$T/stubs"; W="$H/Pictures/Wallpapers"
   mkdir -p "$W/intros" "$H/.local/bin" "$STUBS"
   { printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
-[[ "\$*" == *"get picture"* ]] && { cat "$T/current" 2>/dev/null; exit 0; }
+if [[ "\$*" == *"get picture"* ]]; then cat "$T/current" 2>/dev/null; exit 0; fi
 echo "\${@: -1}" >> "$T/picture.log"
-mkdir -p "$T/shown"; echo "\${@: -1}" > "$T/shown/\$(cat "$T/arrangement" 2>/dev/null || echo laptop)"
+mkdir -p "$T/shown"
+for desktop in 1 2; do echo "\${@: -1}" > "$T/shown/desktop\$desktop"; done
+echo "\${@: -1}" > "$T/shown/\$(cat "$T/arrangement" 2>/dev/null || echo laptop)"
 EOF
   { printf '#!/bin/bash\n'; cat; } > "$STUBS/qlmanage" <<EOF
 echo still > "\$5/\${6##*/}.png"
@@ -23,10 +25,24 @@ EOF
   { printf '#!/bin/bash\n'; cat; } > "$H/.local/bin/omarchy-video-wallpaper" <<EOF
 echo "\$*" >> "$T/player.log"
 [[ "\$1" == --once ]] || while :; do sleep 0.1; done
+exit 0
 EOF
   chmod +x "$STUBS"/* "$H/.local/bin/omarchy-video-wallpaper"
 }
 run() { env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" /bin/bash "$BIN" "$@"; sleep 0.3; }
+trace() {
+  env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" /bin/bash -x "$BIN" "$@" > /dev/null 2> "$T/trace.log"
+  sleep 0.3
+}
+line_of() { grep -Fn "$1" "$T/trace.log" 2>/dev/null | cut -d: -f1 | head -1; }
+before() {
+  local a b
+  a="$(line_of "$1")"; b="$(line_of "$2")"
+  [[ -n "$a" && -n "$b" && "$a" -lt "$b" ]]
+}
+screens_show() {
+  [[ "$(cat "$T/shown/desktop1" 2>/dev/null)" == "$1" && "$(cat "$T/shown/desktop2" 2>/dev/null)" == "$1" ]]
+}
 player_alive() { kill -0 "$(cat "$H/.local/state/omarchy/background-video.pid" 2>/dev/null)" 2>/dev/null; }
 teardown() { pkill -f "$T/" 2>/dev/null; rm -rf "$T"; }
 
@@ -45,6 +61,28 @@ run "$W/still.jpg"
 check "the video player stops" bash -c "! kill -0 $pid 2>/dev/null"
 check "the image is the desktop picture" grep -qxF "$W/still.jpg" "$T/picture.log"
 check "no video is remembered" test ! -e "$H/.local/state/omarchy/background-video"
+teardown
+
+echo "the swap puts the new image on both screens before the old one drops:"
+setup
+: > "$W/wall.mp4"
+run "$W/wall.mp4"
+pid="$(cat "$H/.local/state/omarchy/background-video.pid")"
+: > "$W/still.jpg"
+trace "$W/still.jpg"
+check "the first screen shows the new image" test "$(cat "$T/shown/desktop1" 2>/dev/null)" = "$W/still.jpg"
+check "the second screen shows the new image" test "$(cat "$T/shown/desktop2" 2>/dev/null)" = "$W/still.jpg"
+check "both screens hold the new image" screens_show "$W/still.jpg"
+check "the new image is set before the old background is dropped" before "+ set_picture" "+ stop_video"
+check "the old player stops" bash -c "! kill -0 $pid 2>/dev/null"
+teardown
+
+echo "an intro starts after the new image is on both screens:"
+setup
+: > "$W/jade_1.webp"; : > "$W/intros/jade_1.mp4"
+trace "$W/jade_1.webp"
+check "both screens hold the new image" screens_show "$W/jade_1.webp"
+check "the intro starts after the picture is set" before "+ set_picture" "+ play_intro"
 teardown
 
 echo "theme intros:"

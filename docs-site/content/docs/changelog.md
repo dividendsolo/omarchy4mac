@@ -10,6 +10,19 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-07
+
+- A theme switch sets the new wallpaper on every screen before it drops the old
+  one. `omarchy-bg-set` stopped the old video background, and played the new
+  theme's intro, before the new picture reached the screens. The new picture
+  goes on first now, so no screen shows a black frame while the switch lands
+  (`omarchy4mac#182`).
+- Theme intros now come from their own package. Omarchy 4.6 moved them out of
+  the theme tree, so `theme --sync` reads `omacom/omarchy-themes-intros` at the
+  commit in `OMARCHY_INTROS_COMMIT`. Gruvbox, Kanagawa, Lupine and Solitude had
+  no intro until now, and a theme's own `backgrounds/intros/` still syncs for a
+  pin that has them (`omarchy4mac#182`).
+
 ## 2026-12-04
 
 - The README now names what the project wants from someone it helped: a star,
