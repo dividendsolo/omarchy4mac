@@ -69,4 +69,59 @@ check "the dry run says what it would do" "==> Starting services
     would: reload AeroSpace if it is running, otherwise launch it" "$out"
 check "the dry run calls nothing" "" "$(cat "$LOG")"
 
+echo "The daily update agent:"
+PLIST="$ROOT/launchd/com.omarchy-mac.update.plist"
+field() { plutil -extract "$1" raw -o - "$PLIST" 2>/dev/null || true; }
+LOG_FILE="/Users/YOU/Library/Logs/omarchy4mac-update.log"
+check "launchd/com.omarchy-mac.update.plist exists" yes "$([ -f "$PLIST" ] && echo yes || echo no)"
+check "the plist passes plutil -lint" OK "$(plutil -lint "$PLIST" >/dev/null 2>&1 && echo OK || echo broken)"
+check "it runs omarchy4mac-update" "/Users/YOU/.local/bin/omarchy4mac-update" "$(field ProgramArguments.0)"
+check "its schedule runs every day" 4 "$(field StartCalendarInterval.Hour)"
+check "at 04:00" 0 "$(field StartCalendarInterval.Minute)"
+check "it runs at load too" true "$(field RunAtLoad)"
+check "it has no KeepAlive" "" "$(field KeepAlive)"
+check "its output goes to the log" "$LOG_FILE" "$(field StandardOutPath)"
+check "a refused run's reason goes to the same log" "$LOG_FILE" "$(field StandardErrorPath)"
+
+echo "Install loads the agent:"
+H="$TMP/home"; AGENT="$H/Library/LaunchAgents/com.omarchy-mac.update.plist"
+mkdir -p "$H"
+stub launchctl "echo \"launchctl \$*\" >>\"$LOG\""
+: >"$LOG"
+(
+  PATH="$STUBS:/usr/bin:/bin"; export PATH
+  HOME="$H"; TILDE="~"; DRY=0; LISTENER=0; PLAYER=0
+  say() { :; }
+  run() { "$@"; }
+  . "$ROOT/lib/omarchy4mac-steps.sh"
+  omarchy_load_launchd "$ROOT"
+) >/dev/null 2>&1
+check "install writes the agent" yes "$([ -f "$AGENT" ] && echo yes || echo no)"
+check "install loads the agent" 1 "$(grep -c "^launchctl load $AGENT\$" "$LOG")"
+check "the installed copy names this home" 1 "$(grep -cF "$H/.local/bin/omarchy4mac-update" "$AGENT" 2>/dev/null)"
+check "no /Users/YOU is left in it" 0 "$(grep -cF '/Users/YOU' "$AGENT" 2>/dev/null)"
+
+echo "Uninstall unloads and deletes the agent:"
+UNLOAD="$TMP/unload.sh"
+sed -n '/^say "Unloading launchd agents"$/,/^say "Ending AeroSpace and Hammerspoon"$/p' "$ROOT/uninstall.sh" | sed '$d' >"$UNLOAD"
+check "uninstall.sh has the unload step" yes "$([ -s "$UNLOAD" ] && echo yes || echo no)"
+check "the installed agent is there to remove" yes "$([ -f "$AGENT" ] && echo yes || echo no)"
+: >"$LOG"
+(
+  PATH="$STUBS:/usr/bin:/bin"; export PATH
+  HOME="$H"; TILDE="~"; DRY=0
+  say() { :; }
+  run() { "$@"; }
+  . "$UNLOAD"
+) >/dev/null 2>&1
+check "uninstall unloads the agent" 1 "$(grep -c "^launchctl unload $AGENT\$" "$LOG")"
+check "uninstall deletes the agent file" no "$([ -e "$H/Library/LaunchAgents/com.omarchy-mac.update.plist" ] && echo yes || echo no)"
+check "uninstall deletes every agent the install loaded" 0 "$(ls "$H/Library/LaunchAgents"/*.plist 2>/dev/null | wc -l | tr -d ' ')"
+
+LABELS="$(sed -n '/^for label in .*; do$/p' "$ROOT/uninstall.sh" | head -n1)"
+for plist in "$ROOT"/launchd/*.plist; do
+  label="$(plutil -extract Label raw -o - "$plist" 2>/dev/null || true)"
+  check "uninstall names $label" 1 "$(printf '%s\n' "$LABELS" | tr ' ;' '\n\n' | grep -cxF "$label")"
+done
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

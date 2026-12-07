@@ -68,8 +68,12 @@ check "the clone sits at origin's head" [ "$(git -C "$T/clone" rev-parse HEAD)" 
 check "the new bin script is linked" [ -L "$H/.local/bin/omarchy-hello" ]
 check "the link points into the clone" [ "$(readlink "$H/.local/bin/omarchy-hello")" = "$T/clone/bin/omarchy-hello" ]
 check "theme --sync ran" grep -qx 'theme --sync' "$LOG"
-check "all three launchd agents were loaded" [ "$(grep -c '^launchctl load' "$LOG")" -eq 3 ]
-check "the agents were unloaded first" [ "$(grep -c '^launchctl unload' "$LOG")" -eq 3 ]
+AGENTS="$(ls "$ROOT"/launchd/*.plist | wc -l | tr -d ' ')"
+check "every other launchd agent was loaded" [ "$(grep -c '^launchctl load' "$LOG")" -eq "$((AGENTS - 1))" ]
+check "the other agents were unloaded first" [ "$(grep -c '^launchctl unload' "$LOG")" -eq "$((AGENTS - 1))" ]
+check "the update agent never unloads itself" bash -c "! grep -q '^launchctl unload.*com.omarchy-mac.update.plist' '$LOG'"
+check "the update agent never reloads itself" bash -c "! grep -q '^launchctl load.*com.omarchy-mac.update.plist' '$LOG'"
+check "the update agent's installed plist is refreshed" [ -f "$H/Library/LaunchAgents/com.omarchy-mac.update.plist" ]
 check "the pulled .swift change rebuilt its binary" grep -q 'sample.swift' "$LOG"
 check "the output names the old and new short commit" grep -q "$OLD_SHORT -> $(git -C "$T/clone" rev-parse --short HEAD)" "$OUT"
 check "the output names the commit count" grep -q '1 commit(s) pulled' "$OUT"
@@ -121,6 +125,15 @@ check "it names the uncommitted change" grep -q 'uncommitted changes' "$OUT"
 check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 check "the file is unchanged" [ "$(cat "$T/clone/bin/omarchy-hello")" = "$BODY_BEFORE" ]
 check "no theme sync" bash -c "! grep -q theme '$LOG'"
+
+echo "a refused update writes its reason to stderr, which the launchd agent sends to the log:"
+setup
+printf 'local edit\n' > "$T/clone/bin/omarchy-hello"
+env -i HOME="$H" USER="${USER:-test}" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
+    GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+    /bin/bash "$H/.local/bin/omarchy4mac-update" > "$T/stdout.txt" 2> "$T/stderr.txt" < /dev/null || true
+check "the reason is on stderr" grep -q 'uncommitted changes' "$T/stderr.txt"
+check "nothing is printed on stdout" [ ! -s "$T/stdout.txt" ]
 
 echo "a branch other than main stops it and changes nothing:"
 setup
