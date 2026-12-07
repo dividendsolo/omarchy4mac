@@ -7,6 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- The bar's weather and update count come back when the network does. Both
+  items now run again on SketchyBar's `wifi_change` event as well as on a wake
+  or a display change, and each one draws itself again at the first fetch that
+  works instead of waiting for its next tick: half an hour for the weather, six
+  hours for the update count. `weather.sh` still hides the item when the fetch
+  fails, and `updates.sh` now hides it when `brew outdated` cannot read and
+  shows the count again once it can (omarchy4mac#192).
 - A theme switch sets the new wallpaper on every screen before it drops the old
   one. `omarchy-bg-set` stopped the old video background, and played the new
   theme's intro, before the new picture reached the screens. The new picture
