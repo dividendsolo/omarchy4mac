@@ -279,15 +279,6 @@ end)
 
 hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --login " .. tostring(hs.processInfo.processID) }):start()
 
-local screenTimer = nil
-screenWatcher = hs.screen.watcher.new(function()
-  if screenTimer then screenTimer:stop() end
-  screenTimer = hs.timer.doAfter(2, function()
-    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start()
-    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-settle-displays" }):start()
-  end)
-end):start()
-
 local showAppsMenu, showThemeChooser, showTimezoneChooser, showOmarchyMenu, reloadIfWhole
 
 local function sh(cmd) return function() hs.execute(withBrew(cmd), true) end end
@@ -323,6 +314,15 @@ local D = (function()
 end)()
 local ZSH = hs.fs.attributes(D .. "/zsh/omarchy.zsh") and (D .. "/zsh/omarchy.zsh") or (D .. "/zsh/zshrc")
 local REGION = D .. "/bin/omarchy-region"
+
+local screenTimer = nil
+screenWatcher = hs.screen.watcher.new(function()
+  if screenTimer then screenTimer:stop() end
+  screenTimer = hs.timer.doAfter(2, function()
+    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start()
+    hs.task.new("/bin/bash", nil, { "-lc", shellQuote(D .. "/bin/omarchy-settle-displays") }):start()
+  end)
+end):start()
 
 local MENU = {
   { text = "Apps", sub = "Launch an app", action = function() showAppsMenu() end },

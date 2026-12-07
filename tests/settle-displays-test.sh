@@ -62,9 +62,14 @@ rm -f "$TMP/down"
 
 echo "the home map:"
 check "the script writes nothing, so a reload keeps the map" "" "$(find "$TMP/home" "$TMP/state" -type f 2>/dev/null)"
-check "Hammerspoon runs it when the screens change" ok \
-  "$(grep -q 'hs.screen.watcher.new' "$HERE/../hammerspoon/init.lua" &&
-     grep -q '~/.local/bin/omarchy-settle-displays' "$HERE/../hammerspoon/init.lua" && echo ok)"
+INIT="$HERE/../hammerspoon/init.lua"
+clone_line=$(grep -n '^local D = ' "$INIT" | head -1 | cut -d: -f1)
+watcher_line=$(grep -n 'hs.screen.watcher.new' "$INIT" | head -1 | cut -d: -f1)
+check "Hammerspoon runs it from the clone, so a git pull is enough" ok \
+  "$(grep -qF 'D .. "/bin/omarchy-settle-displays"' "$INIT" &&
+     [[ -n "$clone_line" && -n "$watcher_line" && "$clone_line" -lt "$watcher_line" ]] && echo ok)"
+check "no screen watcher runs it from the install link" "" \
+  "$(grep -F '.local/bin/omarchy-settle-displays' "$INIT")"
 python3 - "$TOML" <<'PY' || fails=$((fails + 1))
 import re, sys, tomllib
 d = tomllib.load(open(sys.argv[1], "rb"))

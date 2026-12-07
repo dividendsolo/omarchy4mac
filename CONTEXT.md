@@ -147,8 +147,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
   else right, else left).
 - A display that comes or goes is settled by `bin/omarchy-settle-displays`,
-  which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs 2 s after
-  the change: it re-reads `aerospace list-monitors` until the set stops
+  which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs from the
+  clone (`D .. "/bin/..."`, so a `git pull` is enough) 2 s after the change:
+  it re-reads `aerospace list-monitors` until the set stops
   changing. AeroSpace re-reads the displays only inside a command session
   (`server.swift` runs every CLI command through `runLightSession`), and its
   own `workspace-to-monitor-force-assignment` resolution then puts each
