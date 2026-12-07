@@ -56,11 +56,15 @@ cycle to it, or run `omarchy-bg-set <file>`. It loops behind your windows,
 muted, and its still frame becomes the desktop picture, so the lock screen
 shows that frame.
 
-Themes that ship an intro (`backgrounds/intros/` upstream,
+Themes that ship an intro (the `omacom/omarchy-themes-intros` package upstream,
 `~/Pictures/Wallpapers/intros/` here) play it once, silent, when you switch to
-that background and when you log in. Appearance > Animations > Theme Intros
-turns intros off; macOS Reduce Motion does too. `omarchy-toggle-intros` is the
-same switch from a terminal, and needs the compiled `omarchy-video-wallpaper`.
+that background and when you log in. Omarchy 4.6 moved the intros out of the
+theme tree, so `theme --sync` takes them from that package at the commit in
+`OMARCHY_INTROS_COMMIT`. A switch puts the new picture on every screen before it
+stops the old background or plays the intro, so no screen shows a black frame.
+Appearance > Animations > Theme Intros turns intros off; macOS Reduce Motion
+does too. `omarchy-toggle-intros` is the same switch from a terminal, and needs
+the compiled `omarchy-video-wallpaper`.
 
 Omarchy 4.6 gives eight themes a loop: a quiet version of the still that keeps
 moving, at `backgrounds/loops/<name>.mp4` upstream and

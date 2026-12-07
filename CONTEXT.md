@@ -109,10 +109,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 - `OMARCHY_COMMIT` pins the commit `theme --sync` reads (next to
   `OMARCHY_VERSION`); `OMARCHY_REF` overrides it with a branch or SHA.
-  `OMARCHY_LOOPS_COMMIT` pins `omacom/omarchy-themes-loops` the same way: the
+- `OMARCHY_INTROS_COMMIT` pins the intro package `omacom/omarchy-themes-intros`
+  (`OMARCHY_INTROS_REF` overrides it). Omarchy 4.6 moved the theme intros there
+  as `<theme>/<name>.mp4`; `theme --sync` lands each one as
+  `~/Pictures/Wallpapers/intros/<theme>_<name>.mp4` and keeps the in-tree
+  `backgrounds/intros/` a 4.5 pin still ships.
+- `OMARCHY_LOOPS_COMMIT` pins `omacom/omarchy-themes-loops` the same way: the
   loops are media the desktop plays, so a missing or malformed pin stops the
   loop download instead of falling back to the branch tip.
-- The sync uses one shallow, blobless partial clone, not the GitHub contents
+- The sync uses one shallow, blobless partial clone per repository — the theme
+  tree, the intro package, then the loops package — not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
 - Sync renders btop, Ghostty and neovim from Omarchy's `default/themed/*.tpl`
   with `{{ key }}`, `{{ key_strip }}`, `{{ key_rgb }}` and `{{ mix a b amount }}`

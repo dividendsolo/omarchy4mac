@@ -28,6 +28,8 @@ while [[ \$# -gt 0 ]]; do
 done
 exit 0
 EOF
+  printf '#!/bin/bash\n' > "$STUBS/defaults"
+  printf '#!/bin/bash\ncat "$T/power" 2>/dev/null\n' > "$STUBS/pmset"
   printf '#!/bin/bash\necho "pgrep $*" >> "%s"\n[[ "$*" == *Hammerspoon* ]]\n' "$LOG" > "$STUBS/pgrep"
   chmod +x "$STUBS"/*
 }
@@ -189,15 +191,18 @@ rm -rf "$T"
 
 echo "theme --sync takes the commit pinned in OMARCHY_COMMIT (#45):"
 setup
-UP="$T/upstream"; mkdir -p "$UP/default/themed" "$UP/themes/pinned" "$UP/themes/bad;name"
+UP="$T/upstream"; UPI="$T/intros"
+mkdir -p "$UP/default/themed" "$UP/themes/pinned" "$UP/themes/bad;name" "$UPI/gruvbox" "$UPI/kanagawa" "$UPI/lupine" "$UPI/solitude"
 for t in btop.theme.tpl ghostty.conf.tpl neovim.lua.tpl claude.json.tpl obsidian.css.tpl; do
   echo "# {{ background }}" > "$UP/default/themed/$t"
 done
 cp "$FIXTURE/colors.toml" "$UP/themes/pinned/colors.toml"
 cp "$FIXTURE/colors.toml" "$UP/themes/bad;name/colors.toml"
-mkdir -p "$UP/themes/catppuccin" "$UP/themes/gone"
+mkdir -p "$UP/themes/catppuccin" "$UP/themes/gone" "$UP/themes/gruvbox/backgrounds"
 cp "$FIXTURE/colors.toml" "$UP/themes/catppuccin/colors.toml"
 cp "$FIXTURE/colors.toml" "$UP/themes/gone/colors.toml"
+cp "$FIXTURE/colors.toml" "$UP/themes/gruvbox/colors.toml"
+for t in kanagawa lupine solitude; do mkdir -p "$UP/themes/$t"; cp "$FIXTURE/colors.toml" "$UP/themes/$t/colors.toml"; done
 printf 'return {\n  { "catppuccin/nvim", name = "catppuccin" },\n  { "LazyVim/LazyVim", opts = { colorscheme = "catppuccin-nvim" } },\n}\n' > "$UP/themes/catppuccin/neovim.lua"
 echo gone > "$H/.config/theme-switcher/removed"
 mkdir -p "$UP/themes/pinned/backgrounds"
@@ -205,6 +210,11 @@ echo ok > "$UP/themes/pinned/backgrounds/1-ok.jpg"
 echo bad > "$UP/themes/pinned/backgrounds/bad 'name' & \$(id).jpg"
 mkdir -p "$UP/themes/pinned/backgrounds/intros"
 echo video > "$UP/themes/pinned/backgrounds/intros/1-ok.mp4"
+echo still > "$UP/themes/gruvbox/backgrounds/1-the-backwater.jpg"
+echo intro > "$UPI/gruvbox/1-the-backwater.mp4"
+echo intro > "$UPI/kanagawa/1-kanagawa.mp4"
+echo intro > "$UPI/lupine/01-cherry-blossom-bokeh.mp4"
+echo intro > "$UPI/solitude/1-on-pole.mp4"
 LO="$T/loops-repo"; mkdir -p "$LO/pinned"
 echo loop > "$LO/pinned/1-ok.mp4"
 for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-scape \
@@ -215,12 +225,17 @@ for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-
   echo loop > "$LO/$k/${pair#*:}.mp4"
 done
 g() { git -C "$UP" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+gi() { git -C "$UPI" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
 gl() { git -C "$LO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
 g init -q -b quattro; g add -A; g commit -qm pinned
 PIN="$(git -C "$UP" rev-parse HEAD)"
 mkdir -p "$UP/themes/later"; cp "$FIXTURE/colors.toml" "$UP/themes/later/colors.toml"
 g add -A; g commit -qm later
 g config uploadpack.allowFilter true; g config uploadpack.allowAnySHA1InWant true
+gi init -q -b main; gi add -A; gi commit -qm intros
+IPIN="$(git -C "$UPI" rev-parse HEAD)"
+echo intro > "$UPI/kanagawa/2-later.mp4"; gi add -A; gi commit -qm later
+gi config uploadpack.allowFilter true; gi config uploadpack.allowAnySHA1InWant true
 gl init -q -b main; gl add -A; gl commit -qm loops
 gl config uploadpack.allowFilter true; gl config uploadpack.allowAnySHA1InWant true
 LOOPS_PIN="$(git -C "$LO" rev-parse HEAD)"
@@ -228,15 +243,20 @@ echo loop > "$LO/pinned/2-after-the-pin.mp4"
 echo loop > "$LO/catppuccin/2-after-the-pin.mp4"
 gl add -A; gl commit -qm after-the-pin
 mkdir -p "$T/repo/bin" "$H/.local/bin"
-cp "$THEME_BIN" "$T/repo/bin/theme"; echo "$PIN" > "$T/repo/OMARCHY_COMMIT"
+cp "$THEME_BIN" "$T/repo/bin/theme"
+echo "$PIN" > "$T/repo/OMARCHY_COMMIT"; echo "$IPIN" > "$T/repo/OMARCHY_INTROS_COMMIT"
 echo "$LOOPS_PIN" > "$T/repo/OMARCHY_LOOPS_COMMIT"
 ln -s "$T/repo/bin/theme" "$H/.local/bin/theme"
+printf '#!/bin/bash\necho "$*" >> "%s"\nexit 0\n' "$T/player.log" > "$H/.local/bin/omarchy-video-wallpaper"
+chmod +x "$H/.local/bin/omarchy-video-wallpaper"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
-    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
     GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
-    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
-    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
+    GIT_CONFIG_KEY_1="url.file://$UPI.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-intros.git" \
+    GIT_CONFIG_KEY_2="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_2="https://github.com/omacom/omarchy-themes-loops.git" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
 CODE=$?
 check "sync exits 0" test "$CODE" -eq 0
@@ -245,8 +265,8 @@ check "does not take the branch head" test ! -e "$H/.config/theme-switcher/cache
 check "skips an upstream theme with an invalid name" test ! -e "$H/.config/theme-switcher/cache/bad;name"
 check "syncs a background with a valid name" test -f "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
 check "skips a background with an invalid name (#50)" bash -c "! ls '$H/Pictures/Wallpapers' | grep -q bad"
-check "syncs the theme intro (Omarchy 4.5)" test -f "$H/Pictures/Wallpapers/intros/pinned_1-ok.mp4"
-check "an intro is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/pinned_1-ok.mp4"
+check "syncs a theme intro that sits beside its still" test -f "$H/Pictures/Wallpapers/intros/pinned_1-ok.mp4"
+check "an intro is not a wallpaper of itself" test ! -e "$H/Pictures/Wallpapers/pinned_1-ok.mp4"
 check "syncs the still's loop (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/loops/pinned_1-ok.mp4"
 check "the eight themes get their loop next to their still" bash -c '
   for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-scape \
@@ -259,19 +279,30 @@ check "does not take a loop added to the remote after the pin" \
   test ! -e "$H/Pictures/Wallpapers/loops/pinned_2-after-the-pin.mp4"
 check "does not take a loop added to a synced theme after the pin" \
   test ! -e "$H/Pictures/Wallpapers/loops/catppuccin_2-after-the-pin.mp4"
+check "syncs the Gruvbox intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4"
+check "syncs the Kanagawa intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/kanagawa_1-kanagawa.mp4"
+check "syncs the Lupine intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/lupine_01-cherry-blossom-bokeh.mp4"
+check "syncs the Solitude intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/solitude_1-on-pole.mp4"
+check "takes the intros at the pinned commit" test ! -e "$H/Pictures/Wallpapers/intros/kanagawa_2-later.mp4"
 check "does not bring back a removed theme" test ! -e "$H/.config/theme-switcher/cache/gone"
 check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
   grep -q '"catppuccin-mocha"' "$H/.config/theme-switcher/cache/catppuccin/neovim.lua"
 check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '$H/.config/theme-switcher/cache/catppuccin/neovim.lua'"
 [[ "$CODE" -eq 0 ]] || cat "$T/sync.txt"
+run gruvbox
+for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$T/player.log" ]] && break; sleep 0.2; done
+check "a switch to Gruvbox plays the intro it synced" \
+  grep -qxF -- "--once $H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4" "$T/player.log"
 rm -rf "$H/Pictures/Wallpapers/loops" "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
 printf 'not-a-commit\n' > "$T/repo/OMARCHY_LOOPS_COMMIT"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
-    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
     GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
-    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
-    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
+    GIT_CONFIG_KEY_1="url.file://$UPI.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-intros.git" \
+    GIT_CONFIG_KEY_2="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_2="https://github.com/omacom/omarchy-themes-loops.git" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
 check "a malformed OMARCHY_LOOPS_COMMIT: sync exits 0" test "$?" -eq 0
 check "a malformed OMARCHY_LOOPS_COMMIT: no loop is written" test ! -e "$H/Pictures/Wallpapers/loops"
@@ -280,13 +311,35 @@ check "a malformed OMARCHY_LOOPS_COMMIT: the run names the pin" grep -q 'OMARCHY
 rm -rf "$H/Pictures/Wallpapers/loops" "$T/repo/OMARCHY_LOOPS_COMMIT"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
-    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
     GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
-    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
-    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
+    GIT_CONFIG_KEY_1="url.file://$UPI.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-intros.git" \
+    GIT_CONFIG_KEY_2="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_2="https://github.com/omacom/omarchy-themes-loops.git" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
 check "no OMARCHY_LOOPS_COMMIT: sync exits 0" test "$?" -eq 0
 check "no OMARCHY_LOOPS_COMMIT: no loop is written" test ! -e "$H/Pictures/Wallpapers/loops"
+rm -rf "$H/Pictures/Wallpapers/loops" "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
+printf '%040d\n' 0 > "$T/repo/OMARCHY_LOOPS_COMMIT"
+env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
+    XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
+    GIT_CONFIG_COUNT=3 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
+    GIT_CONFIG_KEY_1="url.file://$UPI.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-intros.git" \
+    GIT_CONFIG_KEY_2="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_2="https://github.com/omacom/omarchy-themes-loops.git" \
+    /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
+check "a pin the remote does not hold: sync exits 0" test "$?" -eq 0
+check "a pin the remote does not hold: no loop is written" test ! -e "$H/Pictures/Wallpapers/loops"
+check "a pin the remote does not hold: the stills still land" test -f "$H/Pictures/Wallpapers/pinned_1-ok.jpg"
+check "a pin the remote does not hold: the run names the pin" grep -q 'OMARCHY_LOOPS_COMMIT' "$T/sync.txt"
+rm "$T/repo/OMARCHY_INTROS_COMMIT"
+env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
+    /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
+check "no OMARCHY_INTROS_COMMIT: sync refuses" test "$?" -ne 0
+echo "$IPIN" > "$T/repo/OMARCHY_INTROS_COMMIT"
 rm "$T/repo/OMARCHY_COMMIT"
 env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
