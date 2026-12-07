@@ -142,6 +142,7 @@ back. If a swipe still fires a macOS action, log out and back in once.
 | ⌘⌃⌥, | Toggle Do Not Disturb |
 | ⌘⌃C | Screenshot picker (⇧⌘5) |
 | ⌘⌃⌥C | Screenshot of a region (⇧⌘4) |
+| ⌘⇧⌃⌥C | Record the screen, no microphone; the same keys stop it, and the movie lands in `~/Pictures` |
 | ⌘⌃V | Clipboard history (Raycast) |
 | ⌘⌃P | Cycle wallpaper |
 | ⌘⌃W | Next background (cycle wallpaper) |

@@ -7,6 +7,23 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `⌘⇧⌃⌥C` records the screen, the Omarchy 4.6 way: the first press starts a
+  recording with no microphone track, the same keys stop it, and the movie
+  lands in `~/Pictures`. `bin/omarchy-screen-record` is the whole toggle: it
+  starts `screencapture -v -x` with a fifo for its stdin, keeps the pid and the
+  path in `~/.local/state/omarchy/screen-record`, and on the second press types
+  a character into that stdin, the tool's own stop, then waits up to five
+  seconds for the movie to close before it says where it was saved. The fifo
+  stays open while it records, since `screencapture -v` quits at once on an
+  empty stdin, which is what Hammerspoon gives it. `-v` is the recording and `-x` the
+  quiet start; only `-g` and `-G` add an audio track, and neither is passed. A
+  state file left by a recording that died is ignored, so the key still starts
+  one, and a `screencapture` that refuses (no Screen Recording permission) shows
+  its own reason instead of claiming a recording. Hammerspoon holds the key, so
+  each press shows a notification: where the movie records, where it was saved,
+  or why `screencapture` refused. `tests/record-test.sh` holds
+  the flags, the pictures folder, the stop, the stale pid and the refusal
+  against a stubbed `screencapture` (omarchy4mac#190).
 - The agents panel can start a local model, so no hosted agent is needed to work
   from the panel. `bin/omarchy-ollama` holds the models this port offers
   (`omarchy/local-models.tsv`) and prints only the ones whose download plus two
