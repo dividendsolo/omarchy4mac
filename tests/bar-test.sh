@@ -167,4 +167,44 @@ check "a press on the macOS menu bar (a menu pick) removes nothing" "menu=nothin
 check "the hidden macOS menu bar does not block a drag off SketchyBar" "hiddenmenu=$HOME/.local/bin/omarchy-bar-remove 800 10" "$out"
 fi
 
+echo "the bar catches up when the network returns:"
+check "the weather item runs again on a reconnect" "--subscribe weather system_woke display_change wifi_change" "$rc"
+check "the update badge runs again on a reconnect" "--subscribe updates system_woke display_change brew_upgraded wifi_change" "$rc"
+
+NET="$TMP/net"
+net_config() {
+  local dir="$1" displays="$2"
+  mkdir -p "$dir/plugins"
+  printf 'export FG="0xfffffff0"\nexport ORANGE="0xffff6a3d"\n' > "$dir/colors.sh"
+  { echo "$displays"
+    sed -n '/^center_item()/,/^}/p' "$ROOT/sketchybar/plugins/displays.sh"; } > "$dir/plugins/displays.sh"
+}
+net_config "$NET" 'BUILTIN=1; OTHERS=1; DISPLAYS_OK=1'
+net_config "$TMP/net-unread" 'BUILTIN=-; OTHERS=0; DISPLAYS_OK=0'
+{ printf '#!/bin/bash\n'; cat; } > "$TMP/bin/curl" <<'STUB'
+[ "${CURL_OK:-0}" = 1 ] || exit 6
+printf '%s' "${CURL_BODY:-}"
+STUB
+{ printf '#!/bin/bash\n'; cat; } > "$TMP/bin/brew" <<'STUB'
+[ "${BREW_OK:-0}" = 1 ] || exit 1
+[ "$1 $2" = "outdated --quiet" ] && printf '%s' "${BREW_OUTDATED:-}"
+STUB
+chmod +x "$TMP/bin/curl" "$TMP/bin/brew"
+plugin() { : > "$LOG"; CONFIG_DIR="${PLUGIN_CONFIG:-$NET}" NAME="$1" bash "$ROOT/sketchybar/plugins/$1.sh"; log; }
+
+out="$(CURL_OK=0 plugin weather)"
+check "weather, network down: hidden" "--set weather drawing=off" "$out"
+out="$(CURL_OK=1 CURL_BODY='Sunny +12°C' plugin weather)"
+check "weather, network back: drawn again with the reading" "--set weather drawing=on associated_display=1 drawing=on label=Sunny 12°C" "$out"
+out="$(PLUGIN_CONFIG="$TMP/net-unread" CURL_OK=1 CURL_BODY='Sunny +12°C' plugin weather)"
+check "weather, the screens cannot be read: drawn again anyway" "--set weather drawing=on label=Sunny 12°C" "$out"
+out="$(CURL_OK=1 CURL_BODY='Unknown location; please try again.' plugin weather)"
+check "weather, an answer with no reading: hidden" "--set weather drawing=off" "$out"
+out="$(CURL_OK=0 plugin updates)"
+check "updates, brew cannot read: hidden" "--set updates drawing=off" "$out"
+out="$(BREW_OK=1 BREW_OUTDATED=$'git\njq\nzsh\n' plugin updates)"
+check "updates, network back: the count returns" '--set updates drawing=on associated_display=1 drawing=on icon=󰚰 icon.color=0xffff6a3d label=3' "$out"
+out="$(BREW_OK=1 BREW_OUTDATED='' plugin updates)"
+check "updates, nothing outdated: hidden" "--set updates drawing=off" "$out"
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
