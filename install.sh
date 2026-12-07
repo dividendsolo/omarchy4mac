@@ -251,13 +251,16 @@ if ! grep -qsF "$LINE" "$HOME/.zshrc"; then
   fi
 fi
 
-LISTENER=0
+LISTENER=0; PLAYER=0
 if command -v swiftc >/dev/null 2>&1; then
   say "Compiling the light/dark listener"
   run swiftc -O -o "$HOME/.local/bin/theme-appearance-listener" "$DIR/bin/theme-appearance-listener.swift" && LISTENER=1
   say "Compiling the video background player"
-  run swiftc -O -o "$HOME/.local/bin/omarchy-video-wallpaper" "$DIR/bin/omarchy-video-wallpaper.swift" \
-    || warn "video backgrounds and theme intros are off until omarchy-video-wallpaper builds"
+  if run swiftc -O -o "$HOME/.local/bin/omarchy-video-wallpaper" "$DIR/bin/omarchy-video-wallpaper.swift"; then
+    PLAYER=1
+  else
+    warn "video backgrounds and theme intros are off until omarchy-video-wallpaper builds"
+  fi
 else
   say "swiftc not found; skipping the light/dark listener, its launchd agent, and video backgrounds"
 fi
@@ -288,7 +291,10 @@ say "Loading launchd agents"
 run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 for p in "$SRC"/launchd/*.plist; do
   name="${p##*/}"; dst="$HOME/Library/LaunchAgents/$name"
-  case "$name" in *theme-appearance*) [ "$LISTENER" = 1 ] || continue ;; esac
+  case "$name" in
+    *theme-appearance*) [ "$LISTENER" = 1 ] || continue ;;
+    *background-power*) [ "$PLAYER" = 1 ] || continue ;;
+  esac
   if [ "$DRY" = 1 ]; then echo "    would: install ${dst/#$HOME/$TILDE} and launchctl load it"; continue; fi
   sed "s|/Users/YOU|$HOME|g" "$p" > "$dst"
   launchctl unload "$dst" 2>/dev/null || true

@@ -205,19 +205,33 @@ echo ok > "$UP/themes/pinned/backgrounds/1-ok.jpg"
 echo bad > "$UP/themes/pinned/backgrounds/bad 'name' & \$(id).jpg"
 mkdir -p "$UP/themes/pinned/backgrounds/intros"
 echo video > "$UP/themes/pinned/backgrounds/intros/1-ok.mp4"
+LO="$T/loops-repo"; mkdir -p "$LO/pinned"
+echo loop > "$LO/pinned/1-ok.mp4"
+for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-scape \
+            lumon:01-united-in-severance ristretto:0-launch rose-pine:1-funky-shapes \
+            vantablack:0-dot-hands white:1-white; do
+  k="${pair%%:*}"; mkdir -p "$UP/themes/$k" "$LO/$k"
+  cp "$FIXTURE/colors.toml" "$UP/themes/$k/colors.toml"
+  echo loop > "$LO/$k/${pair#*:}.mp4"
+done
 g() { git -C "$UP" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+gl() { git -C "$LO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
 g init -q -b quattro; g add -A; g commit -qm pinned
 PIN="$(git -C "$UP" rev-parse HEAD)"
 mkdir -p "$UP/themes/later"; cp "$FIXTURE/colors.toml" "$UP/themes/later/colors.toml"
 g add -A; g commit -qm later
 g config uploadpack.allowFilter true; g config uploadpack.allowAnySHA1InWant true
+gl init -q -b main; gl add -A; gl commit -qm loops
+gl config uploadpack.allowFilter true; gl config uploadpack.allowAnySHA1InWant true
 mkdir -p "$T/repo/bin" "$H/.local/bin"
 cp "$THEME_BIN" "$T/repo/bin/theme"; echo "$PIN" > "$T/repo/OMARCHY_COMMIT"
 ln -s "$T/repo/bin/theme" "$H/.local/bin/theme"
 env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" \
-    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
+    GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="url.file://$UP.insteadOf" \
     GIT_CONFIG_VALUE_0="https://github.com/omacom/omarchy.git" \
+    GIT_CONFIG_KEY_1="url.file://$LO.insteadOf" \
+    GIT_CONFIG_VALUE_1="https://github.com/omacom/omarchy-themes-loops.git" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
 CODE=$?
 check "sync exits 0" test "$CODE" -eq 0
@@ -228,6 +242,14 @@ check "syncs a background with a valid name" test -f "$H/Pictures/Wallpapers/pin
 check "skips a background with an invalid name (#50)" bash -c "! ls '$H/Pictures/Wallpapers' | grep -q bad"
 check "syncs the theme intro (Omarchy 4.5)" test -f "$H/Pictures/Wallpapers/intros/pinned_1-ok.mp4"
 check "an intro is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/pinned_1-ok.mp4"
+check "syncs the still's loop (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/loops/pinned_1-ok.mp4"
+check "the eight themes get their loop next to their still" bash -c '
+  for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-scape \
+              lumon:01-united-in-severance ristretto:0-launch rose-pine:1-funky-shapes \
+              vantablack:0-dot-hands white:1-white; do
+    [[ -f "$1/loops/${pair%%:*}_${pair#*:}.mp4" ]] || exit 1
+  done' _ "$H/Pictures/Wallpapers"
+check "a loop is not a wallpaper of its own" test ! -e "$H/Pictures/Wallpapers/catppuccin_1-totoro.mp4"
 check "does not bring back a removed theme" test ! -e "$H/.config/theme-switcher/cache/gone"
 check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
   grep -q '"catppuccin-mocha"' "$H/.config/theme-switcher/cache/catppuccin/neovim.lua"
