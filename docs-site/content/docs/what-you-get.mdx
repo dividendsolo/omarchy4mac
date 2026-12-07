@@ -57,6 +57,15 @@ browser, on Omarchy's keys.
 [Keybindings](/docs/keybindings) lists every binding; ⌥K shows the same list
 from the desktop.
 
+A window in AeroSpace fullscreen turns Do Not Disturb on, the way Omarchy 4.6
+keeps notifications quiet, and leaving fullscreen turns it off again. A Focus
+you turned on yourself is never changed. Hammerspoon does it through three
+shortcuts you make once in the Shortcuts app, each a single action:
+"Get Current Focus" (the Get Current Focus action), "Turn On Do Not Disturb"
+(Set Focus, Do Not Disturb on until turned off) and "Turn Off Do Not Disturb"
+(Set Focus, Do Not Disturb off). Without them, fullscreen leaves your Focus
+alone.
+
 ## The shell: Starship and the aliases
 
 Omarchy 4's own `starship.toml`, plus `zsh/omarchy.zsh`: `ls` is eza, `ff` is
@@ -87,6 +96,7 @@ bound to a key too; the keys are in [Keybindings](/docs/keybindings).
 | `omarchy-bar-remove` | Takes the widget drawn at a screen point off the bar; `--reset` puts every removed widget back. |
 | `omarchy-workspace-layout` | Cycle the focused workspace through tiles, accordion and floating (⌥L). |
 | `omarchy-move-to-monitor` | Move the focused window to the next monitor; a floating window lands centred. |
+| `omarchy-settle-displays` | Run when a display comes or goes: re-reads the displays until the set settles, so each workspace sits on its home monitor, or on the first one still present. |
 | `omarchy-terminal` | A new Ghostty window in the focused terminal's folder (⌥↩). |
 | `omarchy-agent` | The default coding agent in a fresh terminal (⌘⇧⌃A), or the agent you name: `omarchy-agent grok`. |
 | `omarchy-agents` | Every installed coding agent with its current limits, one row each; the panel on ⌘⌃X reads it. |

@@ -109,10 +109,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 - `OMARCHY_COMMIT` pins the commit `theme --sync` reads (next to
   `OMARCHY_VERSION`); `OMARCHY_REF` overrides it with a branch or SHA.
+- `OMARCHY_INTROS_COMMIT` pins the intro package `omacom/omarchy-themes-intros`
+  (`OMARCHY_INTROS_REF` overrides it). Omarchy 4.6 moved the theme intros there
+  as `<theme>/<name>.mp4`; `theme --sync` lands each one as
+  `~/Pictures/Wallpapers/intros/<theme>_<name>.mp4` and keeps the in-tree
+  `backgrounds/intros/` a 4.5 pin still ships.
 - `OMARCHY_LOOPS_COMMIT` pins the commit of `omacom/omarchy-themes-loops`
   that `theme --sync` reads the background loops from. Bump it with
   `OMARCHY_COMMIT`; the branch head is never fetched.
-- The sync uses one shallow, blobless partial clone, not the GitHub contents
+- The sync uses one shallow, blobless partial clone per repository — the theme
+  tree, then the intro package — not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
 - Sync renders btop, Ghostty and neovim from Omarchy's `default/themed/*.tpl`
   with `{{ key }}`, `{{ key_strip }}`, `{{ key_rgb }}` and `{{ mix a b amount }}`
@@ -149,6 +155,18 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
   else right, else left).
+- A display that comes or goes is settled by `bin/omarchy-settle-displays`,
+  which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs from the
+  clone (`D .. "/bin/..."`, so a `git pull` is enough) 2 s after the change:
+  it re-reads `aerospace list-monitors` until the set stops
+  changing. AeroSpace re-reads the displays only inside a command session
+  (`server.swift` runs every CLI command through `runLightSession`), and its
+  own `workspace-to-monitor-force-assignment` resolution then puts each
+  workspace on the first present pattern in the toml, so the home map stays
+  in `aerospace/aerospace.toml` and a config reload cannot lose it. No script
+  moves a workspace by hand: AeroSpace refuses `move-workspace-to-monitor`
+  for a force-assigned workspace ("workspace-to-monitor-force-assignment
+  doesn't allow it").
 - `outer.top = 40` is the 32-pixel SketchyBar height plus the 8-pixel gap.
 - `cmd-shift-x` and `cmd-shift-alt-x` open x.com with `open`, so Finicky
   routes them to Brave. `cmd-ctrl-s` opens LocalSend, the share menu; the
