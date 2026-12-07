@@ -164,7 +164,10 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `com.apple.AppleMultitouchTrackpad` and writes 0 to them, and
   `omarchy-gestures off` puts the kept values back. The handler acts only
   while `on` holds the swipes (its state file exists), so a Mac whose swipes
-  still belong to macOS never fires both at once. `tests/gestures-test.sh`
+  still belong to macOS never fires both at once. The state file is always
+  `~/.local/state/omarchy4mac/gestures`, never under `XDG_STATE_HOME`:
+  Hammerspoon runs from launchd and does not see a shell's `XDG_STATE_HOME`,
+  and `uninstall.sh` reads the same fixed path. `tests/gestures-test.sh`
   holds the whole map.
 - A display that comes or goes is settled by `bin/omarchy-settle-displays`,
   which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs from the

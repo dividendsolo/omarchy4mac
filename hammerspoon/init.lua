@@ -1108,8 +1108,7 @@ local function gestureEvent(touches)
 end
 
 local function gesturesArmed()
-  local state = (os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state"))
-    .. "/omarchy4mac/gestures"
+  local state = (os.getenv("HOME") or "") .. "/.local/state/omarchy4mac/gestures"
   local file = io.open(state, "r")
   if not file then return false end
   file:close()

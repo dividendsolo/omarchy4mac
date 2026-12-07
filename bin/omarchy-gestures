@@ -2,7 +2,7 @@
 set -u
 DOMAIN=com.apple.AppleMultitouchTrackpad
 DEFAULTS="${DEFAULTS:-defaults}"
-STATE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy4mac/gestures"
+STATE="$HOME/.local/state/omarchy4mac/gestures"
 KEYS="TrackpadThreeFingerHorizSwipeGesture TrackpadThreeFingerVertSwipeGesture TrackpadFourFingerHorizSwipeGesture TrackpadFourFingerVertSwipeGesture"
 
 save() {

@@ -73,14 +73,14 @@ fire("four-right", 4, 0.3, 0.5, 0.3, 0)
 fire("four-down", 4, 0.5, 0.7, 0, -0.3)
 fire("four-up", 4, 0.5, 0.3, 0, 0.3)
 fire("small", 3, 0.5, 0.5, 0.05, 0.05)
-os.remove(os.getenv("XDG_STATE_HOME") .. "/omarchy4mac/gestures")
+os.remove(os.getenv("HOME") .. "/.local/state/omarchy4mac/gestures")
 fire("unarmed", 3, 0.7, 0.5, -0.3, 0)
 LUA
 } >"$TMP/gestures.lua"
 
-mkdir -p "$TMP/armed/omarchy4mac"
-: >"$TMP/armed/omarchy4mac/gestures"
-OUT="$(XDG_STATE_HOME="$TMP/armed" "$LUA_BIN" "$TMP/gestures.lua" 2>&1)"
+mkdir -p "$TMP/armed/.local/state/omarchy4mac"
+: >"$TMP/armed/.local/state/omarchy4mac/gestures"
+OUT="$(HOME="$TMP/armed" XDG_STATE_HOME="$TMP/elsewhere" "$LUA_BIN" "$TMP/gestures.lua" 2>&1)"
 value() { printf '%s\n' "$OUT" | sed -n "s/^$1=//p"; }
 
 echo "the gesture handler (hammerspoon/init.lua):"
@@ -109,8 +109,8 @@ if [[ "$1" == read ]]; then cat "$FAKE/values/$3" 2>/dev/null; fi
 SH
 } >"$TMP/fake/defaults"
 chmod +x "$TMP/fake/defaults"
-export FAKE="$TMP" DEFAULTS="$TMP/fake/defaults" XDG_STATE_HOME="$TMP/state"
-STATE="$TMP/state/omarchy4mac/gestures"
+export FAKE="$TMP" DEFAULTS="$TMP/fake/defaults" HOME="$TMP/home" XDG_STATE_HOME="$TMP/xdg"
+STATE="$TMP/home/.local/state/omarchy4mac/gestures"
 KEYS="TrackpadThreeFingerHorizSwipeGesture TrackpadThreeFingerVertSwipeGesture TrackpadFourFingerHorizSwipeGesture TrackpadFourFingerVertSwipeGesture"
 
 for key in $KEYS; do echo 2 >"$TMP/values/$key"; done
@@ -127,6 +127,8 @@ check "on takes the first key off macOS" \
 check "on writes all four keys" 4 "$(grep -c ' -int 0$' "$TMP/log")"
 check "on keeps the Mac's values" 4 "$(grep -c ' 2$' "$STATE")"
 check "status says AeroSpace" "AeroSpace" "$(says status)"
+check "on ignores XDG_STATE_HOME, as Hammerspoon and uninstall do" absent \
+  "$([[ -e $TMP/xdg ]] && echo present || echo absent)"
 
 for key in $KEYS; do echo 9 >"$TMP/values/$key"; done
 runs on >/dev/null
