@@ -23,6 +23,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   action: Get Current Focus, Set Focus to turn Do Not Disturb on until turned
   off, and Set Focus to turn Do Not Disturb off (omarchy4mac#186).
 
+- The bar's weather and update count come back when the network does. Both
+  items now run again on SketchyBar's `wifi_change` event as well as on a wake
+  or a display change, and each one draws itself again at the first fetch that
+  works instead of waiting for its next tick: half an hour for the weather, six
+  hours for the update count. `weather.sh` still hides the item when the fetch
+  fails, and `updates.sh` now hides it when `brew outdated` cannot read and
+  shows the count again once it can (omarchy4mac#192).
+
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
   Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
@@ -41,6 +49,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   prints what macOS has now (`omarchy-region measurement`, `weekday`, `date`,
   `timezone`), so the menu row and its checkmark always show the truth
   (omarchy4mac#185).
+- The terminal can read and change the network, and check the hardware, the
+  Omarchy 4.6 way. `bin/omarchy-network` prints Wi-Fi, Ethernet and Bluetooth
+  state, one line each, and `omarchy-network wifi|ethernet|bluetooth on|off`
+  changes one and prints the result. `bin/omarchy-rollcall` prints one line per
+  subsystem (Wi-Fi, Ethernet, Bluetooth, audio, display, camera), marks each
+  line `ok`, `skip` or `fail`, and exits 1 when a line fails. Wi-Fi and Ethernet
+  come from `networksetup`, Bluetooth from `blueutil` (now in the Brewfile), and
+  the rest from `system_profiler` (omarchy4mac#183).
 
 - `⌘⌃X` opens the agents panel, the Omarchy 4.6 way to pick an agent. It lists
   every agent installed on this Mac with its current usage, and picking one
