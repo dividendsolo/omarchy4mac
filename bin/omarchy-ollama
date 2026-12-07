@@ -1,0 +1,143 @@
+#!/bin/bash
+set -u
+self="$0"
+while [[ -L "$self" ]]; do
+  link="$(readlink "$self")"
+  [[ "$link" == /* ]] && self="$link" || self="$(dirname "$self")/$link"
+done
+REPO="$(cd "$(dirname "$self")/.." && pwd)"
+export PATH="$HOME/.local/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:$PATH"
+CATALOG="${OMARCHY_MODEL_LIST:-$REPO/omarchy/local-models.tsv}"
+STATE="$HOME/.local/state/omarchy4mac"
+TAB=$'\t'
+PORT=11434
+share=0
+dry=0
+
+usage() {
+  cat >&2 <<'TEXT'
+Usage: omarchy-ollama --list
+       omarchy-ollama --pulled <model>
+       omarchy-ollama --install <model>
+       omarchy-ollama --serve [--share] [--dry-run]
+TEXT
+  exit 1
+}
+
+memory_gb() {
+  local bytes
+  bytes="$(sysctl -n hw.memsize 2>/dev/null || true)"
+  [[ "$bytes" =~ ^[0-9]+$ ]] || bytes=0
+  echo $((bytes / 1073741824))
+}
+
+rows() {
+  local ram
+  ram="$(memory_gb)"
+  [ -r "$CATALOG" ] || return 0
+  awk -F"$TAB" -v ram="$ram" 'NF >= 3 && $1 != "" && ($3 + 2 <= ram) { print $3 "\t" $1 "\t" $2 }' "$CATALOG" |
+    sort -rn
+}
+
+entry_for() {
+  rows | awk -F"$TAB" -v model="$1" '$2 == model { print $1 "\t" $3; exit }'
+}
+
+list_models() {
+  local first=1 size model label
+  while IFS=$TAB read -r size model label; do
+    if [ "$first" = 1 ]; then
+      printf 'ollama:%s\t%s\t%s GB · recommended\n' "$model" "$label" "$size"
+      first=0
+    else
+      printf 'ollama:%s\t%s\t%s GB\n' "$model" "$label" "$size"
+    fi
+  done < <(rows)
+}
+
+pulled() {
+  command -v ollama >/dev/null 2>&1 || return 1
+  ollama list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -qx -- "$1"
+}
+
+serve_host() {
+  local ip
+  if [ "$share" = 0 ]; then
+    echo "127.0.0.1:$PORT"
+    return 0
+  fi
+  ip="$(tailscale ip -4 2>/dev/null | head -1)"
+  if [ -z "$ip" ]; then
+    echo "omarchy-ollama: this Mac has no tailnet address; run: tailscale up" >&2
+    return 1
+  fi
+  echo "$ip:$PORT"
+}
+
+serve() {
+  local host
+  host="$(serve_host)" || return 1
+  if [ "$dry" = 1 ]; then
+    echo "OLLAMA_HOST=$host ollama serve"
+    return 0
+  fi
+  mkdir -p "$STATE"
+  echo "Serving Ollama at $host"
+  OLLAMA_HOST="$host" nohup ollama serve >>"$STATE/ollama.log" 2>&1 &
+}
+
+install_model() {
+  local model="$1" entry size label
+  entry="$(entry_for "$model")"
+  if [ -z "$entry" ]; then
+    echo "omarchy-ollama: $model is not a model that fits this Mac" >&2
+    return 1
+  fi
+  size="${entry%%$TAB*}"
+  label="${entry#*$TAB}"
+  if ! command -v ollama >/dev/null 2>&1; then
+    if ! command -v brew >/dev/null 2>&1; then
+      echo "omarchy-ollama: brew is not installed, so Ollama cannot be installed" >&2
+      return 1
+    fi
+    echo "Installing Ollama"
+    brew install ollama || {
+      echo "omarchy-ollama: Ollama could not be installed" >&2
+      return 1
+    }
+    if ! command -v ollama >/dev/null 2>&1; then
+      echo "omarchy-ollama: Ollama is not on PATH after brew install" >&2
+      return 1
+    fi
+  fi
+  echo "Pulling $label ($size GB)"
+  ollama pull "$model" || {
+    echo "omarchy-ollama: Ollama could not pull $model" >&2
+    return 1
+  }
+  serve
+}
+
+case "${1:-}" in
+  --list) list_models ;;
+  --pulled)
+    [ -n "${2:-}" ] || usage
+    pulled "$2"
+    ;;
+  --install)
+    [ -n "${2:-}" ] || usage
+    install_model "$2"
+    ;;
+  --serve)
+    shift
+    for arg in "$@"; do
+      case "$arg" in
+        --share) share=1 ;;
+        --dry-run) dry=1 ;;
+        *) usage ;;
+      esac
+    done
+    serve
+    ;;
+  *) usage ;;
+esac

@@ -17,7 +17,10 @@ for tool in open brew npm; do
 done
 printf '#!/bin/bash\necho "curl $*" >>"%s"\necho "exit ${INSTALL_EXIT:-0}"\n' "$LOG" >"$BIN/curl"
 printf '#!/bin/bash\nPATH="%s:/usr/bin:/bin" exec /bin/zsh -f -c "${@: -1}"\n' "$BIN" >"$BIN/zsh"
+printf '#!/bin/bash\necho 17179869184\n' >"$BIN/sysctl"
 chmod +x "$BIN"/*
+export OMARCHY_MODEL_LIST="$TMP/models.tsv"
+printf 'qwen3:8b\tQwen3 8B\t5.2\ngpt-oss:20b\tGPT-OSS 20B\t13\n' >"$OMARCHY_MODEL_LIST"
 
 reset() { echo claude >"$FILE"; : >"$LOG"; rm -f "$BIN/codex"; }
 
@@ -54,7 +57,7 @@ done
 echo "the list the agents panel reads:"
 reset
 check "--list names every agent once, in order" \
-  $'claude\tClaude Code\ncodex\tCodex\ngrok\tGrok\nhermes\tHermes\nopenclaw\tOpenClaw' "$("$SCRIPT" --list)"
+  $'claude\tClaude Code\ncodex\tCodex\ngrok\tGrok\nhermes\tHermes\nopenclaw\tOpenClaw\nollama:gpt-oss:20b\tGPT-OSS 20B\nollama:qwen3:8b\tQwen3 8B' "$("$SCRIPT" --list)"
 check "--list changes no default" claude "$(cat "$FILE")"
 
 echo "an installed agent:"

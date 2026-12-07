@@ -12,6 +12,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- The agents panel can start a local model, so no hosted agent is needed to work
+  from the panel. `bin/omarchy-ollama` holds the models this port offers
+  (`omarchy/local-models.tsv`) and prints only the ones whose download plus two
+  gigabytes of headroom fits the Mac's memory, largest first, the largest
+  marked `recommended`. The panel's rows carry them after the installed agents,
+  and picking one runs `brew install ollama`, `ollama pull <model>` and
+  `ollama serve`, then writes the model as the default agent, so ⌘⇧⌃A opens it.
+  The server stays on this Mac by default; `omarchy-ollama --serve --share`
+  binds it to the tailnet address from `tailscale ip -4` instead, so a second
+  machine on the tailnet can reach it (omarchy4mac#178).
+
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
   Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks

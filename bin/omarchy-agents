@@ -19,3 +19,4 @@ export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/b
   [ -n "$usage" ] || usage="no limits seen"
   printf '%s\t%s\t%s\n' "$id" "$name" "$usage"
 done
+"$REPO/bin/omarchy-ollama" --list

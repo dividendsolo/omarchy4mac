@@ -2,8 +2,14 @@
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 agent="${1:-$(omarchy-default-agent)}"
 if ! omarchy-default-agent --list | cut -f1 | grep -qx -- "$agent"; then
-  echo "Usage: omarchy-agent [claude|codex|grok|hermes|openclaw]" >&2
+  echo "Usage: omarchy-agent [claude|codex|grok|hermes|openclaw|ollama:<model>]" >&2
   exit 1
 fi
 cd "$HOME/code" || exit 1
+case "$agent" in
+  ollama:*)
+    model="${agent#ollama:}"
+    exec zsh -lic "omarchy-default-agent --install ${(q)agent} && exec ollama run ${(q)model}"
+    ;;
+esac
 exec zsh -lic "exec $agent"

@@ -204,6 +204,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- The same panel carries the local models (Omarchy 4.6): `bin/omarchy-ollama
+  --list` reads `omarchy/local-models.tsv` and prints the models whose download
+  plus two gigabytes of headroom fits `sysctl -n hw.memsize`, largest first,
+  the largest marked `recommended`. Their ids are `ollama:<model>`, so
+  `bin/omarchy-default-agent` and `bin/omarchy-agent` take them with no second
+  list, and a pick installs the model (`brew install ollama`, `ollama pull`,
+  `ollama serve`), serves it and writes it as the default agent. `--serve`
+  keeps the server on 127.0.0.1:11434; `--serve --share` binds
+  `tailscale ip -4` instead, so another machine on the tailnet can reach it.
+  The server's own output goes to `~/.local/state/omarchy4mac/ollama.log`.
 - `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
   `weekday`, `date` and `timezone` print what macOS has now, and the same word
   with a value writes it, so a menu row and its checkmark show what macOS
