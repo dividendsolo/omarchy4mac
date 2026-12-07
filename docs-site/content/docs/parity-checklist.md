@@ -94,6 +94,15 @@ how much of the daily feel each item buys. Tick items as they land.
   crash diagnosis from systemd-coredump, plugin system (QML).
 - Omarchy Chromium live theming: needs their Chromium micro-fork. Brave
   cannot take a theme colour from the command line.
+- Notifications stay quiet while a display holds a fullscreen window (v4.6):
+  the shell decides delivery inside its own notification path, per display,
+  and leaves the user's toggle alone. macOS has no such hook, so the only
+  lever here is Focus. macOS keeps the Focus state in
+  `~/Library/DoNotDisturb/DB/Assertions.json`, and that folder sits behind
+  Full Disk Access: without the grant the read is `Operation not permitted`.
+  The one fallback, `shortcuts run "Toggle Do Not Disturb"`, flips whatever
+  Focus is set, so it would turn off a Focus James set by hand. Checked
+  2026-12-07, WON'T DO (omarchy4mac#186).
 
 ## Running Omarchy itself on this Mac
 
