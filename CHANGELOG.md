@@ -24,6 +24,18 @@ maintainer's Mac runs from a clone of it, the same as yours.
   or why `screencapture` refused. `tests/record-test.sh` holds
   the flags, the pictures folder, the stop, the stale pid and the refusal
   against a stubbed `screencapture` (omarchy4mac#190).
+- `omarchy4mac-update` brings a clone up to date with `main`, and it is the
+  only thing that command does. It stops, changing nothing, when the checkout
+  has uncommitted changes, is on a branch other than `main`, or has commits
+  `origin/main` does not have; otherwise it runs `git fetch origin` and
+  `git pull --ff-only` and says "already up to date" when there is nothing
+  new. When the pull brings something it links every `bin/` script into
+  `~/.local/bin`, rebuilds `theme-appearance-listener` or
+  `omarchy-video-wallpaper` when the pull changed its `.swift` source or its
+  binary is missing, runs `theme --sync`, and reloads the launchd agents, then
+  prints the old and new commit and the count. `install.sh` runs the same
+  steps through `lib/omarchy4mac-steps.sh` rather than a second copy
+  (omarchy4mac#205).
 - The agents panel can start a local model, so no hosted agent is needed to work
   from the panel. `bin/omarchy-ollama` holds the models this port offers
   (`omarchy/local-models.tsv`) and prints only the ones whose download plus two

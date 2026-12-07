@@ -90,13 +90,14 @@ menu.
 
 ## Commands
 
-Run the same install command again to update: it pulls, relinks, resyncs the
-themes and restarts the services.
+Run `omarchy4mac-update` to update a clone: it pulls, relinks, resyncs the
+themes and reloads the services.
 
 | Command | What it does | What it costs |
 |---|---|---|
 | `install.sh` | Installs or updates: Homebrew, the packages, the config links, the launchd agents, the shell hook and the themes; then starts the services. Ends with the Accessibility step. | Free. Homebrew and the theme sync download. |
 | `install.sh --dry-run` | Reports what the real run would do and changes nothing. | Free. |
+| `omarchy4mac-update` | Pulls `main` into the clone, links new `bin/` scripts, rebuilds a Swift helper the pull changed or that has no binary, runs `theme --sync` and reloads the launchd agents. Refuses a checkout with local changes, a branch other than `main`, or local-only commits. | Free. `theme --sync` downloads. |
 | `uninstall.sh [--dry-run] [--purge] [--remove-packages]` | Stops the services, unloads the launchd agents, removes the config links, restores the newest `*.bak-<date>`, takes the shell hook out of `~/.zshrc` and puts the snapshotted app settings back. | Free. `--purge` also deletes the clone, the theme cache, the wallpapers, the logs and the snapshot. |
 | `theme`, `theme <name>`, `theme random`, `theme --list`, `theme --sync`, `theme --remove <name>` | Switches, lists, randomises or syncs themes. One switch reaches Ghostty, Neovim, btop, the bar, the wallpaper, Claude Code, Obsidian and Hermes. `random` follows the system's light or dark appearance. | Free. `--sync` downloads every theme and its wallpapers. |
 | the `omarchy-*` commands in `bin/` | The port's own commands, on `PATH`: `omarchy-appearance`, `omarchy-region`, `omarchy-editor`, `omarchy-cycle-wallpaper`, `omarchy-bg-set`, `omarchy-bar-remove`, `omarchy-workspace-layout`, `omarchy-move-to-monitor`, `omarchy-terminal`, `omarchy-agent`, `omarchy-agents`, `omarchy-default-agent`, `omarchy-ollama`, `omarchy-system-menu`, `omarchy-agent-usage`, `omarchy-screensaver`, `omarchy-chromium-setup`, `omarchy-copy-url`, `omarchy-gestures`, `omarchy-notice`, `omarchy-network`, `omarchy-rollcall`, `omarchy-tui`, `omarchy-toggle-intros`, plus `gaming-mode` and `quit-all`. | Free. |
