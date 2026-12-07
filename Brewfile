@@ -14,6 +14,7 @@ brew "fastfetch"
 brew "bun"
 brew "media-control"
 brew "tmux"
+brew "duti"
 
 brew "eza"
 brew "bat"

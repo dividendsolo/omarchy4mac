@@ -226,6 +226,14 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
+  editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
+  Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with
+  `current` on the one `duti -x txt` says opens a text file now. A bundle id
+  from that list writes the handler for `.txt`, `.md` and `.conf` with
+  `duti -s`, then reads it back; a bundle id from outside the list, an editor
+  that is not installed and a read-back that disagrees all exit 1. `OMARCHY_APP_DIRS`
+  names other app folders, which is how the test reads a fixture.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and

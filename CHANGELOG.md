@@ -16,7 +16,18 @@ maintainer's Mac runs from a clone of it, the same as yours.
   on the first present fallback in that list, and what brings it back when
   the display returns. `move-workspace-to-monitor` cannot do it: AeroSpace
   refuses that command for a workspace with a force assignment. The same
-  watcher still reapplies the background (omarchy4mac#187).
+  watcher still reapplies the background. The script puts both Homebrew
+  folders on its PATH, since Hammerspoon starts it with launchd's PATH
+  (omarchy4mac#187).
+
+- Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
+  `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
+  Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
+  the one macOS opens a text file with now; picking one writes the handler for
+  all three types with `duti` and reads the choice back, so the menu never
+  shows a copy. They live in `bin/omarchy-editor`; a bundle id from outside the
+  list, an editor that is not installed and a read-back that disagrees all
+  exit 1. `duti` joins the Brewfile (omarchy4mac#189).
 
 - Setup has a Region section, the Omarchy 4.6 place for language, timezone and
   formats. It opens the Mac's Language & Region pane, sets the timezone from a
