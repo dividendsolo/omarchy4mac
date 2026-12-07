@@ -7,6 +7,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- Notifications stay quiet while a window is fullscreen, the Omarchy 4.6 way.
+  Every two seconds Hammerspoon asks AeroSpace whether a visible workspace holds
+  a fullscreen window. On the way in it runs the user shortcut "Get Current
+  Focus"; when no Focus is on, it runs "Turn On Do Not Disturb" and records
+  that it did so in `~/.local/state/omarchy4mac/fullscreen-focus`. On the way
+  out it runs "Turn Off Do Not Disturb" only when that record is there, so a
+  Focus you set by hand is never changed. The Shortcuts app does the Focus read,
+  so it needs no Full Disk Access. Make the three shortcuts once, each a single
+  action: Get Current Focus, Set Focus to turn Do Not Disturb on until turned
+  off, and Set Focus to turn Do Not Disturb off (omarchy4mac#186).
 - Install > AI and Install > Service carry the Omarchy 4.6 apps. Antigravity
   opens the new Install > AI section, and Notion and WeChat join Install >
   Service beside Microsoft and Slack. Each row installs its Homebrew cask

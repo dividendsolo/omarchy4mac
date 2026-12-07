@@ -285,6 +285,45 @@ bgScreenWatcher = hs.screen.watcher.new(function()
   reapplyTimer = hs.timer.doAfter(2, function() hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start() end)
 end):start()
 
+local FOCUS_MARK = os.getenv("HOME") .. "/.local/state/omarchy4mac/fullscreen-focus"
+
+local function runShortcut(name, done)
+  hs.task.new("/usr/bin/shortcuts", function(code, out)
+    if done and code == 0 then done(((out or ""):gsub("%s+$", ""))) end
+  end, { "run", name }):start()
+end
+
+local function newFullscreenFocus(shortcut, mark)
+  local last
+  return function(fullscreen)
+    if fullscreen == last then return end
+    last = fullscreen
+    if not fullscreen then
+      if mark.held() then shortcut("Turn Off Do Not Disturb", mark.drop) end
+    elseif not mark.held() then
+      shortcut("Get Current Focus", function(focus)
+        if last and focus == "" then shortcut("Turn On Do Not Disturb", mark.hold) end
+      end)
+    end
+  end
+end
+
+local fullscreenFocus = newFullscreenFocus(runShortcut, {
+  held = function() return hs.fs.attributes(FOCUS_MARK) ~= nil end,
+  hold = function()
+    os.execute("mkdir -p " .. shellQuote(FOCUS_MARK:match("^(.*)/")))
+    local f = io.open(FOCUS_MARK, "w")
+    if f then f:close() end
+  end,
+  drop = function() os.remove(FOCUS_MARK) end,
+})
+
+fullscreenFocusTimer = hs.timer.doEvery(2, function()
+  hs.task.new("/bin/bash", function(code, out)
+    if code == 0 then fullscreenFocus((out or ""):find("true") ~= nil) end
+  end, { "-c", withBrew("aerospace list-windows --workspace visible --format '%{window-is-fullscreen}'") }):start()
+end)
+
 local showAppsMenu, showThemeChooser, showTimezoneChooser, showOmarchyMenu, reloadIfWhole
 
 local function sh(cmd) return function() hs.execute(withBrew(cmd), true) end end
