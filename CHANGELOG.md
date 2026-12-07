@@ -7,6 +7,18 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `⌘⌃X` opens the agents panel, the Omarchy 4.6 way to pick an agent. It lists
+  every agent installed on this Mac with its current usage, and picking one
+  opens that agent in a Ghostty window. The rows come from `bin/omarchy-agents`,
+  which reads `bin/omarchy-agent-usage` for Claude, Codex and Grok, says "not
+  signed in" when a provider has no login, and "no limits seen" when there is
+  nothing to show. The list is built off the Hammerspoon main thread, so three
+  network reads never freeze the chooser, and the chooser draws in the theme's
+  own palette: `themeColors()` reads `~/.config/sketchybar/colors.sh`, and every
+  chooser now uses it in place of a hard-coded Tokyo Night table. `bin/omarchy-agent`
+  takes the agent to open, checked against `omarchy-default-agent --list`
+  (omarchy4mac#177).
+
 - Omarchy 4.6's background loops. Eight themes ship a quiet moving version of
   their still in `omacom/omarchy-themes-loops`: Catppuccin, Catppuccin Latte,
   Hackerman, Lumon, Ristretto, Rosé Pine, Vantablack and White. `theme --sync`

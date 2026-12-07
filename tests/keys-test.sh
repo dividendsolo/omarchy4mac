@@ -22,6 +22,7 @@ check "⌘⇧Q opens Calculator" 'exec-and-forget open -a Calculator' "$(key cmd
 check "⌥⇧T opens Activity (btop)" 'exec-and-forget open -na Ghostty --args -e btop' "$(key alt-shift-t)"
 check "⌘⇧T stays the browser's reopen-tab key" '' "$(key cmd-shift-t)"
 check "⌘⌃T is left to Hammerspoon (themes)" '' "$(key cmd-ctrl-t)"
+check "⌘⌃X is left to Hammerspoon (the agents panel)" '' "$(key cmd-ctrl-x)"
 check "⌘⌃N opens Network settings" \
   'exec-and-forget open "x-apple.systempreferences:com.apple.wifi-settings-extension"' "$(key cmd-ctrl-n)"
 check "⌘⌃W is left to Hammerspoon (backgrounds)" '' "$(key cmd-ctrl-w)"
@@ -109,6 +110,7 @@ check("⌘⌃W switches to the next background", w:find("omarchy-cycle-wallpaper
 check("⌘⌥Space opens Apps", press("alt+cmd+space") == "chooser:Launch…", press("alt+cmd+space"))
 check("⌘⇧Space opens the Omarchy menu", press("cmd+shift+space") == "chooser:Omarchy…", press("cmd+shift+space"))
 check("⌘⌃Q is not bound (Calculator moved to ⌘⇧Q)", binds["cmd+ctrl+q"] == nil)
+check("⌘⌃X opens the agents panel", binds["cmd+ctrl+x"] ~= nil)
 
 press("alt+,")
 check("⌥, presses the newest notification", table.concat(pressed, ",") == "newest:AXPress", table.concat(pressed, ","))
@@ -135,6 +137,7 @@ local ROWS = {
   { "SUPER + CTRL + ALT + C",   "Screenshot" },
   { "SUPER + CTRL + ALT + E",   "World clock" },
   { "SUPER + CTRL + ALT + F",   "Full screen desktop" },
+  { "SUPER + CTRL + X",         "Agents panel" },
 }
 for _, row in ipairs(ROWS) do
   local sub = overlay[row[1]]

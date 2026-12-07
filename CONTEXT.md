@@ -193,6 +193,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- `⌘⌃X` opens the agents panel (Omarchy 4.6). `bin/omarchy-agents` builds the
+  rows: every agent `bin/omarchy-default-agent --list` names whose command is
+  installed, with its usage from `bin/omarchy-agent-usage` (claude, codex,
+  grok), `not signed in` when that collector finds no login, and `no limits
+  seen` when there is nothing to show (an agent with no collector included). Hammerspoon runs the list through
+  `hs.task`, never on the main thread, because the collectors wait on the
+  network; picking a row opens `bin/omarchy-agent <id>`, which refuses an id
+  `--list` does not name. Every chooser draws in the theme's palette through
+  `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
+  Tokyo Night fallback, and `bgDark()` follows the theme's background.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and
