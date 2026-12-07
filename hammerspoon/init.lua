@@ -280,11 +280,44 @@ end)
 
 hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --login " .. tostring(hs.processInfo.processID) }):start()
 
-local reapplyTimer = nil
-bgScreenWatcher = hs.screen.watcher.new(function()
-  if reapplyTimer then reapplyTimer:stop() end
-  reapplyTimer = hs.timer.doAfter(2, function() hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start() end)
-end):start()
+local FOCUS_MARK = os.getenv("HOME") .. "/.local/state/omarchy4mac/fullscreen-focus"
+
+local function runShortcut(name, done)
+  hs.task.new("/usr/bin/shortcuts", function(code, out)
+    if done and code == 0 then done(((out or ""):gsub("%s+$", ""))) end
+  end, { "run", name }):start()
+end
+
+local function newFullscreenFocus(shortcut, mark)
+  local last
+  return function(fullscreen)
+    if fullscreen == last then return end
+    last = fullscreen
+    if not fullscreen then
+      if mark.held() then shortcut("Turn Off Do Not Disturb", mark.drop) end
+    elseif not mark.held() then
+      shortcut("Get Current Focus", function(focus)
+        if last and focus == "" then shortcut("Turn On Do Not Disturb", mark.hold) end
+      end)
+    end
+  end
+end
+
+local fullscreenFocus = newFullscreenFocus(runShortcut, {
+  held = function() return hs.fs.attributes(FOCUS_MARK) ~= nil end,
+  hold = function()
+    os.execute("mkdir -p " .. shellQuote(FOCUS_MARK:match("^(.*)/")))
+    local f = io.open(FOCUS_MARK, "w")
+    if f then f:close() end
+  end,
+  drop = function() os.remove(FOCUS_MARK) end,
+})
+
+fullscreenFocusTimer = hs.timer.doEvery(2, function()
+  hs.task.new("/bin/bash", function(code, out)
+    if code == 0 then fullscreenFocus((out or ""):find("true") ~= nil) end
+  end, { "-c", withBrew("aerospace list-windows --workspace visible --format '%{window-is-fullscreen}'") }):start()
+end)
 
 local showAppsMenu, showThemeChooser, showTimezoneChooser, showOmarchyMenu, reloadIfWhole
 
@@ -306,6 +339,16 @@ local function preference(tool, what, value, text, sub)
 end
 local function look(what, value, text, sub) return preference(APPEARANCE, what, value, text, sub) end
 local function webapp(u) return sh("~/.local/bin/omarchy-launch-browser --app=" .. u) end
+local function caskApp(name, cask, bundle)
+  return {
+    text = name,
+    sub = "brew install --cask " .. cask,
+    present = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    action = function()
+      if not hs.application.launchOrFocus(name) then ghostty("brew install --cask " .. cask .. " && open -a " .. name)() end
+    end,
+  }
+end
 local MICROSOFT = {
   { text = "Outlook",    sub = "Microsoft 365 web app", action = webapp("https://outlook.cloud.microsoft/mail/") },
   { text = "Word",       sub = "Microsoft 365 web app", action = webapp("https://word.cloud.microsoft/") },
@@ -371,6 +414,15 @@ local function showEditorChooser()
   editorChooser:placeholderText("Editor…")
   editorChooser:show()
 end
+
+local screenTimer = nil
+screenWatcher = hs.screen.watcher.new(function()
+  if screenTimer then screenTimer:stop() end
+  screenTimer = hs.timer.doAfter(2, function()
+    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start()
+    hs.task.new("/bin/bash", nil, { "-lc", shellQuote(D .. "/bin/omarchy-settle-displays") }):start()
+  end)
+end):start()
 
 local MENU = {
   { text = "Apps", sub = "Launch an app", action = function() showAppsMenu() end },
@@ -516,13 +568,14 @@ local MENU = {
     { text = "Package", sub = "brew search in Ghostty", action = ghostty("read -p \"brew search: \" q && brew search \"$q\"") },
     { text = "Homebrew", sub = "brew.sh", action = url("https://brew.sh") },
     { text = "Omarchy themes", sub = "Community themes", action = url("https://omarchy.org/themes/") },
+    { text = "AI", sub = "Agents and assistants", children = {
+      caskApp("Antigravity", "antigravity", "com.google.antigravity"),
+    }},
     { text = "Service", sub = "Apps and web services", children = {
       { text = "Microsoft", sub = "Outlook, Word, Excel, PowerPoint, Teams, OneDrive", children = MICROSOFT },
-      { text = "Slack", sub = "brew install --cask slack",
-        present = function() return hs.application.pathForBundleID("com.tinyspeck.slackmacgap") ~= nil end,
-        action = function()
-          if not hs.application.launchOrFocus("Slack") then ghostty("brew install --cask slack && open -a Slack")() end
-        end },
+      caskApp("Slack", "slack", "com.tinyspeck.slackmacgap"),
+      caskApp("Notion", "notion", "notion.id"),
+      caskApp("WeChat", "wechat", "com.tencent.xinWeChat"),
     }},
   }},
   { text = "Remove", sub = "Remove software", children = {

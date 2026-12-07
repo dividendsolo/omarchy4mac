@@ -38,7 +38,7 @@ what changed and when is the [changelog](/docs/changelog).
 | Shell defaults: eza, bat, fzf, zoxide, git and tool aliases | `zsh/omarchy.zsh` | ✅ |  |
 | Wallpaper per theme, cycle key | `omarchy-cycle-wallpaper` on ⌘⌃P | ✅ |  |
 | Video backgrounds, with a still frame on the lock screen (4.5) | `omarchy-bg-set`: AVPlayer behind the windows (`omarchy-video-wallpaper`), the still as the macOS desktop picture | ✅ |  |
-| Theme intros on login or switch, off under Appearance > Animations (4.5) | `omarchy-video-wallpaper --once`, Hammerspoon at login, `omarchy-toggle-intros` | ✅ | The intros come with `theme --sync` once the pinned Omarchy commit has them. |
+| Theme intros on login or switch, off under Appearance > Animations (4.5) | `omarchy-video-wallpaper --once`, Hammerspoon at login, `omarchy-toggle-intros` | ✅ | Omarchy 4.6 ships the intros in `omacom/omarchy-themes-intros`; `theme --sync` reads them there at `OMARCHY_INTROS_COMMIT`, and a switch sets the new picture on every screen before it starts the intro. |
 | Emoji picker key | Raycast emoji on ⌘⌃E | ✅ |  |
 | Clipboard history key | Raycast clipboard on ⌘⌃V | ✅ |  |
 | Idle inhibit (keep awake) with bar indicator | caffeinate on ⌘⌃I, bar indicator | ✅ |  |
@@ -47,7 +47,7 @@ what changed and when is the [changelog](/docs/changelog).
 | Lock key | macOS lock on ⌘⌃L | ✅ |  |
 | Time / weather / battery notices | `omarchy-notice` on ⌘⌃⌥ T/W/B | ✅ |  |
 | Screenshots, screen recording | ⌘⌃C and ⌘⌃⌥C take screenshots; ⌘⇧⌃⌥C starts and stops a screen recording through `bin/omarchy-screen-record`, with no microphone and the movie in `~/Pictures` | ✅ | The screenshots are the OS's own; what this repo adds is the one key that records, the same key that stops it. |
-| Notifications (mako) | macOS Notification Center | ✅ | Matched by the OS. |
+| Notifications (mako) | macOS Notification Center | ✅ | Matched by the OS. Quiet while a window is fullscreen (4.6): Hammerspoon turns Do Not Disturb on and back off, and never touches a Focus you set. |
 | App launcher (walker, Super+Space) | Raycast (free plan) on ⌘Space, and the Hammerspoon chooser on ⌘⌥Space that lists every installed app with its version | ✅ | Works the same for launching. No walker port needed. |
 | Voice typing (Omarchy 4.5: Superwhisper on Alt+Space, hold Right Alt) | [Hex](https://github.com/anomalyco/hex) | ✅ | Free, open source (MIT), transcribes on the Mac. `install.sh` installs it and sets its shortcut to hold Right ⌥; ⌥⎵ toggles a dictation through Hammerspoon. |
 | Install in one command, update in one command | `install.sh`, rerun to update; `uninstall.sh` to back out | ✅ |  |
