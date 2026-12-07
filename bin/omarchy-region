@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOMAIN=NSGlobalDomain
+LOCALTIME=/etc/localtime
+ZONEINFO=/usr/share/zoneinfo
+
+usage() {
+  cat >&2 <<'USAGE'
+usage: omarchy-region timezone              print the system timezone
+usage: omarchy-region timezone <area/city>  set it (asks for the admin password)
+usage: omarchy-region timezones             list every zone, one per line
+usage: omarchy-region measurement           print metric or us
+usage: omarchy-region measurement metric|us units and temperature
+usage: omarchy-region weekday               print the first day of the week
+usage: omarchy-region weekday sunday..saturday
+usage: omarchy-region date                  print the short date format
+usage: omarchy-region date iso|us|day-first|region
+USAGE
+  exit 1
+}
+
+read_key() {
+  defaults read "$DOMAIN" "$1" 2>/dev/null || true
+}
+
+weekday_name() {
+  case "$1" in
+    1) echo sunday ;;
+    2) echo monday ;;
+    3) echo tuesday ;;
+    4) echo wednesday ;;
+    5) echo thursday ;;
+    6) echo friday ;;
+    7) echo saturday ;;
+    *) return 1 ;;
+  esac
+}
+
+weekday_number() {
+  case "$1" in
+    sunday) echo 1 ;;
+    monday) echo 2 ;;
+    tuesday) echo 3 ;;
+    wednesday) echo 4 ;;
+    thursday) echo 5 ;;
+    friday) echo 6 ;;
+    saturday) echo 7 ;;
+    *) return 1 ;;
+  esac
+}
+
+current_timezone() {
+  local link zone
+  link="$(readlink "$LOCALTIME" 2>/dev/null || true)"
+  zone="${link#*/zoneinfo/}"
+  [[ -n "$zone" ]] && echo "$zone" || echo unknown
+}
+
+current_measurement() {
+  case "$(read_key AppleMetricUnits)" in
+    1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]) echo metric ;;
+    *) echo us ;;
+  esac
+}
+
+current_weekday() {
+  local n
+  n="$(read_key AppleFirstWeekday | sed -n 's/.*gregorian[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1)"
+  if [[ -n "$n" ]] && weekday_name "$n"; then :; else echo unknown; fi
+}
+
+current_date() {
+  local pattern
+  pattern="$(read_key AppleICUDateFormatStrings | sed -n 's/.*= *"\(.*\)";/\1/p' | head -1)"
+  case "$pattern" in
+    "") echo region ;;
+    y*-MM-dd) echo iso ;;
+    M/d/y*) echo us ;;
+    d/M/y*) echo day-first ;;
+    *) echo "$pattern" ;;
+  esac
+}
+
+set_measurement() {
+  case "$1" in
+    metric)
+      defaults write "$DOMAIN" AppleMetricUnits -bool true
+      defaults write "$DOMAIN" AppleMeasurementUnits -string Centimeters
+      defaults write "$DOMAIN" AppleTemperatureUnit -string Celsius
+      echo "Measurement: metric. Apps show it after they reopen." ;;
+    us)
+      defaults write "$DOMAIN" AppleMetricUnits -bool false
+      defaults write "$DOMAIN" AppleMeasurementUnits -string Inches
+      defaults write "$DOMAIN" AppleTemperatureUnit -string Fahrenheit
+      echo "Measurement: US. Apps show it after they reopen." ;;
+    *) usage ;;
+  esac
+}
+
+set_weekday() {
+  local n
+  n="$(weekday_number "$1")" || usage
+  defaults write "$DOMAIN" AppleFirstWeekday -dict gregorian "$n"
+  echo "First day of week: $1."
+}
+
+set_date() {
+  local pattern
+  case "$1" in
+    iso) pattern=yyyy-MM-dd ;;
+    us) pattern=M/d/yyyy ;;
+    day-first) pattern=d/M/yyyy ;;
+    region)
+      defaults delete "$DOMAIN" AppleICUDateFormatStrings 2>/dev/null || true
+      echo "Date format: the region's own."
+      return 0 ;;
+    *) usage ;;
+  esac
+  defaults write "$DOMAIN" AppleICUDateFormatStrings -dict 1 "$pattern"
+  echo "Date format: $pattern. Apps show it after they reopen."
+}
+
+valid_zone() {
+  [[ "$1" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] || return 1
+  [[ -f "$ZONEINFO/$1" ]]
+}
+
+set_timezone() {
+  valid_zone "$1" || { echo "omarchy-region: no such timezone: $1" >&2; exit 1; }
+  if [[ "$(current_timezone)" == "$1" ]]; then
+    echo "Timezone: $1."
+    return 0
+  fi
+  osascript \
+    -e 'on run argv' \
+    -e 'do shell script "/usr/sbin/systemsetup -settimezone " & quoted form of (item 1 of argv) with administrator privileges' \
+    -e 'end run' "$1" >/dev/null || { echo "Timezone: unchanged ($(current_timezone))." >&2; exit 1; }
+  echo "Timezone: $(current_timezone)."
+}
+
+list_timezones() {
+  awk '!/^#/ && NF >= 3 { print $3 }' "$ZONEINFO/zone.tab" | sort
+}
+
+[[ $# -ge 1 && $# -le 2 ]] || usage
+what="$1"
+value="${2:-}"
+
+case "$what" in
+  timezone)
+    if [[ -n "$value" ]]; then set_timezone "$value"; else current_timezone; fi ;;
+  timezones)
+    [[ -z "$value" ]] || usage
+    list_timezones ;;
+  measurement)
+    if [[ -n "$value" ]]; then set_measurement "$value"; else current_measurement; fi ;;
+  weekday)
+    if [[ -n "$value" ]]; then set_weekday "$value"; else current_weekday; fi ;;
+  date)
+    if [[ -n "$value" ]]; then set_date "$value"; else current_date; fi ;;
+  *) usage ;;
+esac
