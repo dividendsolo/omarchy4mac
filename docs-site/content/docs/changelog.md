@@ -24,9 +24,10 @@ maintainer's Mac runs from a clone of it, the same as yours.
   load and the uninstall unload, and fails when a plist's label is missing from
   the uninstall loop (omarchy4mac#206).
 - `tools/scrub-history/scrub-history` takes one identity domain out of a
-  repo's whole history. It rewrites the author, committer and tagger names and
-  emails, a name field that holds an address included, and the
-  `Co-authored-by:` trailers that a mailmap never reads. It then fails unless
+  repo's whole history. An author, committer or annotated-tag tagger whose
+  name or email is at the domain takes the new name and email together, so no
+  old name stays next to the new address, and the `Co-authored-by:` trailers
+  that a mailmap never reads take them too. It then fails unless
   every ref keeps its commits, trees, subjects and dates and no address at
   the domain is left. It prints no address it finds, and it force-pushes the branch
   heads and the tags only with `--push`; every other clone of that repo then

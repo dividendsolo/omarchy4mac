@@ -41,15 +41,48 @@ def hits(repo, domain):
     fields = sum(1 for row in rows for value in row.split("\x00") if address.search(value))
     bodies = git(repo, ["log", "--all", "--format=%B%x00"]).stdout.split("\x00")
     messages = sum(1 for body in bodies if address.search(body))
+    taggers = git(repo, ["for-each-ref", "--format=%(taggername)%00%(taggeremail)", "refs/tags"]).stdout.splitlines()
+    fields += sum(1 for row in taggers for value in row.split("\x00") if address.search(value))
     return fields, messages
 
 
+def at_domain(value, domain):
+    return value.strip().strip("<>").lower().endswith("@" + domain)
+
+
 def env_filter(domain, name, email):
-    for var in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
-        value = os.environ.get(var, "")
-        if value.lower().endswith(domain):
-            print("export " + var + "=" + shlex.quote(name if var.endswith("NAME") else email))
+    for role in ("AUTHOR", "COMMITTER"):
+        fields = ("GIT_" + role + "_NAME", "GIT_" + role + "_EMAIL")
+        if any(at_domain(os.environ.get(var, ""), domain) for var in fields):
+            print("export " + fields[0] + "=" + shlex.quote(name))
+            print("export " + fields[1] + "=" + shlex.quote(email))
     return 0
+
+
+TAGGER = re.compile(r"^tagger (.*) <([^>]*)> (\d+ [+-]\d{4})$")
+
+
+def retag(repo, domain, name, email):
+    listing = git(repo, ["for-each-ref", "--format=%(refname) %(objecttype) %(objectname)", "refs/tags"])
+    for row in listing.stdout.splitlines():
+        ref, kind, sha = row.split(" ")
+        if kind != "tag":
+            continue
+        header, _, body = git(repo, ["cat-file", "tag", sha]).stdout.partition("\n\n")
+        lines = header.split("\n")
+        for i, line in enumerate(lines):
+            match = TAGGER.match(line)
+            if match and (at_domain(match.group(1), domain) or at_domain(match.group(2), domain)):
+                lines[i] = "tagger " + name + " <" + email + "> " + match.group(3)
+        if lines == header.split("\n"):
+            continue
+        made = subprocess.run(["git", "-C", repo, "mktag"], input="\n".join(lines) + "\n\n" + body,
+                              text=True, capture_output=True)
+        if made.returncode:
+            die("cannot rewrite the tagger of " + ref + ": " + made.stderr.strip())
+        res = git(repo, ["update-ref", ref, made.stdout.strip(), sha])
+        if res.returncode:
+            die("cannot update " + ref + ": " + res.stderr.strip())
 
 
 def message_filter(domain, name, email):
@@ -136,6 +169,7 @@ def main(argv):
         die("nothing to rewrite in " + repo)
 
     rewrite(repo, domain, name=args.name, email=args.email)
+    retag(repo, domain, name=args.name, email=args.email)
 
     for ref, lines in before.items():
         after = shape(repo, ref)

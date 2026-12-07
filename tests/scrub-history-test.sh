@@ -40,6 +40,8 @@ build_fixture() {
   commit "$repo" "old@$domain" "noreply@users.example" "third" c.txt 1700000200
   commit "$repo" "Reporter" "reporter@other.example" "notes: the $domain domain, no address here" e.txt 1700000400
   git -C "$repo" tag -a v1 -m "release" HEAD
+  GIT_COMMITTER_NAME="Old Timer" GIT_COMMITTER_EMAIL="old@$domain" GIT_COMMITTER_DATE="1700000500 +0000" \
+    git -C "$repo" tag -a v2 -m "tagged by the old address" HEAD~1
   git -C "$repo" checkout -q -b topic HEAD~2
   commit "$repo" "Other" "other@$domain" "topic work" d.txt 1700000300
   git -C "$repo" checkout -q main
@@ -55,8 +57,13 @@ shape() {
   done
 }
 
+identities() {
+  git -C "$1" log --all --format='%an%n%ae%n%cn%n%ce%n%B'
+  git -C "$1" for-each-ref --format='%(taggername)%0a%(taggeremail)' refs/tags
+}
+
 hits() {
-  git -C "$1" log --all --format='%an%n%ae%n%cn%n%ce%n%B' | grep -Eci "$address_at_domain"
+  identities "$1" | grep -Eci "$address_at_domain"
 }
 
 rewrite_into() {
@@ -75,8 +82,18 @@ before="$(shape "$repo")"
 fixture_has_domain() { [ "$(git -C "$repo" log --all --format='%an%n%ae%n%cn%n%ce%n%B' | grep -ci "$domain")" -gt 0 ]; }
 check "the fixture starts with the domain in its history" fixture_has_domain
 check "the tool rewrites the fixture" rewrite_into "$repo"
-no_hits() { ! git -C "$repo" log --all --format='%an%n%ae%n%cn%n%ce%n%B' | grep -Eqi "$address_at_domain"; }
-check "no name, email or message keeps the domain" no_hits
+no_hits() { ! identities "$repo" | grep -Eqi "$address_at_domain"; }
+check "no name, email, tagger or message keeps the domain" no_hits
+old_name_gone() { ! git -C "$repo" log --all --format='%an%n%cn' | grep -qx 'Old Timer'; }
+check "a plain name next to an email at the domain is replaced" old_name_gone
+pair_replaced() { ! git -C "$repo" log --all --format='%an <%ae>%n%cn <%ce>' | grep -F "<$email>" | grep -qv "^$name <"; }
+check "every rewritten identity carries the replacement name" pair_replaced
+tagger_replaced() { [ "$(git -C "$repo" for-each-ref --format='%(taggername) %(taggeremail)' refs/tags/v2)" = "$name <$email>" ]; }
+check "a tagger at the domain is rewritten" tagger_replaced
+tag_message_kept() { [ "$(git -C "$repo" for-each-ref --format='%(contents:subject)' refs/tags/v2)" = "tagged by the old address" ]; }
+check "a rewritten tag keeps its message" tag_message_kept
+tag_target() { [ "$(git -C "$repo" log -1 --format=%s 'v2^{commit}')" = "third" ]; }
+check "a rewritten tag points at the rewritten commit" tag_target
 same_shape() { [ "$(shape "$repo")" = "$before" ]; }
 check "every ref keeps its commits, trees, subjects and dates" same_shape
 keeps_other() { [ "$(git -C "$repo" log --all --format='%ae' | grep -cx 'keep@other.example')" = 1 ]; }
