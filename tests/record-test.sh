@@ -25,6 +25,7 @@ CALLS="$T/calls.log"
 STATE="$T/home/.local/state/omarchy/screen-record"
 cleanup() {
   [[ -f "$STATE" ]] && kill "$(sed -n 1p "$STATE")" 2>/dev/null
+  pkill -f "$T/" 2>/dev/null
   rm -rf "$T"
 }
 trap cleanup EXIT
@@ -33,14 +34,21 @@ mkdir -p "$T/stubs" "$T/home"
 : > "$CALLS"
 { printf '#!/bin/bash\n'; cat; } > "$T/stubs/screencapture" <<'STUB'
 printf 'start %s\n' "$*" >> "$CALLS_LOG"
-trap 'printf "stop\n" >> "$CALLS_LOG"; exit 0' INT
-while :; do sleep 0.2; done
+for movie; do :; done
+trap 'printf "interrupted\n" >> "$CALLS_LOG"; exit 0' INT TERM
+if IFS= read -r -n1 _; then
+  sleep 0.5
+  printf 'movie' > "$movie"
+  printf 'stop\n' >> "$CALLS_LOG"
+  exit 0
+fi
+printf 'eof\n' >> "$CALLS_LOG"
 STUB
 chmod +x "$T/stubs/screencapture"
 
 run() {
   env -i HOME="$T/home" PATH="$T/stubs:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
-    /bin/bash "$SCRIPT" 2>/dev/null
+    /bin/bash "$SCRIPT" 2>/dev/null </dev/null
 }
 
 wait_for() {
@@ -64,12 +72,16 @@ check "writes a movie file" "yes" "$(contains "$flags" ".mov")"
 check "says where it records" "yes" "$(contains "$out" "Recording to $T/home/Pictures/")"
 pid="$(sed -n 1p "$STATE" 2>/dev/null)"
 check "keeps the recording's pid" "alive" "$(kill -0 "${pid:-0}" 2>/dev/null && echo alive || echo gone)"
+check "keeps recording with stdin at /dev/null, as Hammerspoon runs it" "0" "$(grep -cx eof "$CALLS")"
 
 echo "the same key again:"
 saved="$(sed -n 2p "$STATE")"
 out="$(run)"
-wait_for '^stop$'
-check "interrupts that pid, so the movie is finished" "stop" "$(grep -x stop "$CALLS" | head -1)"
+check "types a character into the recording's stdin, its own stop" "stop" "$(grep -x stop "$CALLS" | head -1)"
+check "sends no signal that leaves the movie unfinished" "0" "$(grep -cx interrupted "$CALLS")"
+check "waits for the recording to exit before it says saved" "gone" \
+  "$(kill -0 "${pid:-0}" 2>/dev/null && echo alive || echo gone)"
+check "the movie is written" "movie" "$(cat "$saved" 2>/dev/null)"
 check "forgets the finished recording" "gone" "$([[ -f "$STATE" ]] && echo here || echo gone)"
 check "names the saved file" "yes" "$(contains "$out" "Saved to $saved")"
 
@@ -108,6 +120,22 @@ out="$(env -i HOME="$T/home" PATH="$T/refuse:/usr/bin:/bin:/usr/sbin" CALLS_LOG=
 check "reports why it could not start" "yes" "$(contains "$out" "not permitted")"
 check "does not claim it is recording" "no" "$(claims_recording "$out")"
 check "keeps no state for a movie that never started" "gone" "$([[ -e "$STATE" ]] && echo here || echo gone)"
+
+echo "a recording that does not stop:"
+rm -f "$STATE"
+mkdir -p "$T/hang"
+{ printf '#!/bin/bash\n'; printf 'IFS= read -r -n1 _\n'; printf 'while :; do sleep 0.2; done\n'; } > "$T/hang/screencapture"
+chmod +x "$T/hang/screencapture"
+hang_run() {
+  env -i HOME="$T/home" PATH="$T/hang:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
+    /bin/bash "$SCRIPT" 2>/dev/null </dev/null
+}
+out="$(hang_run)"
+check "starts it" "yes" "$(contains "$out" "Recording to")"
+out="$(hang_run)"
+check "says it did not stop" "yes" "$(contains "$out" "did not stop")"
+check "does not claim it saved" "no" "$(contains "$out" "Saved to")"
+check "keeps the state, so the key can try again" "here" "$([[ -f "$STATE" ]] && echo here || echo gone)"
 
 echo "aerospace.toml:"
 BINDING="$(python3 - "$TOML" <<'PY'
