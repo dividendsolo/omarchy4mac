@@ -55,6 +55,7 @@ start_video() {
 apply_loop() {
   local still loop=""
   [[ -x "$PLAYER" ]] || return 0
+  [[ -f "$VIDEO_STATE" ]] && return 0
   still="$(cat "$IMAGE_STATE" 2>/dev/null)"
   if [[ -n "$still" ]] && ! on_battery && animations_on; then loop="$(loop_for "$still" || true)"; fi
   if [[ -z "$loop" ]]; then
@@ -129,7 +130,7 @@ reapply() {
     file="$(cat "$IMAGE_STATE" 2>/dev/null)"
   fi
   [[ -n "$file" && -f "$file" ]] && set_picture "$file"
-  [[ -f "$VIDEO_STATE" ]] || apply_loop
+  apply_loop
   return 0
 }
 

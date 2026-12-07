@@ -102,6 +102,11 @@ rm -f "$T/reduce"
 : > "$W/clip.mp4"; run "$W/clip.mp4"
 check "a video background is not replaced by a loop" grep -qxF "$W/clip.mp4" "$T/player.log"
 check "the video background keeps playing" player_alive
+run --power
+check "on AC the power poll leaves the video background playing" player_alive
+echo "Now drawing from 'Battery Power'" > "$T/power"
+run --power
+check "on battery the power poll leaves the video background playing" player_alive
 teardown
 
 echo "a screen change (#69):"
