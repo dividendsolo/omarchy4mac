@@ -20,6 +20,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   instead, dimmed and marked "✓ installed". One helper draws every app row in
   that menu, so one more service app is one line (omarchy4mac#191).
 
+- The bar's weather and update count come back when the network does. Both
+  items now run again on SketchyBar's `wifi_change` event as well as on a wake
+  or a display change, and each one draws itself again at the first fetch that
+  works instead of waiting for its next tick: half an hour for the weather, six
+  hours for the update count. `weather.sh` still hides the item when the fetch
+  fails, and `updates.sh` now hides it when `brew outdated` cannot read and
+  shows the count again once it can (omarchy4mac#192).
+
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
   Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
