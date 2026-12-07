@@ -1,0 +1,164 @@
+#!/bin/bash
+set -u
+export PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
+
+USAGE="usage: omarchy-network [wifi|ethernet|bluetooth] [on|off]"
+FAILED=0
+
+say() { printf '%-9s %-5s %s\n' "$1" "$2" "$3"; }
+ok() { say "$1" ok "$2"; }
+skip() { say "$1" skip "$2"; }
+fail() { say "$1" fail "$2"; FAILED=1; }
+
+wifi_device() {
+  networksetup -listallhardwareports 2>/dev/null \
+    | awk '/^Hardware Port: (Wi-Fi|AirPort)/{ getline; sub(/^Device: */, ""); print; exit }'
+}
+
+wifi_power() {
+  networksetup -getairportpower "$1" 2>/dev/null | sed -n 's/.*: *//p' | tr '[:upper:]' '[:lower:]'
+}
+
+wifi_network() {
+  networksetup -getairportnetwork "$1" 2>/dev/null | sed -n 's/^Current Wi-Fi Network: //p'
+}
+
+address_of() {
+  ipconfig getifaddr "$1" 2>/dev/null
+}
+
+wired_services() {
+  networksetup -listnetworkserviceorder 2>/dev/null | awk '
+    /^\(([0-9]+|\*)\) / {
+      name = $0
+      sub(/^\(([0-9]+|\*)\) /, "", name)
+      enabled = ($0 !~ /^\(\*\)/)
+      next
+    }
+    /^\(Hardware Port: / {
+      port = $0
+      sub(/^\(Hardware Port: /, "", port)
+      sub(/, Device:.*/, "", port)
+      dev = $0
+      sub(/^.*, Device: /, "", dev)
+      sub(/\)[[:space:]]*$/, "", dev)
+      if (port ~ /Ethernet/ || port ~ /LAN/) print name "\t" dev "\t" (enabled ? "on" : "off")
+    }
+  '
+}
+
+wifi_line() {
+  local dev power net addr detail
+  dev="$(wifi_device)"
+  if [[ -z "$dev" ]]; then fail Wi-Fi "no Wi-Fi hardware port"; return 1; fi
+  power="$(wifi_power "$dev")"
+  if [[ "$power" != "on" ]]; then skip Wi-Fi "off"; return 0; fi
+  net="$(wifi_network "$dev")"
+  addr="$(address_of "$dev")"
+  detail="on"
+  if [[ -n "$net" ]]; then detail="$detail, joined \"$net\""
+  elif [[ -n "$addr" ]]; then detail="$detail, joined"
+  else detail="$detail, not joined"; fi
+  if [[ -n "$addr" ]]; then detail="$detail, $addr"; fi
+  ok Wi-Fi "$detail"
+}
+
+wifi_set() {
+  local dev
+  dev="$(wifi_device)"
+  if [[ -z "$dev" ]]; then fail Wi-Fi "no Wi-Fi hardware port"; return 1; fi
+  if ! networksetup -setairportpower "$dev" "$1" >/dev/null 2>&1; then
+    fail Wi-Fi "could not turn Wi-Fi $1"
+    return 1
+  fi
+  wifi_line
+}
+
+ethernet_line() {
+  local name dev enabled first_name= first_on= addr
+  while IFS=$'\t' read -r name dev enabled; do
+    [[ -n "$first_name" ]] || first_name="$name"
+    [[ "$enabled" == "on" ]] || continue
+    [[ -n "$first_on" ]] || first_on="$name"
+    addr="$(address_of "$dev")"
+    if [[ -n "$addr" ]]; then ok Ethernet "$first_on, $addr"; return 0; fi
+  done < <(wired_services)
+  if [[ -z "$first_name" ]]; then skip Ethernet "no wired service"; return 0; fi
+  if [[ -z "$first_on" ]]; then skip Ethernet "$first_name is off"; return 0; fi
+  skip Ethernet "$first_on, no address"
+}
+
+ethernet_set() {
+  local name dev enabled changed=0
+  while IFS=$'\t' read -r name dev enabled; do
+    networksetup -setnetworkserviceenabled "$name" "$1" >/dev/null 2>&1 && changed=1
+  done < <(wired_services)
+  if (( changed == 0 )); then fail Ethernet "no wired service to turn $1"; return 1; fi
+  ethernet_line
+}
+
+bluetooth_line() {
+  local power count
+  if ! command -v blueutil >/dev/null 2>&1; then
+    fail Bluetooth "blueutil is not installed; brew install blueutil"
+    return 1
+  fi
+  power="$(blueutil --power 2>/dev/null)"
+  case "$power" in
+    1)
+      count="$(blueutil --connected 2>/dev/null | grep -c .)"
+      ok Bluetooth "on, $count connected"
+      ;;
+    0) skip Bluetooth "off" ;;
+    *) fail Bluetooth "blueutil gave no power state" ;;
+  esac
+}
+
+bluetooth_set() {
+  local state
+  if ! command -v blueutil >/dev/null 2>&1; then
+    fail Bluetooth "blueutil is not installed; brew install blueutil"
+    return 1
+  fi
+  if [[ "$1" == "on" ]]; then state=1; else state=0; fi
+  if ! blueutil --power "$state" >/dev/null 2>&1; then
+    fail Bluetooth "could not turn Bluetooth $1"
+    return 1
+  fi
+  bluetooth_line
+}
+
+network_line() {
+  case "$1" in
+    wifi) wifi_line ;;
+    ethernet) ethernet_line ;;
+    bluetooth) bluetooth_line ;;
+  esac
+}
+
+network_set() {
+  case "$1" in
+    wifi) wifi_set "$2" ;;
+    ethernet) ethernet_set "$2" ;;
+    bluetooth) bluetooth_set "$2" ;;
+  esac
+}
+
+case "${1:-}" in
+  ""|status)
+    wifi_line
+    ethernet_line
+    bluetooth_line
+    ;;
+  wifi|ethernet|bluetooth)
+    case "${2:-}" in
+      "") network_line "$1" ;;
+      on|off) network_set "$1" "$2" ;;
+      *) echo "$USAGE" >&2; exit 2 ;;
+    esac
+    ;;
+  -h|--help) echo "$USAGE" ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
+esac
+
+[[ "$FAILED" == 0 ]] || exit 1
