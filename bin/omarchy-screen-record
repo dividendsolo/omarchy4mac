@@ -24,12 +24,20 @@ if pid="$(live_pid)"; then
   exit 0
 fi
 
-command -v screencapture >/dev/null 2>&1 || { echo "screencapture is not on PATH" >&2; exit 1; }
+command -v screencapture >/dev/null 2>&1 || { echo "Screen recording|||screencapture is not on PATH"; exit 1; }
 
 mkdir -p "$DIR" "$(dirname "$STATE")"
 file="$DIR/Screen Recording $(date '+%Y-%m-%d at %H.%M.%S').mov"
 set -m
-screencapture -v -x "$file" >/dev/null 2>&1 &
+screencapture -v -x "$file" >/dev/null 2>"$STATE.error" &
 pid=$!
+sleep 0.3
+if [[ ! "$(ps -p "$pid" -o stat= 2>/dev/null)" =~ ^[^Z] ]]; then
+  err="$(sed -n 1p "$STATE.error" 2>/dev/null)"
+  rm -f "$STATE.error"
+  echo "Screen recording|||${err:-screencapture did not start}"
+  exit 1
+fi
+rm -f "$STATE.error"
 printf '%s\n%s\n' "$pid" "$file" > "$STATE"
 echo "Screen recording|||Recording to $file"

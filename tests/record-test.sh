@@ -26,8 +26,7 @@ trap cleanup EXIT
 
 mkdir -p "$T/stubs" "$T/home"
 : > "$CALLS"
-cat > "$T/stubs/screencapture" <<'STUB'
-#!/bin/bash
+{ printf '#!/bin/bash\n'; cat; } > "$T/stubs/screencapture" <<'STUB'
 printf 'start %s\n' "$*" >> "$CALLS_LOG"
 trap 'printf "stop\n" >> "$CALLS_LOG"; exit 0' INT
 while :; do sleep 0.2; done
@@ -63,11 +62,12 @@ pid="$(sed -n 1p "$STATE" 2>/dev/null)"
 check "keeps the recording's pid" "alive" "$(kill -0 "${pid:-0}" 2>/dev/null && echo alive || echo gone)"
 
 echo "the same key again:"
+saved="$(sed -n 2p "$STATE")"
 out="$(run)"
 wait_for '^stop$'
 check "interrupts that pid, so the movie is finished" "stop" "$(grep -x stop "$CALLS" | head -1)"
 check "forgets the finished recording" "gone" "$([[ -f "$STATE" ]] && echo here || echo gone)"
-check "names the saved file" "yes" "$(contains "$out" "$out" "Saved to $T/home/Pictures/")"
+check "names the saved file" "yes" "$(contains "$out" "Saved to $saved")"
 
 echo "a state file left by a dead recording:"
 mkdir -p "$(dirname "$STATE")"
@@ -83,6 +83,7 @@ check "the new pid is live" "alive" \
   "$(kill -0 "$(sed -n 1p "$STATE")" 2>/dev/null && echo alive || echo gone)"
 
 echo "a state file whose pid now belongs to another process:"
+kill "$(sed -n 1p "$STATE" 2>/dev/null)" 2>/dev/null
 sleep 30 &
 other=$!
 printf '%s\n%s/old.mov\n' "$other" "$T/home/Pictures" > "$STATE"
@@ -91,6 +92,18 @@ check "starts a new one instead of interrupting that process" "yes" \
   "$(contains "$out" "Recording to")"
 check "the other process is untouched" "alive" "$(kill -0 "$other" 2>/dev/null && echo alive || echo gone)"
 kill "$other" 2>/dev/null
+
+echo "a screencapture that refuses:"
+kill "$(sed -n 1p "$STATE" 2>/dev/null)" 2>/dev/null
+rm -f "$STATE"
+mkdir -p "$T/refuse"
+{ printf '#!/bin/bash\n'; printf 'echo "screencapture: screen recording is not permitted" >&2\n'; printf 'exit 1\n'; } > "$T/refuse/screencapture"
+chmod +x "$T/refuse/screencapture"
+out="$(env -i HOME="$T/home" PATH="$T/refuse:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
+  /bin/bash "$SCRIPT" 2>&1)"
+check "reports why it could not start" "yes" "$(contains "$out" "not permitted")"
+check "does not claim it is recording" "no" "$(case "$out" in *"Recording to"*) echo yes ;; *) echo no ;; esac)"
+check "keeps no state for a movie that never started" "gone" "$([[ -e "$STATE" ]] && echo here || echo gone)"
 
 echo "aerospace.toml:"
 BINDING="$(python3 - "$TOML" <<'PY'

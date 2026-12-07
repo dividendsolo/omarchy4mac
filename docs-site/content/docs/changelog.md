@@ -20,8 +20,10 @@ maintainer's Mac runs from a clone of it, the same as yours.
   press so `screencapture` closes the movie. `-v` is the recording and `-x` the
   quiet start; only `-g` and `-G` add an audio track, and neither is passed. A
   state file left by a recording that died is ignored, so the key still starts
-  one. `tests/record-test.sh` holds the flags, the pictures folder, the stop and
-  the stale pid against a stubbed `screencapture` (omarchy4mac#190).
+  one, and a `screencapture` that refuses (no Screen Recording permission) shows
+  its own reason instead of claiming a recording. `tests/record-test.sh` holds
+  the flags, the pictures folder, the stop, the stale pid and the refusal
+  against a stubbed `screencapture` (omarchy4mac#190).
 - Setup > Defaults > Editor makes one text editor open your `.txt`, `.md` and
   `.conf` files. It lists the editors installed on this Mac (BBEdit, Cursor,
   Nova, Sublime Text, TextEdit, Typora, Visual Studio Code and Zed) and marks
