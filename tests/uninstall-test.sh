@@ -93,4 +93,17 @@ printf 'AeroSpace\nHammerspoon\n' > "$TMP/running"
 run_uninstall --dry-run
 check "no pkill for Hammerspoon" "no" "$(logged "pkill -x Hammerspoon")"
 
+echo "The uninstall gives the trackpad back to the system when gestures are on:"
+setup
+mkdir -p "$TMP/clone/bin" "$TMP/home/.local/state/omarchy4mac"
+cp "$ROOT/bin/omarchy-gestures" "$TMP/clone/bin/"
+chmod +x "$TMP/clone/bin/omarchy-gestures"
+printf 'TrackpadThreeFingerHorizSwipeGesture 3\n' > "$TMP/home/.local/state/omarchy4mac/gestures"
+run_uninstall --dry-run
+check "the dry run writes no swipe value" 0 "$(grep -c 'TrackpadThreeFingerHorizSwipeGesture' "$TMP/log")"
+: > "$TMP/log"
+run_uninstall
+check "the saved swipe value goes back" "yes" \
+  "$(logged "defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerHorizSwipeGesture -int 3")"
+
 exit $fails

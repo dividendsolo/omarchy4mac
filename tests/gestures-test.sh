@@ -20,23 +20,26 @@ TRACKER="$(sed -n '/^local function makeSwipeTracker(/,/^end$/p' "$LUA_FILE")"
 ACTION="$(sed -n '/^local function gestureAction(/,/^end$/p' "$LUA_FILE")"
 EVENT="$(sed -n '/^local function gestureEvent(/,/^end$/p' "$LUA_FILE")"
 RUN="$(sed -n '/^local function runGesture(/,/^end$/p' "$LUA_FILE")"
+ARMED="$(sed -n '/^local function gesturesArmed(/,/^end$/p' "$LUA_FILE")"
 
 {
   cat <<'LUA'
-local commands = {}
-hs = {
-  task = { new = function(_, _, args)
-    return { start = function() commands[#commands + 1] = args[2] end }
-  end },
-}
-function toggleConsole(n) commands[#commands + 1] = "console " .. n end
-function showOmarchyMenu() commands[#commands + 1] = "menu" end
+local count = 0
+local last = "-"
+local function record(text)
+  count = count + 1
+  last = text
+end
+function sh(cmd) return function() record(cmd) end end
+function toggleConsole(n) record("console " .. n) end
+function showOmarchyMenu() record("menu") end
 
 LUA
   printf '%s\n' "$TRACKER"
   printf '%s\n' "$ACTION"
   printf '%s\n' "local trackSwipe = makeSwipeTracker()"
   printf '%s\n' "$EVENT"
+  printf '%s\n' "$ARMED"
   printf '%s\n' "$RUN"
   cat <<'LUA'
 
@@ -52,16 +55,13 @@ end
 local function fire(label, n, x, y, dx, dy)
   gestureEvent(touches("began", x, y, n, 0, 0))
   local action = gestureEvent(touches("moved", x, y, n, dx, dy))
-  local before = #commands
-  local out = "-"
-  if action then
-    runGesture(action)
-    out = commands[#commands]
-  end
-  local after = #commands
+  local before = count
+  if action then runGesture(action) end
+  local out = count > before and last or "-"
+  local after = count
   print(label .. "=" .. out)
   local repeatAction = gestureEvent(touches("moved", x, y, n, dx * 2, dy * 2))
-  print(label .. "-repeat=" .. tostring(repeatAction == nil and #commands == after))
+  print(label .. "-repeat=" .. tostring(repeatAction == nil and count == after))
 end
 
 fire("three-left", 3, 0.7, 0.5, -0.3, 0)
@@ -73,10 +73,14 @@ fire("four-right", 4, 0.3, 0.5, 0.3, 0)
 fire("four-down", 4, 0.5, 0.7, 0, -0.3)
 fire("four-up", 4, 0.5, 0.3, 0, 0.3)
 fire("small", 3, 0.5, 0.5, 0.05, 0.05)
+os.remove(os.getenv("XDG_STATE_HOME") .. "/omarchy4mac/gestures")
+fire("unarmed", 3, 0.7, 0.5, -0.3, 0)
 LUA
 } >"$TMP/gestures.lua"
 
-OUT="$("$LUA_BIN" "$TMP/gestures.lua" 2>&1)"
+mkdir -p "$TMP/armed/omarchy4mac"
+: >"$TMP/armed/omarchy4mac/gestures"
+OUT="$(XDG_STATE_HOME="$TMP/armed" "$LUA_BIN" "$TMP/gestures.lua" 2>&1)"
 value() { printf '%s\n' "$OUT" | sed -n "s/^$1=//p"; }
 
 echo "the gesture handler (hammerspoon/init.lua):"
@@ -91,6 +95,7 @@ check "4 fingers right: window to the next workspace" \
 check "4 fingers down: fullscreen" "aerospace fullscreen" "$(value four-down)"
 check "4 fingers up: nothing" "-" "$(value four-up)"
 check "a short move fires nothing" "-" "$(value small)"
+check "a swipe does nothing while macOS owns the swipes" "-" "$(value unarmed)"
 check "one action per swipe" true "$(value three-left-repeat)"
 check "the tap watches gesture events" 1 \
   "$(grep -c 'GestureTap = hs.eventtap.new({ hs.eventtap.event.types.gesture }' "$LUA_FILE")"

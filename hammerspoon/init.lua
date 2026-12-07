@@ -855,9 +855,19 @@ local function gestureEvent(touches)
   if direction then return gestureAction(fingers, direction) end
 end
 
+local function gesturesArmed()
+  local state = (os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state"))
+    .. "/omarchy4mac/gestures"
+  local file = io.open(state, "r")
+  if not file then return false end
+  file:close()
+  return true
+end
+
 local function runGesture(action)
+  if not gesturesArmed() then return end
   if action.aerospace then
-    hs.task.new("/bin/bash", nil, { "-lc", "aerospace " .. action.aerospace }):start()
+    sh("aerospace " .. action.aerospace)()
   elseif action.console then
     toggleConsole(action.console)
   elseif action.menu then

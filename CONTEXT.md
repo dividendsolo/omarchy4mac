@@ -145,7 +145,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   move the window, and 4 down to fullscreen. macOS consumes the same swipes,
   so `omarchy-gestures on` keeps the four swipe values in
   `com.apple.AppleMultitouchTrackpad` and writes 0 to them, and
-  `omarchy-gestures off` puts the kept values back. `tests/gestures-test.sh`
+  `omarchy-gestures off` puts the kept values back. The handler acts only
+  while `on` holds the swipes (its state file exists), so a Mac whose swipes
+  still belong to macOS never fires both at once. `tests/gestures-test.sh`
   holds the whole map.
 - `outer.top = 40` is the 32-pixel SketchyBar height plus the 8-pixel gap.
 - `cmd-shift-x` and `cmd-shift-alt-x` open x.com with `open`, so Finicky

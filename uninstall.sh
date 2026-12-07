@@ -244,6 +244,13 @@ PY
   note "full pre-install copies stay in $ORIG/files if you need anything else"
 fi
 
+GESTURES="$HOME/.local/state/omarchy4mac/gestures"
+if [ -f "$GESTURES" ] && [ -x "$DIR/bin/omarchy-gestures" ]; then
+  say "Giving the trackpad swipes back to macOS"
+  if [ "$DRY" = 1 ]; then note "$DIR/bin/omarchy-gestures off"
+  else "$DIR/bin/omarchy-gestures" off >/dev/null || true; fi
+fi
+
 say "Showing the Dock, the menu bar and the desktop widgets"
 run defaults delete com.apple.dock autohide 2>/dev/null || true
 run defaults delete NSGlobalDomain _HIHideMenuBar 2>/dev/null || true
