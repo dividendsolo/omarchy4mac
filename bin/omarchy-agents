@@ -9,6 +9,7 @@ REPO="$(cd "$(dirname "$self")/.." && pwd)"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
 
 "$REPO/bin/omarchy-default-agent" --list | while IFS=$'\t' read -r id name; do
+  case "$id" in ollama:*) continue ;; esac
   command -v "$id" >/dev/null 2>&1 || continue
   usage=""
   case "$id" in
@@ -19,3 +20,4 @@ export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/b
   [ -n "$usage" ] || usage="no limits seen"
   printf '%s\t%s\t%s\n' "$id" "$name" "$usage"
 done
+"$REPO/bin/omarchy-ollama" --list

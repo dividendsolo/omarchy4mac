@@ -121,6 +121,9 @@ same() {
 PANEL="$TMP/panel"; TOOLS="$TMP/tools"
 mkdir -p "$PANEL/bin" "$TOOLS"
 ln "$HERE/../bin/omarchy-agents" "$PANEL/bin/omarchy-agents"
+ln "$HERE/../bin/omarchy-ollama" "$PANEL/bin/omarchy-ollama"
+printf '#!/bin/bash\necho 17179869184\n' > "$TOOLS/sysctl"
+printf 'qwen3:8b	Qwen3 8B	5.2\n' > "$TMP/models.tsv"
 { printf '#!/bin/bash\n'; cat; } > "$PANEL/bin/omarchy-default-agent" <<'STUB'
 printf 'claude	Claude Code\ncodex	Codex\nopenclaw	OpenClaw\n'
 STUB
@@ -130,19 +133,20 @@ case "$1" in
   *) exit 1 ;;
 esac
 STUB
-chmod +x "$PANEL/bin/omarchy-default-agent" "$PANEL/bin/omarchy-agent-usage"
-panel() { env -i HOME="$HOME" PATH="$TOOLS:/usr/bin:/bin" "$PANEL/bin/omarchy-agents"; }
+chmod +x "$PANEL/bin/omarchy-default-agent" "$PANEL/bin/omarchy-agent-usage" "$TOOLS/sysctl"
+panel() { env -i HOME="$HOME" PATH="$TOOLS:/usr/bin:/bin" HOMEBREW_PREFIX="$TMP/brew" OMARCHY_MODEL_LIST="$TMP/models.tsv" "$PANEL/bin/omarchy-agents"; }
 
 fresh_home
 for agent in claude codex openclaw; do printf '#!/bin/bash\n' > "$TOOLS/$agent"; done
 chmod +x "$TOOLS/claude" "$TOOLS/codex" "$TOOLS/openclaw"
-same "each installed agent, each with its usage" \
-  $'claude	Claude Code	5h ▰▰▱▱▱ 42% 3:10pm · 7d ▰▱▱▱▱ 18% Thu\ncodex	Codex	not signed in\nopenclaw	OpenClaw	no limits seen' "$(panel)"
+same "each installed agent, each with its usage, then the local models" \
+  $'claude	Claude Code	5h ▰▰▱▱▱ 42% 3:10pm · 7d ▰▱▱▱▱ 18% Thu\ncodex	Codex	not signed in\nopenclaw	OpenClaw	no limits seen\nollama:qwen3:8b	Qwen3 8B	5.2 GB · recommended' "$(panel)"
 rm -f "$TOOLS/openclaw"
 same "an agent that is not installed is left out" \
-  $'claude	Claude Code	5h ▰▰▱▱▱ 42% 3:10pm · 7d ▰▱▱▱▱ 18% Thu\ncodex	Codex	not signed in' "$(panel)"
+  $'claude	Claude Code	5h ▰▰▱▱▱ 42% 3:10pm · 7d ▰▱▱▱▱ 18% Thu\ncodex	Codex	not signed in\nollama:qwen3:8b	Qwen3 8B	5.2 GB · recommended' "$(panel)"
 rm -f "$TOOLS/claude" "$TOOLS/codex"
-check "no agent installed prints nothing" '^$' "$(panel)"
+same "no agent installed leaves the local models" \
+  $'ollama:qwen3:8b	Qwen3 8B	5.2 GB · recommended' "$(panel)"
 
 echo "the launcher (bin/omarchy-agent):"
 LAUNCH="$TMP/launch"

@@ -12,6 +12,19 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- The agents panel can start a local model, so no hosted agent is needed to work
+  from the panel. `bin/omarchy-ollama` holds the models this port offers
+  (`omarchy/local-models.tsv`) and prints only the ones whose download plus two
+  gigabytes of headroom fits the Mac's memory, largest first, the largest
+  marked `recommended`. The panel's rows carry them after the installed agents,
+  and picking one runs `brew install ollama`, starts `ollama serve` and waits
+  until it answers, then runs `ollama pull <model>` and writes the model as the
+  default agent, so ⌘⇧⌃A opens it. ⌘⇧⌃A starts the server again after a reboot
+  before it runs the model, and a server that already answers is used, never a
+  second one.
+  The server stays on this Mac by default; `omarchy-ollama --serve --share`
+  binds it to the tailnet address from `tailscale ip -4` instead, so a second
+  machine on the tailnet can reach it (omarchy4mac#178).
 - `Setup › Git` signs in to GitHub. It opens GitHub's new-token page with the
   scopes this desktop needs already filled (`repo`, `workflow`, `write:packages`,
   `read:org`), names the Mac in the token's description, and runs `gh auth login`
