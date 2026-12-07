@@ -51,6 +51,12 @@ for pair in "claude|brew install --cask claude-code" "grok|npm install -g @xai-o
   check "${pair%%|*} is then the default" "${pair%%|*}" "$(cat "$FILE")"
 done
 
+echo "the list the agents panel reads:"
+reset
+check "--list names every agent once, in order" \
+  $'claude\tClaude Code\ncodex\tCodex\ngrok\tGrok\nhermes\tHermes\nopenclaw\tOpenClaw' "$("$SCRIPT" --list)"
+check "--list changes no default" claude "$(cat "$FILE")"
+
 echo "an installed agent:"
 reset
 printf '#!/bin/bash\n' >"$BIN/codex"; chmod +x "$BIN/codex"
