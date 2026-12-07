@@ -60,7 +60,7 @@ def readme_chord(cell):
 def rows(table_start, table_end):
     for keys, rest in re.findall(r"^\|\s*(.+?)\s*\|\s*(.+?)\s*\|$",
                                  readme[table_start:table_end], re.M):
-        if keys not in ("Keys", "---", "Alias"):
+        if keys not in ("Keys", "---", "Alias", "Gesture"):
             yield keys, rest
 
 start = readme.index("## Keybindings")

@@ -24,6 +24,19 @@ maintainer's Mac runs from a clone of it, the same as yours.
   prints the old and new commit and the count. `install.sh` runs the same
   steps through `lib/omarchy4mac-steps.sh` rather than a second copy
   (omarchy4mac#205).
+- The agents panel can start a local model, so no hosted agent is needed to work
+  from the panel. `bin/omarchy-ollama` holds the models this port offers
+  (`omarchy/local-models.tsv`) and prints only the ones whose download plus two
+  gigabytes of headroom fits the Mac's memory, largest first, the largest
+  marked `recommended`. The panel's rows carry them after the installed agents,
+  and picking one runs `brew install ollama`, starts `ollama serve` and waits
+  until it answers, then runs `ollama pull <model>` and writes the model as the
+  default agent, so ⌘⇧⌃A opens it. ⌘⇧⌃A starts the server again after a reboot
+  before it runs the model, and a server that already answers is used, never a
+  second one.
+  The server stays on this Mac by default; `omarchy-ollama --serve --share`
+  binds it to the tailnet address from `tailscale ip -4` instead, so a second
+  machine on the tailnet can reach it (omarchy4mac#178).
 - `Setup › Git` signs in to GitHub. It opens GitHub's new-token page with the
   scopes this desktop needs already filled (`repo`, `workflow`, `write:packages`,
   `read:org`), names the Mac in the token's description, and runs `gh auth login`
@@ -152,6 +165,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
   set, and plugging back in resumes the loop, both within one poll of the
   `com.omarchy-mac.background-power` agent ten seconds apart. A sync that
   cannot reach the loops repo keeps the stills and says so (omarchy4mac#181).
+
+- Trackpad swipes move between AeroSpace's workspaces, the way they do on
+  Omarchy. Three fingers left and right go to the previous and next workspace,
+  three fingers up opens the Quake console, three down opens the control menu,
+  four fingers left and right carry the focused window, and four fingers down
+  goes full screen. macOS keeps those swipes for Mission Control and Spaces,
+  so `omarchy-gestures on` keeps the Mac's trackpad values and takes the
+  swipes off macOS, and `omarchy-gestures off` puts them back
+  (omarchy4mac#180).
 
 ## 2026-12-04
 
