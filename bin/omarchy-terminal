@@ -2,9 +2,12 @@
 set -u
 AS="${AEROSPACE:-aerospace}"
 
-app=$("$AS" list-windows --focused --format '%{app-pid}' 2>/dev/null)
-dir=""
-if [[ -n $app ]]; then
+finder_folder() {
+  osascript -e 'tell application "Finder" to get POSIX path of (target of front window as alias)' 2>/dev/null
+}
+
+shell_folder() {
+  local app="$1" shells pid
   shells=" $(grep -v '^#' /etc/shells | sed 's|.*/||' | tr '\n' ' ') "
   pid=$(ps -Ao pid=,ppid=,stat=,tty=,comm= | awk -v app="$app" -v shells="$shells" '
     { n = $5; sub(/^-/, "", n); sub(/.*\//, "", n)
@@ -19,7 +22,15 @@ if [[ -n $app ]]; then
       }
       print best
     }')
-  [[ -n $pid ]] && dir=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n1)
+  [[ -n $pid ]] && lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n1
+}
+
+IFS=$'\t' read -r pid bundle <<<"$("$AS" list-windows --focused --format '%{app-pid}%{tab}%{app-bundle-id}' 2>/dev/null)"
+dir=""
+if [[ $bundle == com.apple.finder ]]; then
+  dir=$(finder_folder)
+elif [[ -n $pid ]]; then
+  dir=$(shell_folder "$pid")
 fi
 [[ -n $dir && -d $dir ]] || dir=$HOME
 
