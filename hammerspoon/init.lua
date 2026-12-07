@@ -80,6 +80,7 @@ local bindings = {
   { "SUPER + CTRL + R",         "Set a reminder (20m message)" },
   { "SUPER + CTRL + Z",         "Zoom (macOS accessibility)" },
   { "SUPER + SHIFT + CTRL + A", "Coding agent (default: Setup > Defaults > Agent)" },
+  { "SUPER + CTRL + X",         "Agents panel (limits, then open one)" },
   { "ALT + SHIFT + T",          "Activity (Ghostty + btop)" },
   { "SUPER + CTRL + ALT + E",   "World clock (Clock)" },
   { "SUPER + CTRL + ALT + F",   "Full screen desktop (hide or show the bar)" },
@@ -111,17 +112,37 @@ local bindings = {
   { "ALT + K",                  "Show this keybindings overlay" },
 }
 
+local TOKYO = { bg = "#1a1b26", fg = "#c0caf5", accent = "#7aa2f7", comment = "#565f89" }
+
 local function hex(s)
   return { hex = s }
 end
 
-local COLORS = {
-  bg       = hex("#1a1b26"),
-  fg       = hex("#c0caf5"),
-  blue     = hex("#7aa2f7"),
-  magenta  = hex("#bb9af7"),
-  comment  = hex("#565f89"),
-}
+local function luminance(hexColor)
+  local r, g, b = tonumber(hexColor:sub(2, 3), 16), tonumber(hexColor:sub(4, 5), 16), tonumber(hexColor:sub(6, 7), 16)
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+end
+
+local function themeColors()
+  local palette = { bg = hex(TOKYO.bg), fg = hex(TOKYO.fg), accent = hex(TOKYO.accent), comment = hex(TOKYO.comment) }
+  local f = io.open(os.getenv("HOME") .. "/.config/sketchybar/colors.sh", "r")
+  if not f then return palette end
+  local names = { BG = "bg", FG = "fg", ACCENT = "accent", COMMENT = "comment" }
+  for line in f:lines() do
+    local name, argb = line:match('^export%s+([A-Z_]+)="0x%x%x(%x%x%x%x%x%x)"')
+    if name and names[name] then palette[names[name]] = hex("#" .. argb) end
+  end
+  f:close()
+  return palette
+end
+
+local function bgDark(palette)
+  return luminance(palette.bg.hex) < 0.5
+end
+
+local function shellQuote(s)
+  return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
 
 local function closeIfOpen(chooser)
   if chooser and chooser:isVisible() then chooser:hide(); return true end
@@ -131,6 +152,7 @@ local keysChooser
 local function showKeybindings()
   if closeIfOpen(keysChooser) then return end
   if not keysChooser then
+    local colors = themeColors()
     local choices = {}
     for _, b in ipairs(bindings) do
       table.insert(choices, {
@@ -143,9 +165,9 @@ local function showKeybindings()
     keysChooser:searchSubText(true)
     keysChooser:width(35)
     keysChooser:rows(12)
-    keysChooser:bgDark(true)
-    keysChooser:fgColor(COLORS.blue)
-    keysChooser:subTextColor(COLORS.fg)
+    keysChooser:bgDark(bgDark(colors))
+    keysChooser:fgColor(colors.accent)
+    keysChooser:subTextColor(colors.fg)
     keysChooser:placeholderText("Filter keybindings…")
   end
   keysChooser:show()
@@ -459,25 +481,26 @@ local function flatten(items, path, out)
   return out
 end
 
-local function rowText(item)
+local function rowText(item, colors)
   local installed = item.present and item.present()
-  return hs.styledtext.new(item.text, { color = installed and COLORS.comment or COLORS.blue, font = { size = 20 } }), installed
+  return hs.styledtext.new(item.text, { color = installed and colors.comment or colors.accent, font = { size = 20 } }), installed
 end
 
 local menuChooser
 local function showMenuLevel(items, parents)
   parents = parents or {}
+  local colors = themeColors()
   local level = {}
-  if #parents > 0 then table.insert(level, { text = (rowText({ text = "‹ Back" })), subText = parents[#parents].text, back = true }) end
+  if #parents > 0 then table.insert(level, { text = (rowText({ text = "‹ Back" }, colors)), subText = parents[#parents].text, back = true }) end
   for i, item in ipairs(items) do
-    local text, installed = rowText(item)
+    local text, installed = rowText(item, colors)
     local sub = type(item.sub) == "function" and item.sub() or item.sub
     table.insert(level, { text = text, subText = installed and "✓ installed" or sub or "", idx = i })
   end
   local leaves = flatten(items, nil, {})
   local leafRows = {}
   for i, leaf in ipairs(leaves) do
-    leafRows[i] = { text = rowText(leaf.item), subText = leaf.path, leaf = i, name = leaf.item.text }
+    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text }
   end
 
   menuChooser = hs.chooser.new(function(choice)
@@ -510,8 +533,8 @@ local function showMenuLevel(items, parents)
   menuChooser:choices(level)
   menuChooser:width(28)
   menuChooser:rows(#level)
-  menuChooser:bgDark(true)
-  menuChooser:subTextColor(COLORS.fg)
+  menuChooser:bgDark(bgDark(colors))
+  menuChooser:subTextColor(colors.fg)
   local crumbs = ""
   for _, p in ipairs(parents) do crumbs = crumbs .. p.text .. " › " end
   menuChooser:placeholderText(crumbs == "" and "Omarchy…" or crumbs)
@@ -545,6 +568,7 @@ hs.hotkey.bind({"cmd", "shift"}, "space", function() showOmarchyMenu() end)
 local themeChooser
 showThemeChooser = function(selectRow)
   if closeIfOpen(themeChooser) then return end
+  local colors = themeColors()
   local cache = os.getenv("HOME") .. "/.config/theme-switcher/cache"
   local themes = {}
   local handle = io.popen("ls -1 " .. cache .. " 2>/dev/null | sort")
@@ -601,9 +625,9 @@ showThemeChooser = function(selectRow)
   themeChooser:choices(choices)
   themeChooser:width(20)
   themeChooser:rows(10)
-  themeChooser:bgDark(true)
-  themeChooser:fgColor(COLORS.blue)
-  themeChooser:subTextColor(COLORS.fg)
+  themeChooser:bgDark(bgDark(colors))
+  themeChooser:fgColor(colors.accent)
+  themeChooser:subTextColor(colors.fg)
   themeChooser:placeholderText("Pick a theme… (⌘⌫ deletes)")
   themeChooser:show()
   if selectRow then themeChooser:selectedRow(math.min(selectRow, #choices)) end
@@ -655,6 +679,7 @@ table.sort(apps, function(x, y) return x.name:lower() < y.name:lower() end)
 local appsChooser
 showAppsMenu = function()
   if closeIfOpen(appsChooser) then return end
+  local colors = themeColors()
   local choices = {}
   for i, app in ipairs(apps) do
     table.insert(choices, { text = app.name, subText = app.sub, idx = i })
@@ -665,12 +690,53 @@ showAppsMenu = function()
   appsChooser:choices(choices)
   appsChooser:width(25)
   appsChooser:rows(12)
-  appsChooser:bgDark(true)
-  appsChooser:fgColor(COLORS.blue)
-  appsChooser:subTextColor(COLORS.fg)
+  appsChooser:bgDark(bgDark(colors))
+  appsChooser:fgColor(colors.accent)
+  appsChooser:subTextColor(colors.fg)
   appsChooser:placeholderText("Launch…")
   appsChooser:show()
 end
+
+local agentsChooser
+local function agentRows(output)
+  local rows = {}
+  for line in (output or ""):gmatch("[^\n]+") do
+    local id, name, usage = line:match("^([^\t]+)\t([^\t]+)\t?(.*)$")
+    if id then rows[#rows + 1] = { text = name, subText = usage, agentId = id } end
+  end
+  return rows
+end
+
+local function launchAgent(id)
+  local command = "open -na Ghostty --args -e " .. shellQuote(D .. "/bin/omarchy-agent") .. " " .. shellQuote(id)
+  hs.task.new("/bin/bash", nil, { "-lc", command }):start()
+end
+
+showAgents = function()
+  if closeIfOpen(agentsChooser) then return end
+  hs.task.new(D .. "/bin/omarchy-agents", function(_, output, _)
+    local rows = agentRows(output)
+    if #rows == 0 then
+      hs.notify.new({ title = "Agents", informativeText = "No coding agent is installed here.", withdrawAfter = 5 }):send()
+      return
+    end
+    local colors = themeColors()
+    agentsChooser = hs.chooser.new(function(choice)
+      if choice then launchAgent(choice.agentId) end
+    end)
+    agentsChooser:choices(rows)
+    agentsChooser:searchSubText(true)
+    agentsChooser:width(45)
+    agentsChooser:rows(math.min(#rows, 8))
+    agentsChooser:bgDark(bgDark(colors))
+    agentsChooser:fgColor(colors.accent)
+    agentsChooser:subTextColor(colors.fg)
+    agentsChooser:placeholderText("Launch an agent…")
+    agentsChooser:show()
+  end, {}):start()
+end
+
+hs.hotkey.bind({"cmd", "ctrl"}, "x", function() showAgents() end)
 
 hs.allowAppleScript(true)
 
