@@ -24,6 +24,22 @@ maintainer's Mac runs from a clone of it, the same as yours.
   prints the old and new commit and the count. `install.sh` runs the same
   steps through `lib/omarchy4mac-steps.sh` rather than a second copy
   (omarchy4mac#205).
+- `Setup › Git` signs in to GitHub. It opens GitHub's new-token page with the
+  scopes this desktop needs already filled (`repo`, `workflow`, `write:packages`,
+  `read:org`), names the Mac in the token's description, and runs `gh auth login`
+  in a Ghostty window, installing the GitHub CLI first when Homebrew has not put
+  it here. The row dims and reads "✓ signed in" once `gh auth token` finds a stored token,
+  and after the token is pasted, `gh auth setup-git` teaches git to ask `gh` for
+  it (omarchy4mac#184).
+- `⌥↩` opens a terminal in the folder Finder is showing. `bin/omarchy-terminal`
+  reads the front app's bundle id with the window's pid in one AeroSpace call,
+  so when Finder is front it asks Finder for the front window's folder and
+  Ghostty opens there; asking Finder is the only `osascript` read, and the
+  first press raises macOS's Automation prompt for AeroSpace, once. A focused
+  terminal keeps its own shell's folder, an app with no shell of its own still
+  lands in your home folder, and a Finder window whose folder is gone — or no
+  Finder window at all — lands there too. `tests/terminal-test.sh` holds both
+  paths (omarchy4mac#188).
 - A display that comes or goes now settles the workspaces before you touch a
   key. Hammerspoon's screen watcher runs `bin/omarchy-settle-displays` two
   seconds after the change, and it re-reads `aerospace list-monitors` until

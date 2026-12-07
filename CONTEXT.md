@@ -116,6 +116,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   as `<theme>/<name>.mp4`; `theme --sync` lands each one as
   `~/Pictures/Wallpapers/intros/<theme>_<name>.mp4` and keeps the in-tree
   `backgrounds/intros/` a 4.5 pin still ships.
+- `OMARCHY_LOOPS_COMMIT` pins the commit of `omacom/omarchy-themes-loops`
+  that `theme --sync` reads the background loops from. Bump it with
+  `OMARCHY_COMMIT`; the branch head is never fetched.
 - The sync uses one shallow, blobless partial clone per repository — the theme
   tree, then the intro package — not the GitHub contents
   API: that API allows 60 requests an hour per IP and one sync used 24.
@@ -216,6 +219,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
+  front window folder when Finder is front: `bin/omarchy-terminal` reads the
+  front app's bundle id with its pid in one AeroSpace call, so `osascript` (and
+  macOS's Automation prompt for AeroSpace, on the first press) is reached only
+  while Finder is front. A Finder folder that is gone, or no Finder window at
+  all, lands in the home folder.
 - `⌘⌃X` opens the agents panel (Omarchy 4.6). `bin/omarchy-agents` builds the
   rows: every agent `bin/omarchy-default-agent --list` names whose command is
   installed, with its usage from `bin/omarchy-agent-usage` (claude, codex,
@@ -226,6 +235,13 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- `Setup › Git` (Omarchy 4.6) opens GitHub's new-token page with the port's
+  scopes filled (`repo,workflow,write:packages,read:org`) and the Mac named in
+  the token description, then runs `gh auth login` in a Ghostty window,
+  installing the GitHub CLI first when it is missing. The row dims and reads
+  "✓ signed in" when `gh auth token --hostname github.com` finds a token, a
+  local check with no network call, so the menu never waits on GitHub. A menu
+  row's done text is the item's `presentText`, "✓ installed" by default.
 - `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
   `weekday`, `date` and `timezone` print what macOS has now, and the same word
   with a value writes it, so a menu row and its checkmark show what macOS

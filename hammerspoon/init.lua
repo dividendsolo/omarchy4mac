@@ -356,6 +356,20 @@ local MICROSOFT = {
   { text = "Teams",      sub = "Microsoft 365 web app", action = webapp("https://teams.cloud.microsoft/") },
   { text = "OneDrive",   sub = "Microsoft 365 web app", action = webapp("https://onedrive.cloud.microsoft/") },
 }
+local GITHUB_SCOPES = "repo,workflow,write:packages,read:org"
+local function gitTokenURL()
+  local host = (hs.execute(withBrew("uname -n")) or ""):gsub("%s+$", ""):gsub("[^%w%.%-]", "")
+  local scopes = "scopes=" .. GITHUB_SCOPES .. "&default_expires_at=none"
+  if host == "" then return "https://github.com/settings/tokens/new?" .. scopes end
+  return "https://github.com/settings/tokens/new?description=" .. host .. "&" .. scopes
+end
+local function ghSignedIn()
+  return (hs.execute(withBrew("gh auth token --hostname github.com >/dev/null 2>&1 && echo signed-in")) or ""):find("signed%-in") ~= nil
+end
+local function gitSignIn()
+  url(gitTokenURL())()
+  ghostty("command -v gh >/dev/null || brew install gh; gh auth login --hostname github.com --git-protocol https && gh auth setup-git --hostname github.com")()
+end
 local D = (function()
   local target = hs.execute("readlink " .. os.getenv("HOME") .. "/.hammerspoon/init.lua"):gsub("%s+$", "")
   if target == "" then target = os.getenv("HOME") .. "/.hammerspoon/init.lua" end
@@ -553,6 +567,7 @@ local MENU = {
     { text = "Bluetooth", sub = "Devices", action = settings("com.apple.BluetoothSettings") },
     { text = "Audio", sub = "Sound", action = settings("com.apple.Sound-Settings.extension") },
     { text = "Security", sub = "Privacy & Security", action = settings("com.apple.settings.PrivacySecurity.extension") },
+    { text = "Git", sub = "Sign in to GitHub", present = ghSignedIn, presentText = "✓ signed in", action = gitSignIn },
     { text = "Sharing", sub = "Sharing settings", action = settings("com.apple.preferences.sharing") },
     { text = "Config", sub = "Edit a config file", children = {
       { text = "AeroSpace", sub = "aerospace.toml", action = nvimEdit(D .. "/aerospace/aerospace.toml") },
@@ -625,7 +640,7 @@ local function showMenuLevel(items, parents)
   for i, item in ipairs(items) do
     local text, installed = rowText(item, colors)
     local sub = type(item.sub) == "function" and item.sub() or item.sub
-    table.insert(level, { text = text, subText = installed and "✓ installed" or sub or "", idx = i })
+    table.insert(level, { text = text, subText = installed and (item.presentText or "✓ installed") or sub or "", idx = i })
   end
   local leaves = flatten(items, nil, {})
   local leafRows = {}
