@@ -50,7 +50,8 @@ stub zsh <<'STUB'
 echo "$*" >>"$OMARCHY_TEST_LOG"
 STUB
 MARK="$TMP/ollama-installed"
-export OMARCHY_TEST_INSTALLED="$MARK"
+UP="$TMP/ollama-up"
+export OMARCHY_TEST_INSTALLED="$MARK" OMARCHY_TEST_UP="$UP"
 stub ollama <<'STUB'
 if [ -n "${OMARCHY_TEST_OLLAMA_BROKEN:-}" ] && [ ! -f "$OMARCHY_TEST_INSTALLED" ]; then exit 1; fi
 [ -f "$OMARCHY_TEST_INSTALLED" ] || { echo "ollama: command not found" >&2; exit 127; }
@@ -59,6 +60,16 @@ case "${1:-}" in
 esac
 echo "ollama $* host=${OLLAMA_HOST:-none}" >>"$OMARCHY_TEST_LOG"
 case "${1:-}" in
+  serve)
+    echo "${OLLAMA_HOST:-127.0.0.1:11434}" >"$OMARCHY_TEST_UP"
+    exit 0
+    ;;
+esac
+if [ "$(cat "$OMARCHY_TEST_UP" 2>/dev/null)" != "${OLLAMA_HOST:-127.0.0.1:11434}" ]; then
+  echo "Error: could not connect to ollama server, run 'ollama serve' to start it" >&2
+  exit 1
+fi
+case "${1:-}" in
   list)
     [ -n "${OMARCHY_TEST_PULLED:-}" ] && printf 'NAME            ID              SIZE      MODIFIED\n%s   11aa22bb    5.2 GB    2 days ago\n' "$OMARCHY_TEST_PULLED"
     exit 0
@@ -66,6 +77,13 @@ case "${1:-}" in
   pull) exit "${OMARCHY_TEST_PULL_EXIT:-0}" ;;
   *) exit 0 ;;
 esac
+STUB
+stub curl <<'STUB'
+url="${!#}"
+host="${url#http://}"
+host="${host%%/*}"
+[ "$(cat "$OMARCHY_TEST_UP" 2>/dev/null)" = "$host" ] || exit 7
+echo '{"version":"0.12.0"}'
 STUB
 export PATH="$TBIN:$HOMEBREW_PREFIX/bin:/usr/bin:/bin"
 ln -s "$OLLAMA" "$TBIN/omarchy-ollama"
@@ -77,7 +95,7 @@ prepare() {
   : >"$LOG"
   echo claude >"$AGENT_FILE"
   rm -rf "$HOMEBREW_PREFIX/bin/ollama" "$HOME/.local/state/omarchy4mac"
-  rm -f "$MARK"
+  rm -f "$MARK" "$UP"
   unset OMARCHY_TEST_PULLED OMARCHY_TEST_PULL_EXIT OMARCHY_TEST_BREW_EXIT OMARCHY_TEST_TAILNET OMARCHY_TEST_OLLAMA_BROKEN
 }
 
@@ -115,11 +133,10 @@ echo "picking a model installs it, serves it and stars it:"
 prepare
 out="$("$OLLAMA" --install qwen3:8b)"; status=$?
 check "installing exits 0" 0 "$status"
-matches "installing says what it pulls and where it serves" \
-  'Pulling Qwen3 8B \(5.2 GB\).*Serving Ollama at 127\.0\.0\.1:11434' "$(echo "$out" | tr '\n' ' ')"
-await_line "ollama serve host=127.0.0.1:11434"
-check "install runs brew, then the pull, then the serve" \
-  $'brew install ollama\nollama pull qwen3:8b host=none\nollama serve host=127.0.0.1:11434' "$(cat "$LOG")"
+matches "installing says where it serves and what it pulls" \
+  'Serving Ollama at 127\.0\.0\.1:11434.*Pulling Qwen3 8B \(5.2 GB\)' "$(echo "$out" | tr '\n' ' ')"
+check "install runs brew, then the serve, then the pull through that server" \
+  $'brew install ollama\nollama serve host=127.0.0.1:11434\nollama list host=127.0.0.1:11434\nollama pull qwen3:8b host=127.0.0.1:11434' "$(cat "$LOG")"
 check "the pick writes the model as the default agent" "ollama:qwen3:8b" \
   "$(prepare; "$DEFAULT_AGENT" --install ollama:qwen3:8b >/dev/null 2>&1; cat "$AGENT_FILE")"
 check "and says so" "Agent|||Qwen3 8B is the default agent" \
@@ -176,6 +193,41 @@ check "and brew is what repairs it" "brew install ollama" "$(head -1 "$LOG")"
 await_line "ollama serve host=127.0.0.1:11434"
 unset OMARCHY_TEST_OLLAMA_BROKEN
 
+echo "a server that is down is started before Ollama is asked anything:"
+prepare
+have_ollama
+OMARCHY_TEST_PULLED=qwen3:8b "$DEFAULT_AGENT" --install ollama:qwen3:8b >/dev/null 2>&1; status=$?
+check "after a reboot, a pulled model starts its server and is not pulled again" 0 "$status"
+check "the server starts before the list" \
+  $'ollama serve host=127.0.0.1:11434\nollama list host=127.0.0.1:11434' "$(cat "$LOG")"
+check "and the model stays the default" "ollama:qwen3:8b" "$(cat "$AGENT_FILE")"
+
+prepare
+have_ollama
+"$OLLAMA" --run qwen3:8b >/dev/null 2>&1; status=$?
+check "running a model after a reboot exits 0" 0 "$status"
+check "the run starts the server, then runs the model through it" \
+  $'ollama serve host=127.0.0.1:11434\nollama run qwen3:8b host=127.0.0.1:11434' "$(cat "$LOG")"
+
+prepare
+have_ollama
+echo 127.0.0.1:11434 >"$UP"
+"$OLLAMA" --install qwen3:8b >/dev/null 2>&1; status=$?
+check "a server that already answers is used" 0 "$status"
+check "and no second server starts" "0" "$(grep -c '^ollama serve' "$LOG")"
+
+prepare
+have_ollama
+OMARCHY_TEST_PULLED=qwen3:8b "$OLLAMA" --pulled qwen3:8b; status=$?
+check "after a reboot, --pulled starts the server and finds the model" 0 "$status"
+"$OLLAMA" --pulled qwen3:4b; status=$?
+check "and a model not here is not pulled" 1 "$status"
+
+prepare
+"$OLLAMA" --pulled qwen3:8b; status=$?
+check "with no Ollama, nothing is pulled" 1 "$status"
+check "and no server is started" "" "$(cat "$LOG")"
+
 echo "sharing the server on the tailnet:"
 prepare
 check "the command line without sharing stays on this Mac" "OLLAMA_HOST=127.0.0.1:11434 ollama serve" \
@@ -193,6 +245,13 @@ await_line "ollama serve host=127.0.0.1:11434"
 "$OLLAMA" --serve --share >/dev/null 2>&1
 check "a failed share starts no second server" "1" "$(grep -c '^ollama serve' "$LOG")"
 
+prepare
+have_ollama
+OMARCHY_TEST_TAILNET=198.51.100.7 "$OLLAMA" --serve --share >/dev/null 2>&1
+"$OLLAMA" --run qwen3:8b >/dev/null 2>&1
+check "a model runs through the shared server, with no second server" \
+  $'ollama serve host=198.51.100.7:11434\nollama run qwen3:8b host=198.51.100.7:11434' "$(cat "$LOG")"
+
 echo "the launcher (bin/omarchy-agent) opens a local model:"
 stub omarchy-default-agent <<'STUB'
 if [ "${1:-}" = "--list" ]; then printf 'ollama:qwen3:8b\tQwen3 8B\n'; exit 0; fi
@@ -201,8 +260,8 @@ STUB
 prepare
 : >"$LOG"
 "$AGENT" ollama:qwen3:8b >/dev/null 2>&1
-matches "the launcher installs and serves the model before it opens it" \
-  'omarchy-default-agent --install ollama:qwen3:8b && exec ollama run qwen3:8b' "$(cat "$LOG")"
+matches "the launcher installs the model, then runs it through its server" \
+  'omarchy-default-agent --install ollama:qwen3:8b && exec omarchy-ollama --run qwen3:8b' "$(cat "$LOG")"
 : >"$LOG"
 "$AGENT" 'ollama:qwen3:8b; touch '"$TMP"'/pwned' >/dev/null 2>&1; status=$?
 check "a model id outside the list is refused" 1 "$status"

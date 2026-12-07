@@ -12,8 +12,11 @@ maintainer's Mac runs from a clone of it, the same as yours.
   (`omarchy/local-models.tsv`) and prints only the ones whose download plus two
   gigabytes of headroom fits the Mac's memory, largest first, the largest
   marked `recommended`. The panel's rows carry them after the installed agents,
-  and picking one runs `brew install ollama`, `ollama pull <model>` and
-  `ollama serve`, then writes the model as the default agent, so ⌘⇧⌃A opens it.
+  and picking one runs `brew install ollama`, starts `ollama serve` and waits
+  until it answers, then runs `ollama pull <model>` and writes the model as the
+  default agent, so ⌘⇧⌃A opens it. ⌘⇧⌃A starts the server again after a reboot
+  before it runs the model, and a server that already answers is used, never a
+  second one.
   The server stays on this Mac by default; `omarchy-ollama --serve --share`
   binds it to the tailnet address from `tailscale ip -4` instead, so a second
   machine on the tailnet can reach it (omarchy4mac#178).

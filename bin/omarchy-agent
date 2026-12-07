@@ -9,7 +9,7 @@ cd "$HOME/code" || exit 1
 case "$agent" in
   ollama:*)
     model="${agent#ollama:}"
-    exec zsh -lic "omarchy-default-agent --install ${(q)agent} && exec ollama run ${(q)model}"
+    exec zsh -lic "omarchy-default-agent --install ${(q)agent} && exec omarchy-ollama --run ${(q)model}"
     ;;
 esac
 exec zsh -lic "exec $agent"

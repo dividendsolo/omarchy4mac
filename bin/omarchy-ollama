@@ -11,6 +11,7 @@ CATALOG="${OMARCHY_MODEL_LIST:-$REPO/omarchy/local-models.tsv}"
 STATE="$HOME/.local/state/omarchy4mac"
 TAB=$'\t'
 PORT=11434
+HOST_FILE="$STATE/ollama.host"
 share=0
 dry=0
 
@@ -19,6 +20,7 @@ usage() {
 Usage: omarchy-ollama --list
        omarchy-ollama --pulled <model>
        omarchy-ollama --install <model>
+       omarchy-ollama --run <model>
        omarchy-ollama --serve [--share] [--dry-run]
 TEXT
   exit 1
@@ -59,6 +61,27 @@ pulled() {
   ollama list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -qx -- "$1"
 }
 
+answers() {
+  curl -fsS --max-time 2 "http://$1/api/version" >/dev/null 2>&1
+}
+
+running_host() {
+  local host
+  host="$(cat "$HOST_FILE" 2>/dev/null)"
+  answers "${host:-127.0.0.1:$PORT}" && echo "${host:-127.0.0.1:$PORT}"
+}
+
+ensure_server() {
+  local host
+  ollama --version >/dev/null 2>&1 || return 1
+  host="$(running_host)" || {
+    share=0
+    serve || return 1
+    host="127.0.0.1:$PORT"
+  }
+  export OLLAMA_HOST="$host"
+}
+
 serve_host() {
   local ip
   if [ "$share" = 0 ]; then
@@ -81,8 +104,22 @@ serve() {
     return 0
   fi
   mkdir -p "$STATE"
+  if answers "$host"; then
+    echo "$host" >"$HOST_FILE"
+    echo "Ollama already serves at $host"
+    return 0
+  fi
   echo "Serving Ollama at $host"
   OLLAMA_HOST="$host" nohup ollama serve >>"$STATE/ollama.log" 2>&1 &
+  for ((tries = 0; tries < 50; tries++)); do
+    if answers "$host"; then
+      echo "$host" >"$HOST_FILE"
+      return 0
+    fi
+    sleep 0.2
+  done
+  echo "omarchy-ollama: the Ollama server did not answer at $host; see $STATE/ollama.log" >&2
+  return 1
 }
 
 install_model() {
@@ -109,23 +146,29 @@ install_model() {
       return 1
     fi
   fi
+  ensure_server || return 1
+  pulled "$model" && return 0
   echo "Pulling $label ($size GB)"
   ollama pull "$model" || {
     echo "omarchy-ollama: Ollama could not pull $model" >&2
     return 1
   }
-  serve
 }
 
 case "${1:-}" in
   --list) list_models ;;
   --pulled)
     [ -n "${2:-}" ] || usage
-    pulled "$2"
+    ensure_server >/dev/null 2>&1 && pulled "$2"
     ;;
   --install)
     [ -n "${2:-}" ] || usage
     install_model "$2"
+    ;;
+  --run)
+    [ -n "${2:-}" ] || usage
+    ensure_server >&2 || exit 1
+    exec ollama run "$2"
     ;;
   --serve)
     shift
