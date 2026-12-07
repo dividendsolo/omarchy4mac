@@ -155,6 +155,20 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
   else right, else left).
+- Trackpad gestures, from Omarchy v4.6's `default/hypr/gestures.lua`:
+  `hammerspoon/init.lua` reads the `hs.eventtap.event.types.gesture` frames and
+  maps 3 fingers left and right to the previous and next workspace, 3 up to
+  the Quake console, 3 down to the control menu, 4 fingers left and right to
+  move the window, and 4 down to fullscreen. macOS consumes the same swipes,
+  so `omarchy-gestures on` keeps the four swipe values in
+  `com.apple.AppleMultitouchTrackpad` and writes 0 to them, and
+  `omarchy-gestures off` puts the kept values back. The handler acts only
+  while `on` holds the swipes (its state file exists), so a Mac whose swipes
+  still belong to macOS never fires both at once. The state file is always
+  `~/.local/state/omarchy4mac/gestures`, never under `XDG_STATE_HOME`:
+  Hammerspoon runs from launchd and does not see a shell's `XDG_STATE_HOME`,
+  and `uninstall.sh` reads the same fixed path. `tests/gestures-test.sh`
+  holds the whole map.
 - A display that comes or goes is settled by `bin/omarchy-settle-displays`,
   which Hammerspoon's screen watcher (`hs.screen.watcher.new`) runs from the
   clone (`D .. "/bin/..."`, so a `git pull` is enough) 2 s after the change:
