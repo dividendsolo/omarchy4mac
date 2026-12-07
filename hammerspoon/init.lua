@@ -359,6 +359,56 @@ local D = (function()
 end)()
 local ZSH = hs.fs.attributes(D .. "/zsh/omarchy.zsh") and (D .. "/zsh/omarchy.zsh") or (D .. "/zsh/zshrc")
 local REGION = D .. "/bin/omarchy-region"
+local EDITOR = D .. "/bin/omarchy-editor"
+
+local function editorRows()
+  local rows = {}
+  local handle = io.popen(EDITOR .. " --list 2>/dev/null")
+  if handle then
+    for line in handle:lines() do
+      local bundle, name, here = line:match("^([^\t]+)\t([^\t]+)\t?(.*)$")
+      if bundle then rows[#rows + 1] = { text = name, bundle = bundle, current = here == "current" } end
+    end
+    handle:close()
+  end
+  return rows
+end
+
+local function currentEditor()
+  for _, row in ipairs(editorRows()) do
+    if row.current then return row.text end
+  end
+  return "none"
+end
+
+local editorChooser
+local function showEditorChooser()
+  if closeIfOpen(editorChooser) then return end
+  local rows = editorRows()
+  if #rows == 0 then
+    hs.notify.new({ title = "Editor", informativeText = "No text editor found here.", withdrawAfter = 5 }):send()
+    return
+  end
+  local colors = themeColors()
+  local choices = {}
+  for _, row in ipairs(rows) do
+    table.insert(choices, { text = row.text, subText = row.current and "● current" or "", bundle = row.bundle })
+  end
+  editorChooser = hs.chooser.new(function(choice)
+    if not choice then return end
+    hs.task.new("/bin/bash", function(code, out, err)
+      local said = ((code == 0 and out or err) or ""):gsub("%s+$", "")
+      if said ~= "" then hs.alert.show(said, 4) end
+    end, { "-lc", EDITOR .. ' "$1"', "editor", choice.bundle }):start()
+  end)
+  editorChooser:choices(choices)
+  editorChooser:width(30)
+  editorChooser:rows(10)
+  editorChooser:bgDark(bgDark(colors))
+  editorChooser:subTextColor(colors.fg)
+  editorChooser:placeholderText("Editor…")
+  editorChooser:show()
+end
 
 local MENU = {
   { text = "Apps", sub = "Launch an app", action = function() showAppsMenu() end },
@@ -458,6 +508,7 @@ local MENU = {
         { text = "Hermes", sub = "hermes", action = toast("omarchy-default-agent hermes") },
         { text = "OpenClaw", sub = "openclaw", action = toast("omarchy-default-agent openclaw") },
       }},
+      { text = "Editor", sub = function() return currentEditor() end, action = function() showEditorChooser() end },
     }},
     { text = "Region", sub = "Language, timezone and formats", children = {
       { text = "Language & Region", sub = "macOS Language & Region settings", action = settings("com.apple.Localization-Settings.extension") },
