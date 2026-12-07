@@ -46,6 +46,14 @@ check "a settled display set is read twice" 2 "$(calls)"
 check "a settled display set exits 0" 0 "$rc"
 check "every call is a display read" reads "$(reads_only)"
 
+echo "started by Hammerspoon, with launchd's PATH and no AEROSPACE:"
+mkdir -p "$TMP/brew/bin"
+cp "$TMP/bin/aerospace" "$TMP/brew/bin/aerospace"
+: >"$TMP/log"
+env -i HOME="$TMP/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" XDG_STATE_HOME="$TMP/state" \
+  FAKE="$TMP" HOMEBREW_PREFIX="$TMP/brew" /bin/bash -l "$BIN"
+check "it finds aerospace in the Homebrew folder" 2 "$(calls)"
+
 echo "a display set that keeps changing:"
 echo 0 >"$TMP/churn"
 run
