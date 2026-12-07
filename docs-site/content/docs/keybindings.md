@@ -117,7 +117,6 @@ is also available.
 | ⌥⇧T | Activity (Ghostty + btop) |
 | ⌘⌃⌥E | World clock (Clock) |
 | ⌘⌃⌥F | Full screen desktop: hide or show the bar (the gaps stay) |
-| ⌘⇧⌃⌥C | Record the screen, no microphone; the same keys stop it, and the movie lands in `~/Pictures` |
 | ⌘⌃H | System Information |
 | ⌘⌃. | HandBrake |
 | ⌘⌃L | Lock screen |
@@ -126,6 +125,7 @@ is also available.
 | ⌘⌃⌥, | Toggle Do Not Disturb |
 | ⌘⌃C | Screenshot picker (⇧⌘5) |
 | ⌘⌃⌥C | Screenshot of a region (⇧⌘4) |
+| ⌘⇧⌃⌥C | Record the screen, no microphone; the same keys stop it, and the movie lands in `~/Pictures` |
 | ⌘⌃V | Clipboard history (Raycast) |
 | ⌘⌃P | Cycle wallpaper |
 | ⌘⌃W | Next background (cycle wallpaper) |
