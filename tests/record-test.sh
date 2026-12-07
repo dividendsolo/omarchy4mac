@@ -6,6 +6,7 @@ SCRIPT="${RECORD_SCRIPT:-$ROOT/bin/omarchy-screen-record}"
 TOML="${AEROSPACE_TOML:-$ROOT/aerospace/aerospace.toml}"
 KEYS="${KEYS_DOC:-$ROOT/docs-site/content/docs/keybindings.md}"
 PARITY="${PARITY:-$ROOT/docs-site/content/docs/parity.mdx}"
+LUA="${HAMMERSPOON_LUA:-$ROOT/hammerspoon/init.lua}"
 fails=0
 
 check() {
@@ -117,8 +118,12 @@ for key, value in bindings.items():
         print(key + "|" + value)
 PY
 )"
-check "⌘⇧⌃⌥C runs the toggle, and it is the only key that does" \
-  "cmd-shift-ctrl-alt-c|exec-and-forget \$HOME/.local/bin/omarchy-screen-record" "$BINDING"
+check "AeroSpace leaves ⌘⇧⌃⌥C to Hammerspoon, which shows the toggle's messages" "" "$BINDING"
+
+echo "hammerspoon/init.lua:"
+check "one key runs the toggle, through notifyFromScript" \
+  'hs.hotkey.bind({"cmd", "shift", "ctrl", "alt"}, "c", function() notifyFromScript("~/.local/bin/omarchy-screen-record") end)' \
+  "$(grep -F 'omarchy-screen-record' "$LUA")"
 
 echo "the pages that list the keys:"
 check "keybindings.md has the key" 1 "$(grep -cF '⌘⇧⌃⌥C' "$KEYS")"

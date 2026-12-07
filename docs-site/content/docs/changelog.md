@@ -21,7 +21,9 @@ maintainer's Mac runs from a clone of it, the same as yours.
   quiet start; only `-g` and `-G` add an audio track, and neither is passed. A
   state file left by a recording that died is ignored, so the key still starts
   one, and a `screencapture` that refuses (no Screen Recording permission) shows
-  its own reason instead of claiming a recording. `tests/record-test.sh` holds
+  its own reason instead of claiming a recording. Hammerspoon holds the key, so
+  each press shows a notification: where the movie records, where it was saved,
+  or why `screencapture` refused. `tests/record-test.sh` holds
   the flags, the pictures folder, the stop, the stale pid and the refusal
   against a stubbed `screencapture` (omarchy4mac#190).
 - `Setup › Git` signs in to GitHub. It opens GitHub's new-token page with the

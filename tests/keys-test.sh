@@ -65,7 +65,9 @@ end
 hs = stub()
 require = function() return stub() end
 hs.execute = function(cmd) ran[#ran + 1] = cmd; return "" end
-hs.task = { new = function(_, _, args) ran[#ran + 1] = args[#args]; return stub() end }
+local taskDone, notes = {}, {}
+hs.task = { new = function(_, done, args) ran[#ran + 1] = args[#args]; taskDone[#ran] = done; return stub() end }
+hs.notify = { new = function(n) notes[#notes + 1] = n; return { send = function() end } end }
 hs.chooser = { new = function(cb)
   local c = { cb = cb, shown = {} }
   function c:choices(list) self.shown = list end
@@ -111,6 +113,16 @@ check("⌘⌥Space opens Apps", press("alt+cmd+space") == "chooser:Launch…", p
 check("⌘⇧Space opens the Omarchy menu", press("cmd+shift+space") == "chooser:Omarchy…", press("cmd+shift+space"))
 check("⌘⌃Q is not bound (Calculator moved to ⌘⇧Q)", binds["cmd+ctrl+q"] == nil)
 check("⌘⌃X opens the agents panel", binds["cmd+ctrl+x"] ~= nil)
+local rec = press("alt+cmd+ctrl+shift+c")
+check("⌘⇧⌃⌥C runs the screen recording toggle", rec == "ran:~/.local/bin/omarchy-screen-record", rec)
+for _, said in ipairs({ "Recording to /p.mov", "Saved to /p.mov", "screen recording is not permitted" }) do
+  local before = table.maxn(notes)
+  local done = rec:find("omarchy-screen-record", 1, true) and taskDone[#ran]
+  if done then done(1, "Screen recording|||" .. said .. "\n", "") end
+  local n = notes[before + 1]
+  check("⌘⇧⌃⌥C shows the toggle's message: " .. said,
+    n ~= nil and n.title == "Screen recording" and n.informativeText == said, n and n.informativeText or "no notification")
+end
 
 press("alt+,")
 check("⌥, presses the newest notification", table.concat(pressed, ",") == "newest:AXPress", table.concat(pressed, ","))

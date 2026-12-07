@@ -191,6 +191,7 @@ hs.hotkey.bind({"cmd", "ctrl", "alt"}, "b", function() notifyFromScript("~/.loca
 hs.hotkey.bind({"cmd", "ctrl"},        "p", function() notifyFromScript("~/.local/bin/omarchy-cycle-wallpaper") end)
 hs.hotkey.bind({"cmd", "ctrl"},        "w", function() notifyFromScript("~/.local/bin/omarchy-cycle-wallpaper") end)
 hs.hotkey.bind({"cmd", "ctrl"},        "g", function() notifyFromScript("~/.local/bin/gaming-mode") end)
+hs.hotkey.bind({"cmd", "shift", "ctrl", "alt"}, "c", function() notifyFromScript("~/.local/bin/omarchy-screen-record") end)
 hs.hotkey.bind({"alt", "shift"}, "l", function()
   local front = hs.application.frontmostApplication()
   local id = ((front and front:bundleID()) or ""):gsub("[^%w%.%-]", "")
