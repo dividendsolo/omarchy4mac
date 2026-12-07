@@ -1,0 +1,12 @@
+#!/bin/bash
+set -u
+AS="${AEROSPACE:-aerospace}"
+
+last=""
+for attempt in 1 2 3; do
+  now=$("$AS" list-monitors --format '%{monitor-id} %{monitor-name}') || exit 0
+  [[ $now == "$last" ]] && break
+  last=$now
+  if [[ $attempt -lt 3 ]]; then sleep 1; fi
+done
+exit 0

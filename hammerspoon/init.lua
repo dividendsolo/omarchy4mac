@@ -279,10 +279,13 @@ end)
 
 hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --login " .. tostring(hs.processInfo.processID) }):start()
 
-local reapplyTimer = nil
-bgScreenWatcher = hs.screen.watcher.new(function()
-  if reapplyTimer then reapplyTimer:stop() end
-  reapplyTimer = hs.timer.doAfter(2, function() hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start() end)
+local screenTimer = nil
+screenWatcher = hs.screen.watcher.new(function()
+  if screenTimer then screenTimer:stop() end
+  screenTimer = hs.timer.doAfter(2, function()
+    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start()
+    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-settle-displays" }):start()
+  end)
 end):start()
 
 local showAppsMenu, showThemeChooser, showTimezoneChooser, showOmarchyMenu, reloadIfWhole

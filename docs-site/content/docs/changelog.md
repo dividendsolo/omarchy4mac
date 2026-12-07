@@ -12,6 +12,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- A display that comes or goes now settles the workspaces before you touch a
+  key. Hammerspoon's screen watcher runs `bin/omarchy-settle-displays` two
+  seconds after the change, and it re-reads `aerospace list-monitors` until
+  the set stops changing. AeroSpace re-reads its displays inside a command,
+  so that read is what puts each workspace on its home monitor from
+  `[workspace-to-monitor-force-assignment]` in `aerospace/aerospace.toml`, or
+  on the first present fallback in that list, and what brings it back when
+  the display returns. `move-workspace-to-monitor` cannot do it: AeroSpace
+  refuses that command for a workspace with a force assignment. The same
+  watcher still reapplies the background (omarchy4mac#187).
+
 - Setup has a Region section, the Omarchy 4.6 place for language, timezone and
   formats. It opens the Mac's Language & Region pane, sets the timezone from a
   list of every zone on the system, and sets the measurement units, the first
