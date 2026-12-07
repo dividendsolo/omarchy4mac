@@ -15,6 +15,10 @@ check() {
 
 contains() { case "$1" in *"$2"*) echo "yes" ;; *) echo "no" ;; esac; }
 
+mic_flag() { case "$1" in *" -g "*|*" -G "*) echo yes ;; *) echo no ;; esac; }
+
+claims_recording() { case "$1" in *"Recording to"*) echo yes ;; *) echo no ;; esac; }
+
 T="$(mktemp -d)"
 CALLS="$T/calls.log"
 STATE="$T/home/.local/state/omarchy/screen-record"
@@ -52,8 +56,7 @@ wait_for '^start'
 flags="$(sed -n 1p "$CALLS")"
 check "starts screencapture" "yes" "$(contains "$flags" "start -v -x ")"
 check "records video, quietly" "yes" "$(contains "$flags" " -v -x ")"
-check "passes no microphone flag" "no" \
-  "$(case "$flags" in *" -g "*|*" -G "*) echo yes ;; *) echo no ;; esac)"
+check "passes no microphone flag" "no" "$(mic_flag "$flags")"
 check "writes into the pictures folder" "yes" \
   "$(contains "$flags" "$T/home/Pictures/Screen Recording ")"
 check "writes a movie file" "yes" "$(contains "$flags" ".mov")"
@@ -102,7 +105,7 @@ chmod +x "$T/refuse/screencapture"
 out="$(env -i HOME="$T/home" PATH="$T/refuse:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
   /bin/bash "$SCRIPT" 2>&1)"
 check "reports why it could not start" "yes" "$(contains "$out" "not permitted")"
-check "does not claim it is recording" "no" "$(case "$out" in *"Recording to"*) echo yes ;; *) echo no ;; esac)"
+check "does not claim it is recording" "no" "$(claims_recording "$out")"
 check "keeps no state for a movie that never started" "gone" "$([[ -e "$STATE" ]] && echo here || echo gone)"
 
 echo "aerospace.toml:"
