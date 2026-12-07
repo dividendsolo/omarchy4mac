@@ -321,7 +321,7 @@ local function gitTokenURL()
   return "https://github.com/settings/tokens/new?description=" .. host .. "&" .. scopes
 end
 local function ghSignedIn()
-  return (hs.execute(withBrew("gh auth status --hostname github.com >/dev/null 2>&1 && echo signed-in")) or ""):find("signed%-in") ~= nil
+  return (hs.execute(withBrew("gh auth token --hostname github.com >/dev/null 2>&1 && echo signed-in")) or ""):find("signed%-in") ~= nil
 end
 local function gitSignIn()
   url(gitTokenURL())()

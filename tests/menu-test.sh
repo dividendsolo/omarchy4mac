@@ -28,7 +28,7 @@ end
 hs = stub()
 require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
-local ghAuthStatus = 1
+local ghAuthToken = 1
 local REGION_SAVED = { measurement = "metric", weekday = "monday", date = "iso", timezone = "America/New_York" }
 hs.execute = function(cmd)
   if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
@@ -38,7 +38,7 @@ hs.execute = function(cmd)
   end
   local what = cmd:match("omarchy%-appearance (%a+)$")
   if what then return (SAVED[what] or "") .. "\n" end
-  if cmd:find("gh auth status", 1, true) then return ghAuthStatus == 0 and "signed-in\n" or "" end
+  if cmd:find("gh auth token --hostname github.com", 1, true) then return ghAuthToken == 0 and "signed-in\n" or "" end
   if cmd:find("uname %-n") then return "studio\n" end
   local asked = cmd:match("omarchy%-region%s+(.+)$")
   if asked and not asked:find(" ") then return (REGION_SAVED[asked] or "") .. "\n" end
@@ -367,7 +367,7 @@ local function setupRow(name)
 end
 local TOKEN_PAGE = "https://github.com/settings/tokens/new?description=studio"
   .. "&scopes=repo,workflow,write:packages,read:org&default_expires_at=none"
-ghAuthStatus = 1
+ghAuthToken = 1
 styled = {}
 local gitMenu, gitRow = setupRow("Git")
 check("Setup lists Git", gitRow ~= nil, texts(gitMenu.shown))
@@ -382,7 +382,7 @@ if gitRow then
     launched:find("Ghostty", 1, true) ~= nil and launched:find("gh auth login", 1, true) ~= nil, launched)
   check("Git teaches git to ask gh for the token", launched:find("gh auth setup-git", 1, true) ~= nil, launched)
 end
-ghAuthStatus = 0
+ghAuthToken = 0
 styled = {}
 gitMenu, gitRow = setupRow("Git")
 check("Git signed in: dimmed and marked ✓ signed in",
