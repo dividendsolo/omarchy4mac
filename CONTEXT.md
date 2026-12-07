@@ -183,6 +183,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
+  front window folder when Finder is front: `bin/omarchy-terminal` reads the
+  front app's bundle id with its pid in one AeroSpace call, so `osascript` (and
+  macOS's Automation prompt for AeroSpace, on the first press) is reached only
+  while Finder is front. A Finder folder that is gone, or no Finder window at
+  all, lands in the home folder.
 - `⌘⌃X` opens the agents panel (Omarchy 4.6). `bin/omarchy-agents` builds the
   rows: every agent `bin/omarchy-default-agent --list` names whose command is
   installed, with its usage from `bin/omarchy-agent-usage` (claude, codex,

@@ -12,6 +12,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `⌥↩` opens a terminal in the folder Finder is showing. `bin/omarchy-terminal`
+  reads the front app's bundle id with the window's pid in one AeroSpace call,
+  so when Finder is front it asks Finder for the front window's folder and
+  Ghostty opens there; asking Finder is the only `osascript` read, and the
+  first press raises macOS's Automation prompt for AeroSpace, once. A focused
+  terminal keeps its own shell's folder, an app with no shell of its own still
+  lands in your home folder, and a Finder window whose folder is gone — or no
+  Finder window at all — lands there too. `tests/terminal-test.sh` holds both
+  paths (omarchy4mac#188).
+
 - Setup has a Region section, the Omarchy 4.6 place for language, timezone and
   formats. It opens the Mac's Language & Region pane, sets the timezone from a
   list of every zone on the system, and sets the measurement units, the first
