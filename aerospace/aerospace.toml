@@ -150,6 +150,7 @@ cmd-shift-y = 'exec-and-forget $HOME/.local/bin/omarchy-launch-browser --app=htt
 
 cmd-ctrl-c = 'exec-and-forget /bin/sh -c "osascript -e \"tell application \\\"System Events\\\" to key code 23 using {command down, shift down}\""'
 cmd-ctrl-alt-c = '''exec-and-forget osascript -e 'tell application "System Events" to key code 21 using {command down, shift down}' '''
+cmd-shift-ctrl-alt-c = 'exec-and-forget $HOME/.local/bin/omarchy-screen-record'
 
 cmd-ctrl-i = 'exec-and-forget /bin/sh -c "pgrep -x caffeinate >/dev/null && pkill -x caffeinate || caffeinate -dimsu &"'
 

@@ -1,0 +1,35 @@
+#!/bin/bash
+set -u
+
+STATE="$HOME/.local/state/omarchy/screen-record"
+DIR="$HOME/Pictures"
+
+live_pid() {
+  local pid
+  pid="$(sed -n 1p "$STATE" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  case "$(ps -p "$pid" -o args= 2>/dev/null)" in *screencapture*) ;; *) return 1 ;; esac
+  printf '%s\n' "$pid"
+}
+
+saved_path() {
+  sed -n 2p "$STATE" 2>/dev/null || true
+}
+
+if pid="$(live_pid)"; then
+  file="$(saved_path)"
+  kill -INT "$pid" 2>/dev/null || true
+  rm -f "$STATE"
+  echo "Screen recording|||Saved to $file"
+  exit 0
+fi
+
+command -v screencapture >/dev/null 2>&1 || { echo "screencapture is not on PATH" >&2; exit 1; }
+
+mkdir -p "$DIR" "$(dirname "$STATE")"
+file="$DIR/Screen Recording $(date '+%Y-%m-%d at %H.%M.%S').mov"
+set -m
+screencapture -v -x "$file" >/dev/null 2>&1 &
+pid=$!
+printf '%s\n%s\n' "$pid" "$file" > "$STATE"
+echo "Screen recording|||Recording to $file"

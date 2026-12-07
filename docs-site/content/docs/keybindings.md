@@ -117,6 +117,7 @@ is also available.
 | ⌥⇧T | Activity (Ghostty + btop) |
 | ⌘⌃⌥E | World clock (Clock) |
 | ⌘⌃⌥F | Full screen desktop: hide or show the bar (the gaps stay) |
+| ⌘⇧⌃⌥C | Record the screen, no microphone; the same keys stop it, and the movie lands in `~/Pictures` |
 | ⌘⌃H | System Information |
 | ⌘⌃. | HandBrake |
 | ⌘⌃L | Lock screen |

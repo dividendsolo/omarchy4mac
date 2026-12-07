@@ -92,6 +92,7 @@ local bindings = {
   { "SUPER + CTRL + ALT + ,",   "Toggle Do Not Disturb" },
   { "SUPER + CTRL + C",         "Screenshot picker" },
   { "SUPER + CTRL + ALT + C",   "Screenshot (region)" },
+  { "SUPER + SHIFT + CTRL + ALT + C", "Record the screen (same keys stop it)" },
   { "SUPER + CTRL + V",         "Raycast clipboard history" },
   { "SUPER + CTRL + P",         "Cycle wallpaper (~/Pictures/Wallpapers)" },
   { "SUPER + CTRL + W",         "Next background (cycle wallpaper)" },

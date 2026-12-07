@@ -135,6 +135,7 @@ local ROWS = {
   { "ALT + Q",                  "Quit" },
   { "SUPER + ALT + L",          "back" },
   { "SUPER + CTRL + ALT + C",   "Screenshot" },
+  { "SUPER + SHIFT + CTRL + ALT + C", "Record the screen" },
   { "SUPER + CTRL + ALT + E",   "World clock" },
   { "SUPER + CTRL + ALT + F",   "Full screen desktop" },
   { "SUPER + CTRL + X",         "Agents panel" },

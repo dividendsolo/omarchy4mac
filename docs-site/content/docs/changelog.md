@@ -12,6 +12,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- `⌘⇧⌃⌥C` records the screen, the Omarchy 4.6 way: the first press starts a
+  recording with no microphone track, the same keys stop it, and the movie
+  lands in `~/Pictures`. `bin/omarchy-screen-record` is the whole toggle: it
+  starts `screencapture -v -x`, keeps the pid and the path in
+  `~/.local/state/omarchy/screen-record`, and interrupts that pid on the second
+  press so `screencapture` closes the movie. `-v` is the recording and `-x` the
+  quiet start; only `-g` and `-G` add an audio track, and neither is passed. A
+  state file left by a recording that died is ignored, so the key still starts
+  one. `tests/record-test.sh` holds the flags, the pictures folder, the stop and
+  the stale pid against a stubbed `screencapture` (omarchy4mac#190).
+
 - Setup has a Region section, the Omarchy 4.6 place for language, timezone and
   formats. It opens the Mac's Language & Region pane, sets the timezone from a
   list of every zone on the system, and sets the measurement units, the first

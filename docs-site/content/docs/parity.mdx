@@ -46,7 +46,7 @@ what changed and when is the [changelog](/docs/changelog).
 | Herdr agent multiplexer (Super+Ctrl+Return, `h`, `hdl`/`hds`/`hdlm`/`hsl`) | ⌘⌃↩ opens Ghostty + herdr; Omarchy's `config.toml` verbatim in `herdr/`; layouts in `zsh/omarchy.zsh` | ✅ | `brew install herdr jq`, symlink `herdr/config.toml` to `~/.config/herdr/config.toml`. Theme follows the terminal palette. |
 | Lock key | macOS lock on ⌘⌃L | ✅ |  |
 | Time / weather / battery notices | `omarchy-notice` on ⌘⌃⌥ T/W/B | ✅ |  |
-| Screenshots, screen recording | macOS ⌘⇧5 | ✅ | Matched by the OS, not by this repo. |
+| Screenshots, screen recording | macOS ⌘⇧4 and ⌘⌃⌥C take screenshots; ⌘⇧⌃⌥C starts and stops a screen recording through `bin/omarchy-screen-record`, with no microphone and the movie in `~/Pictures` | ✅ | The screenshots are the OS's own; what this repo adds is the one key that records, the same key that stops it. |
 | Notifications (mako) | macOS Notification Center | ✅ | Matched by the OS. |
 | App launcher (walker, Super+Space) | Raycast (free plan) on ⌘Space, and the Hammerspoon chooser on ⌘⌥Space that lists every installed app with its version | ✅ | Works the same for launching. No walker port needed. |
 | Voice typing (Omarchy 4.5: Superwhisper on Alt+Space, hold Right Alt) | [Hex](https://github.com/anomalyco/hex) | ✅ | Free, open source (MIT), transcribes on the Mac. `install.sh` installs it and sets its shortcut to hold Right ⌥; ⌥⎵ toggles a dictation through Hammerspoon. |
