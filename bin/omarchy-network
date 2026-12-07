@@ -56,7 +56,9 @@ wifi_line() {
   net="$(wifi_network "$dev")"
   addr="$(address_of "$dev")"
   detail="on"
-  if [[ -n "$net" ]]; then detail="$detail, joined \"$net\""; else detail="$detail, not joined"; fi
+  if [[ -n "$net" ]]; then detail="$detail, joined \"$net\""
+  elif [[ -n "$addr" ]]; then detail="$detail, joined"
+  else detail="$detail, not joined"; fi
   if [[ -n "$addr" ]]; then detail="$detail, $addr"; fi
   ok Wi-Fi "$detail"
 }
@@ -73,7 +75,7 @@ wifi_set() {
 }
 
 ethernet_line() {
-  local name dev enabled first_name first_on addr
+  local name dev enabled first_name= first_on= addr
   while IFS=$'\t' read -r name dev enabled; do
     [[ -n "$first_name" ]] || first_name="$name"
     [[ "$enabled" == "on" ]] || continue
