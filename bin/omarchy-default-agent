@@ -1,6 +1,9 @@
 #!/bin/zsh
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
+REPO="${0:A:h:h}"
+TAB=$'\t'
 agent_file="$HOME/.config/omarchy/defaults/agent"
+ollama="$REPO/bin/omarchy-ollama"
 
 agent_for() {
   case "$1" in
@@ -18,11 +21,17 @@ agent_for() {
   esac
 }
 
+usage() {
+  echo "Usage: omarchy-default-agent [--list] [--install] [claude|codex|grok|hermes|openclaw|ollama:<model>]" >&2
+  exit 1
+}
+
 if [[ ${1:-} == --list ]]; then
   for id in claude codex grok hermes openclaw; do
     agent_for "$id" || continue
     printf '%s\t%s\n' "$id" "$name"
   done
+  "$ollama" --list | cut -f1,2
   exit 0
 fi
 
@@ -38,10 +47,26 @@ if (( $# == 0 )); then
   exit 0
 fi
 
-if ! agent_for "$1"; then
-  echo "Usage: omarchy-default-agent [--list] [--install] [claude|codex|grok|hermes|openclaw]" >&2
-  exit 1
+if [[ ${1:-} == ollama:* ]]; then
+  model="${1#ollama:}"
+  label="$("$ollama" --list | awk -F"$TAB" -v wanted="$1" '$1 == wanted { print $2; exit }')"
+  [[ -n $label ]] || usage
+  if [[ $installing == false ]] && ! "$ollama" --pulled "$model"; then
+    open -na Ghostty --args -e "$HOME/.local/bin/omarchy-tui" "$HOME/.local/bin/omarchy-default-agent" --install "$1"
+    echo "Agent|||Installing $label in Ghostty"
+    exit 0
+  fi
+  if ! "$ollama" --install "$model"; then
+    echo "Could not set up $label; the default agent is unchanged" >&2
+    exit 1
+  fi
+  mkdir -p "${agent_file:h}"
+  print -r -- "ollama:$model" >"$agent_file"
+  echo "Agent|||$label is the default agent"
+  exit 0
 fi
+
+agent_for "$1" || usage
 
 if ! command -v "$agent" >/dev/null && ! zsh -lic "command -v $agent" >/dev/null 2>&1; then
   if [[ $installing == false ]]; then

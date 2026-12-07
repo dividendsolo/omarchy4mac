@@ -250,6 +250,23 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- The same panel carries the local models (Omarchy 4.6): `bin/omarchy-ollama
+  --list` reads `omarchy/local-models.tsv` and prints the models whose download
+  plus two gigabytes of headroom fits `sysctl -n hw.memsize`, largest first,
+  the largest marked `recommended`. Their ids are `ollama:<model>`, so
+  `bin/omarchy-default-agent` and `bin/omarchy-agent` take them with no second
+  list, and a pick installs the model (`brew install ollama`, `ollama serve`,
+  `ollama pull`) and writes it as the default agent. Ollama's CLI refuses
+  `pull`, `list` and `run` until a server answers, and the Homebrew formula
+  starts none, so `--install`, `--pulled` and `--run` first ask
+  `http://<host>/api/version` and start `ollama serve` when nothing answers,
+  waiting up to ten seconds for it; the host that answered is kept in
+  `~/.local/state/omarchy4mac/ollama.host` and passed as `OLLAMA_HOST`, so a
+  shared server is reused and never doubled. `bin/omarchy-agent` opens a local
+  model with `omarchy-ollama --run <model>`. `--serve`
+  keeps the server on 127.0.0.1:11434; `--serve --share` binds
+  `tailscale ip -4` instead, so another machine on the tailnet can reach it.
+  The server's own output goes to `~/.local/state/omarchy4mac/ollama.log`.
 - `Setup › Git` (Omarchy 4.6) opens GitHub's new-token page with the port's
   scopes filled (`repo,workflow,write:packages,read:org`) and the Mac named in
   the token description, then runs `gh auth login` in a Ghostty window,
