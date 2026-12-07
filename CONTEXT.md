@@ -203,6 +203,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `--list` does not name. Every chooser draws in the theme's palette through
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
+- `Setup > Region` (Omarchy 4.6) is `bin/omarchy-region`: `measurement`,
+  `weekday`, `date` and `timezone` print what macOS has now, and the same word
+  with a value writes it, so a menu row and its checkmark show what macOS
+  holds, not a copy. The three formats are `NSGlobalDomain` writes
+  (`AppleMetricUnits` with `AppleMeasurementUnits` and `AppleTemperatureUnit`,
+  `AppleFirstWeekday` with `gregorian` 1 to 7, `AppleICUDateFormatStrings` key
+  1). The timezone is read from the `/etc/localtime` link and changed through
+  `systemsetup -settimezone`, which needs the admin password: `osascript` asks
+  for it, and a zone is accepted only when it names a file under
+  `/usr/share/zoneinfo` and goes to the script as one argument.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and

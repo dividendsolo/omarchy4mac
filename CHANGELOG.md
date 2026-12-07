@@ -7,6 +7,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-07
 
+- Setup has a Region section, the Omarchy 4.6 place for language, timezone and
+  formats. It opens the Mac's Language & Region pane, sets the timezone from a
+  list of every zone on the system, and sets the measurement units, the first
+  day of the week and the short date format. macOS asks for the admin password
+  to change the clock, and the picker does the same; the other three are plain
+  `defaults` writes. They live in `bin/omarchy-region`, where a bare word
+  prints what macOS has now (`omarchy-region measurement`, `weekday`, `date`,
+  `timezone`), so the menu row and its checkmark always show the truth
+  (omarchy4mac#185).
+
 - `⌘⌃X` opens the agents panel, the Omarchy 4.6 way to pick an agent. It lists
   every agent installed on this Mac with its current usage, and picking one
   opens that agent in a Ghostty window. The rows come from `bin/omarchy-agents`,
