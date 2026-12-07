@@ -90,17 +90,17 @@ set_background() {
   mkdir -p "$STATE"
   if is_video "$file"; then
     still="$(still_for "$file")"
-    stop_video
     [[ -n "$still" ]] && set_picture "$still"
+    stop_video
     rm -f "$IMAGE_STATE"
     echo "$file" > "$VIDEO_STATE"
     start_video "$file"
   else
+    set_picture "$file"
     stop_video
     rm -f "$VIDEO_STATE"
     echo "$file" > "$IMAGE_STATE"
     intro="$(intro_for "$file")" && play_intro "$intro"
-    set_picture "$file"
     apply_loop
   fi
 }
