@@ -33,8 +33,7 @@ STUB
 stub brew <<'STUB'
 echo "brew $*" >>"$OMARCHY_TEST_LOG"
 if [ "${1:-} ${2:-}" = "install ollama" ] && [ "${OMARCHY_TEST_BREW_EXIT:-0}" = 0 ]; then
-  cp "$OMARCHY_TEST_STUB_DIR/ollama" "$HOMEBREW_PREFIX/bin/ollama"
-  chmod +x "$HOMEBREW_PREFIX/bin/ollama"
+  : >"$OMARCHY_TEST_INSTALLED"
 fi
 exit "${OMARCHY_TEST_BREW_EXIT:-0}"
 STUB
@@ -50,16 +49,24 @@ STUB
 stub zsh <<'STUB'
 echo "$*" >>"$OMARCHY_TEST_LOG"
 STUB
-mkdir -p "$TMP/stub"
-{ printf '#!/bin/bash\n'; cat; } >"$TMP/stub/ollama" <<'STUB'
+MARK="$TMP/ollama-installed"
+export OMARCHY_TEST_INSTALLED="$MARK"
+stub ollama <<'STUB'
+if [ -n "${OMARCHY_TEST_OLLAMA_BROKEN:-}" ] && [ ! -f "$OMARCHY_TEST_INSTALLED" ]; then exit 1; fi
+[ -f "$OMARCHY_TEST_INSTALLED" ] || { echo "ollama: command not found" >&2; exit 127; }
+case "${1:-}" in
+  --version|version) exit 0 ;;
+esac
 echo "ollama $* host=${OLLAMA_HOST:-none}" >>"$OMARCHY_TEST_LOG"
 case "${1:-}" in
+  list)
+    [ -n "${OMARCHY_TEST_PULLED:-}" ] && printf 'NAME            ID              SIZE      MODIFIED\n%s   11aa22bb    5.2 GB    2 days ago\n' "$OMARCHY_TEST_PULLED"
+    exit 0
+    ;;
   pull) exit "${OMARCHY_TEST_PULL_EXIT:-0}" ;;
-  list) [ -n "${OMARCHY_TEST_PULLED:-}" ] && printf 'NAME            ID              SIZE      MODIFIED\n%s   11aa22bb    5.2 GB    2 days ago\n' "$OMARCHY_TEST_PULLED" ;;
+  *) exit 0 ;;
 esac
 STUB
-chmod +x "$TMP/stub/ollama"
-export OMARCHY_TEST_STUB_DIR="$TMP/stub"
 export PATH="$TBIN:$HOMEBREW_PREFIX/bin:/usr/bin:/bin"
 ln -s "$OLLAMA" "$TBIN/omarchy-ollama"
 
@@ -70,7 +77,8 @@ prepare() {
   : >"$LOG"
   echo claude >"$AGENT_FILE"
   rm -rf "$HOMEBREW_PREFIX/bin/ollama" "$HOME/.local/state/omarchy4mac"
-  unset OMARCHY_TEST_PULLED OMARCHY_TEST_PULL_EXIT OMARCHY_TEST_BREW_EXIT OMARCHY_TEST_TAILNET
+  rm -f "$MARK"
+  unset OMARCHY_TEST_PULLED OMARCHY_TEST_PULL_EXIT OMARCHY_TEST_BREW_EXIT OMARCHY_TEST_TAILNET OMARCHY_TEST_OLLAMA_BROKEN
 }
 
 await_line() {
@@ -83,8 +91,7 @@ await_line() {
 }
 
 have_ollama() {
-  cp "$TMP/stub/ollama" "$HOMEBREW_PREFIX/bin/ollama"
-  chmod +x "$HOMEBREW_PREFIX/bin/ollama"
+  : >"$MARK"
 }
 
 echo "the models that fit this Mac:"
@@ -160,6 +167,14 @@ export OMARCHY_TEST_BREW_EXIT=1
 check "a failed brew install exits 1" 1 "$status"
 check "and stops before the pull" "brew install ollama" "$(cat "$LOG")"
 unset OMARCHY_TEST_BREW_EXIT
+
+prepare
+export OMARCHY_TEST_OLLAMA_BROKEN=1
+"$OLLAMA" --install qwen3:8b >/dev/null 2>&1; status=$?
+check "a binary named ollama that does not run is installed over" 0 "$status"
+check "and brew is what repairs it" "brew install ollama" "$(head -1 "$LOG")"
+await_line "ollama serve host=127.0.0.1:11434"
+unset OMARCHY_TEST_OLLAMA_BROKEN
 
 echo "sharing the server on the tailnet:"
 prepare

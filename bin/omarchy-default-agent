@@ -51,7 +51,7 @@ if [[ ${1:-} == ollama:* ]]; then
   model="${1#ollama:}"
   label="$("$ollama" --list | awk -F"$TAB" -v wanted="$1" '$1 == wanted { print $2; exit }')"
   [[ -n $label ]] || usage
-  if [[ $installing == false ]] && { ! command -v ollama >/dev/null 2>&1 || ! "$ollama" --pulled "$model"; }; then
+  if [[ $installing == false ]] && ! "$ollama" --pulled "$model"; then
     open -na Ghostty --args -e "$HOME/.local/bin/omarchy-tui" "$HOME/.local/bin/omarchy-default-agent" --install "$1"
     echo "Agent|||Installing $label in Ghostty"
     exit 0

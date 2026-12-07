@@ -56,7 +56,6 @@ list_models() {
 }
 
 pulled() {
-  command -v ollama >/dev/null 2>&1 || return 1
   ollama list 2>/dev/null | awk 'NR > 1 { print $1 }' | grep -qx -- "$1"
 }
 
@@ -95,7 +94,7 @@ install_model() {
   fi
   size="${entry%%$TAB*}"
   label="${entry#*$TAB}"
-  if ! command -v ollama >/dev/null 2>&1; then
+  if ! ollama --version >/dev/null 2>&1; then
     if ! command -v brew >/dev/null 2>&1; then
       echo "omarchy-ollama: brew is not installed, so Ollama cannot be installed" >&2
       return 1
@@ -105,8 +104,8 @@ install_model() {
       echo "omarchy-ollama: Ollama could not be installed" >&2
       return 1
     }
-    if ! command -v ollama >/dev/null 2>&1; then
-      echo "omarchy-ollama: Ollama is not on PATH after brew install" >&2
+    if ! ollama --version >/dev/null 2>&1; then
+      echo "omarchy-ollama: Ollama does not run after brew install" >&2
       return 1
     fi
   fi

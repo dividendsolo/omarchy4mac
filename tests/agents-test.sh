@@ -134,7 +134,7 @@ case "$1" in
 esac
 STUB
 chmod +x "$PANEL/bin/omarchy-default-agent" "$PANEL/bin/omarchy-agent-usage" "$TOOLS/sysctl"
-panel() { env -i HOME="$HOME" PATH="$TOOLS:/usr/bin:/bin" OMARCHY_MODEL_LIST="$TMP/models.tsv" "$PANEL/bin/omarchy-agents"; }
+panel() { env -i HOME="$HOME" PATH="$TOOLS:/usr/bin:/bin" HOMEBREW_PREFIX="$TMP/brew" OMARCHY_MODEL_LIST="$TMP/models.tsv" "$PANEL/bin/omarchy-agents"; }
 
 fresh_home
 for agent in claude codex openclaw; do printf '#!/bin/bash\n' > "$TOOLS/$agent"; done
