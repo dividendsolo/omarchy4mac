@@ -1,0 +1,67 @@
+#!/bin/bash
+set -u
+
+STATE="$HOME/.local/state/omarchy/screen-record"
+STDIN="$STATE.stdin"
+DIR="$HOME/Pictures"
+STOP_TICKS=50
+
+live_pid() {
+  local pid
+  pid="$(sed -n 1p "$STATE" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  case "$(ps -p "$pid" -o args= 2>/dev/null)" in *screencapture*) ;; *) return 1 ;; esac
+  printf '%s\n' "$pid"
+}
+
+saved_path() {
+  sed -n 2p "$STATE" 2>/dev/null || true
+}
+
+exited_within() {
+  local pid="$1" tick=0
+  while (( tick < STOP_TICKS )); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.1
+    tick=$((tick + 1))
+  done
+  return 1
+}
+
+if pid="$(live_pid)"; then
+  file="$(saved_path)"
+  ( printf 'q' > "$STDIN" ) 2>/dev/null &
+  writer=$!
+  if ! exited_within "$pid"; then
+    kill "$writer" 2>/dev/null
+    echo "Screen recording|||The recording did not stop; press the key again"
+    exit 1
+  fi
+  rm -f "$STATE" "$STDIN"
+  if [[ ! -s "$file" ]]; then
+    echo "Screen recording|||The recording stopped but saved no movie"
+    exit 1
+  fi
+  echo "Screen recording|||Saved to $file"
+  exit 0
+fi
+
+command -v screencapture >/dev/null 2>&1 || { echo "Screen recording|||screencapture is not on PATH"; exit 1; }
+
+mkdir -p "$DIR" "$(dirname "$STATE")"
+rm -f "$STDIN"
+mkfifo "$STDIN" || { echo "Screen recording|||Could not make $STDIN"; exit 1; }
+file="$DIR/Screen Recording $(date '+%Y-%m-%d at %H.%M.%S').mov"
+set -m
+screencapture -v -x "$file" <>"$STDIN" >/dev/null 2>"$STATE.error" &
+pid=$!
+sleep 0.3
+if [[ ! "$(ps -p "$pid" -o stat= 2>/dev/null)" =~ ^[^Z] ]]; then
+  err="$(sed -n 1p "$STATE.error" 2>/dev/null)"
+  rm -f "$STATE.error" "$STDIN"
+  echo "Screen recording|||${err:-screencapture did not start}"
+  exit 1
+fi
+rm -f "$STATE.error"
+printf '%s\n%s\n' "$pid" "$file" > "$STATE"
+echo "Screen recording|||Recording to $file"

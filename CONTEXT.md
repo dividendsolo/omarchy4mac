@@ -23,7 +23,10 @@ behaviour; `docs/parity-v4.md` and AUDIT.md score the port against it.
 **Stack.** Shell, and everything a Mac runs by default is bash 3.2
 (`/bin/bash`): no associative arrays, no `local arr=( <glob> )`, and `${#arr[@]}`
 under `set -u` on an empty array is "unbound" — declare the array, then fill it,
-and test `${arr:-}` before counting. Python 3 for the parsers and the theme
+and test `${arr:-}` before counting. A `case … esac` inside `$( … )` ends at the
+`)` of its first `*)` pattern under 3.2 and the rest of the line is a syntax
+error, so a case in a test's command substitution goes in a function first.
+Python 3 for the parsers and the theme
 templates, Swift for `bin/omarchy-video-wallpaper` and the appearance listener,
 Lua for Hammerspoon, TOML for AeroSpace and herdr, and a Next.js (Fumadocs)
 site under `docs-site/` that Vercel builds from that directory alone: the repo's
