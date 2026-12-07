@@ -1,0 +1,49 @@
+#!/bin/bash
+set -u
+DOMAIN=com.apple.AppleMultitouchTrackpad
+DEFAULTS="${DEFAULTS:-defaults}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy4mac/gestures"
+KEYS="TrackpadThreeFingerHorizSwipeGesture TrackpadThreeFingerVertSwipeGesture TrackpadFourFingerHorizSwipeGesture TrackpadFourFingerVertSwipeGesture"
+
+save() {
+  mkdir -p "$(dirname "$STATE")" || exit 1
+  local key value
+  for key in $KEYS; do
+    value="$("$DEFAULTS" read "$DOMAIN" "$key" 2>/dev/null)" || value=""
+    printf '%s %s\n' "$key" "${value:--}"
+  done >"$STATE"
+}
+
+on() {
+  [[ -f $STATE ]] || save
+  local key
+  for key in $KEYS; do
+    "$DEFAULTS" write "$DOMAIN" "$key" -int 0 || exit 1
+  done
+  echo "Trackpad gestures|||AeroSpace"
+}
+
+off() {
+  if [[ ! -f $STATE ]]; then
+    echo "Trackpad gestures|||macOS"
+    return 0
+  fi
+  local key value
+  while read -r key value; do
+    [[ -n $key ]] || continue
+    if [[ $value == "-" ]]; then
+      "$DEFAULTS" delete "$DOMAIN" "$key" >/dev/null 2>&1 || true
+    else
+      "$DEFAULTS" write "$DOMAIN" "$key" -int "$value" || exit 1
+    fi
+  done <"$STATE"
+  rm -f "$STATE"
+  echo "Trackpad gestures|||macOS"
+}
+
+case "${1:-}" in
+  on) on ;;
+  off) off ;;
+  status) if [[ -f $STATE ]]; then echo "AeroSpace"; else echo "macOS"; fi ;;
+  *) echo "usage: omarchy-gestures on|off|status" >&2; exit 2 ;;
+esac

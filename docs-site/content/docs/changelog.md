@@ -10,6 +10,17 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-07
+
+- Trackpad swipes move between AeroSpace's workspaces, the way they do on
+  Omarchy. Three fingers left and right go to the previous and next workspace,
+  three fingers up opens the Quake console, three down opens the control menu,
+  four fingers left and right carry the focused window, and four fingers down
+  goes full screen. macOS keeps those swipes for Mission Control and Spaces,
+  so `omarchy-gestures on` keeps the Mac's trackpad values and takes the
+  swipes off macOS, and `omarchy-gestures off` puts them back
+  (omarchy4mac#180).
+
 ## 2026-12-04
 
 - The README now names what the project wants from someone it helped: a star,

@@ -138,6 +138,15 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
   else right, else left).
+- Trackpad gestures, from Omarchy v4.6's `default/hypr/gestures.lua`:
+  `hammerspoon/init.lua` reads the `hs.eventtap.event.types.gesture` frames and
+  maps 3 fingers left and right to the previous and next workspace, 3 up to
+  the Quake console, 3 down to the control menu, 4 fingers left and right to
+  move the window, and 4 down to fullscreen. macOS consumes the same swipes,
+  so `omarchy-gestures on` keeps the four swipe values in
+  `com.apple.AppleMultitouchTrackpad` and writes 0 to them, and
+  `omarchy-gestures off` puts the kept values back. `tests/gestures-test.sh`
+  holds the whole map.
 - `outer.top = 40` is the 32-pixel SketchyBar height plus the 8-pixel gap.
 - `cmd-shift-x` and `cmd-shift-alt-x` open x.com with `open`, so Finicky
   routes them to Brave. `cmd-ctrl-s` opens LocalSend, the share menu; the
