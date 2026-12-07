@@ -141,6 +141,17 @@ check "it exits non-zero" [ "$CODE" -ne 0 ]
 check "it names the commits origin/main does not have" grep -q 'origin/main does not have' "$OUT"
 check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 
+echo "a folder that is not a clone stops it and changes nothing:"
+T="$(mktemp -d)"; mkdir -p "$T/home" "$T/notclone"
+printf 'keep\n' > "$T/notclone/keep"
+out="$(env -i HOME="$T/home" PATH="$STUBS:/usr/bin:/bin" OMARCHY4MAC_DIR="$T/notclone" \
+       /bin/bash "$ROOT/bin/omarchy4mac-update" 2>&1 < /dev/null)"
+code=$?
+check "it exits non-zero" [ "$code" -ne 0 ]
+check "it says the folder is not a clone" grep -q 'not a git clone' <<<"$out"
+check "the folder is untouched" [ "$(ls -A "$T/notclone")" = keep ]
+rm -rf "$T"
+
 echo "install.sh's link step links the new command:"
 T="$(mktemp -d)"; H2="$T/home"; mkdir -p "$H2"
 (
