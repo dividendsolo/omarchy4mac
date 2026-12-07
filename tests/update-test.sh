@@ -27,7 +27,7 @@ setup() {
   chmod +x "$ORIGIN/bin/omarchy-hello" "$ORIGIN/bin/omarchy4mac-update"
   git -C "$ORIGIN" init -q -b main
   commit "$ORIGIN" one
-  git clone -q "$ORIGIN" "$T/clone"
+  git clone -q "file://$ORIGIN" "$T/clone"
   ln -s "$T/clone/bin/omarchy4mac-update" "$H/.local/bin/omarchy4mac-update"
   for binary in sample theme-appearance-listener omarchy-video-wallpaper; do
     printf 'stub\n' > "$H/.local/bin/$binary"
