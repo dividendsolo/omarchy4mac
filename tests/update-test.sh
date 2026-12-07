@@ -35,7 +35,7 @@ setup() {
   done
   printf '#!/bin/bash\n' > "$STUBS/swiftc"
   printf 'echo "swiftc $*" >> "%s"\n' "$LOG" >> "$STUBS/swiftc"
-  printf 'out=""\nwhile [ "$#" -gt 0 ]; do\n  if [ "$1" = "-o" ]; then shift; out="$1"; fi\n  shift\ndone\nprintf built > "$out"\n' >> "$STUBS/swiftc"
+  printf 'out=""\nwhile [ "$#" -gt 0 ]; do\n  if [ "$1" = "-o" ]; then shift; out="$1"; fi\n  shift\ndone\nprintf built > "$out"\nchmod +x "$out"\n' >> "$STUBS/swiftc"
   printf '#!/bin/bash\necho "theme $*" >> "%s"\n' "$LOG" > "$STUBS/theme"
   printf '#!/bin/bash\necho "launchctl $*" >> "%s"\n' "$LOG" > "$STUBS/launchctl"
   chmod +x "$STUBS"/*
@@ -43,11 +43,13 @@ setup() {
 }
 
 run_update() {
+  local script="${1:-$H/.local/bin/omarchy4mac-update}"
+  if [ "$#" -gt 0 ]; then shift; fi
   OUT="$T/out.txt"
   : > "$LOG"
   env -i HOME="$H" USER="${USER:-test}" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
       GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
-      /bin/bash "$H/.local/bin/omarchy4mac-update" "$@" > "$OUT" 2>&1 < /dev/null
+      /bin/bash "$script" "$@" > "$OUT" 2>&1 < /dev/null
   CODE=$?
   LC_ALL=C sed $'s/\033\\[[0-9;]*m//g' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
 }
@@ -89,6 +91,14 @@ check "it says it is up to date" grep -q 'already up to date at' "$OUT"
 check "the binary was rebuilt" grep -q 'sample.swift' "$LOG"
 check "no theme sync" bash -c "! grep -q theme '$LOG'"
 check "no service restart" bash -c "! grep -q launchctl '$LOG'"
+
+echo "a missing ~/.local/bin is created for the rebuild:"
+setup
+rm -rf "$H/.local/bin"
+run_update "$T/clone/bin/omarchy4mac-update"
+check "it exits 0" [ "$CODE" -eq 0 ]
+check "the binary was rebuilt" [ -x "$H/.local/bin/sample" ]
+check "swiftc ran for the missing binary" grep -q 'sample.swift' "$LOG"
 
 echo "a pulled change to a .swift file rebuilds its binary:"
 setup

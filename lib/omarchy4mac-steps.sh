@@ -24,6 +24,7 @@ omarchy_link_bin() {
 
 omarchy_build_swift() {
   local root="${1:-$DIR}" name="$2"
+  run mkdir -p "$HOME/.local/bin"
   run swiftc -O -o "$HOME/.local/bin/$name" "$root/bin/$name.swift"
 }
 
