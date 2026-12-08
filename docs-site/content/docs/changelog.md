@@ -10,6 +10,13 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-08
+
+- Every page of the docs site names its own address as its canonical URL, so
+  Google reads `/docs` as a page of its own instead of a duplicate of the home
+  page, and the rest of the pages keep the address they were indexed under
+  (omarchy4mac#217).
+
 ## 2026-12-07
 
 - `install.sh` loads a fourth launchd agent, `com.omarchy-mac.update`, that runs

@@ -35,6 +35,10 @@ for (const path of paths) {
     continue;
   }
   const markup = await readFile(html, 'utf8');
+  const canonical = /<link rel="canonical" href="([^"]+)"/.exec(markup)?.[1];
+  if (canonical !== url) {
+    problems.push(`${url} names ${canonical ?? 'no canonical link'} as its canonical, not its own address`);
+  }
   for (const [, src] of markup.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)) {
     const file = decodeURIComponent(src.replaceAll('&amp;', '&').split(/[?#]/)[0]);
     const served = src.startsWith('/') && !src.includes('?') && (await exists(join(out, file.slice(1))));
