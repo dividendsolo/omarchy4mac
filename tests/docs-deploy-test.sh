@@ -51,6 +51,15 @@ check "the app deploys to ezio" "yes" "$got"
 got=$(grep -A2 '^ssh:' "$SITE/config/deploy.yml" 2>/dev/null | grep 'user:' | awk '{print $2}')
 check "kamal connects to ezio as div, not root" "div" "${got:-none}"
 
+got=$(awk '
+  /^[[:space:]]*proxy:[[:space:]]*$/ { inproxy = 1; next }
+  /^[^[:space:]#]/ { inproxy = 0 }
+  inproxy && /^[[:space:]]*request_headers:[[:space:]]*$/ { headers = 1; next }
+  headers && /^[[:space:]]*-[[:space:]]*CF-Connecting-IP[[:space:]]*$/ { found = 1 }
+  END { print (found ? "yes" : "no") }
+' "$SITE/config/deploy.yml" 2>/dev/null)
+check "the proxy logs CF-Connecting-IP, so a fetch has a client address" "yes" "${got:-none}"
+
 hand="$(grep -ciE 'vercel (deploy|--prod)|kamal deploy' "$SITE/README.md")"
 check "the docs README hands nobody a deploy command" 0 "$hand"
 

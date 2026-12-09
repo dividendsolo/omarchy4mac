@@ -15,6 +15,9 @@ proxy:
     path: /up
     interval: 5
     timeout: 5
+  logging:
+    request_headers:
+      - CF-Connecting-IP
 
 ssh:
   user: div
