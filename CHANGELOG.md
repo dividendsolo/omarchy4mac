@@ -5,6 +5,17 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-09
+
+- The docs site has one page that owns the Mac question:
+  [Omarchy on a Mac](https://omarchy4mac.dividendsolo.com/docs/omarchy-on-mac)
+  puts every route side by side — omarchy4mac, Hyprspace, HyprMac, Try
+  Omarchy, Omarchy's own installer on Apple silicon and on Intel, the Codeberg
+  `omarchy-mac`, and Hyprland in a virtual machine — with what each route keeps,
+  what it wipes, which Macs it runs on, the SIP answer and its install command.
+  A search for "omarchy on a Mac" now lands on a page that names the port, and
+  `/docs` and `/docs/install` link it (omarchy4mac#219).
+
 ## 2026-12-08
 
 - Every page of the docs site names its own address as its canonical URL, so
