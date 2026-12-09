@@ -43,11 +43,11 @@ Re-run the questions when a public page ships, and at every launch.
 
 | # | Question | ChatGPT (search on): who it names, what it cites | Perplexity (logged out): who it names, what it cites | Claude (web search): who it names, what it cites | omarchy4mac named? | Page that should be cited | Re-ask |
 |---|---|---|---|---|---|---|---|
-| 1 | can I run omarchy on a mac | **Omarchy** ("Yes! You can run Omarchy on a Mac"), **Try Omarchy** first and recommended; cites omarchy.org/workstations, tryomarchy.com, x.com/dhh/status/2040123292007182702 | **Omarchy** in three ways — a native 4.5 installer on Apple Silicon, the **Try Omarchy** VM app, and Intel (drive wiped); cites omarchy.org/news/2026/11/omarchy-4-5, github.com/omacom/try-omarchy, github.com/omacom/try-omarchy/blob/main/manual/omarchy-on-a-mac.md, www.starryhope.com/linux/omarchy-mac-vm-compare, omarchy.org/manual/mac-support, www.starryhope.com/linux/try-omarchy-mac, omarchy.org/news/2026/09/introducing-omarchy-m, www.reddit.com/r/omarchy/comments/1ogw249, omarchy.org, omarchy.org/manual/getting-started | **Omarchy** (Intel and M-series), **try-omarchy**, **omarchy-mac** on Codeberg (Asahi Linux, M1/M2); cites learn.omacom.io/2/the-omarchy-manual/97/mac-support, www.notebookcheck.net/Hardware-accelerated-Omarchy-Linux-comes-to-locked-down-Apple-Silicon.1387678.0.html, phoronix.com/news/Omarchy-4.5-Released, codeberg.org/malik-na/omarchy-mac, buymeacoffee.com/malik2015no/omarchy-mac-v4-0-0-quattro, github.com/basecamp/omarchy/discussions/155, github.com/basecamp/omarchy/discussions/773 | no | `/docs/install` | due 2026-12-09, not run |
-| 2 | omarchy for macos | **Omarchy** ("officially supports macOS ... as of November 2026"), **Omarchy 4.5**'s native installer, **Try Omarchy**; cites omarchy.org/manual/mac-support, deepakness.com/blog/omarchy-on-mac-via-utm, tryomarchy.com | **Omarchy** (native dual-boot, and the **Try Omarchy** VM app), and it says "the older community omarchy-mac repo is no longer maintained"; cites github.com/omacom/omarchy-mac-installer/releases, omarchy.org/manual/mac-support, omarchy.org/news/2026/11/omarchy-4-5, omarchy.org/news/2026/09/introducing-omarchy-m, omarchy.org, omarchy.org/news/rss.xml, github.com/omacom/omarchy-mac, github.com/omacom/try-omarchy, tryomarchy.com, www.reddit.com/r/omarchy/comments/1ogw249, eu.36kr.com/en/p/4084431316740739 | **Try Omarchy**, **omarchy-mac** on Codeberg, **Omachy** ("combines AeroSpace, SketchyBar, Kitty and Raycast") and BetterTouchTool as look-alike routes; cites www.starryhope.com/linux/try-omarchy-mac, www.starryhope.com/linux/omarchy-for-mac-users, osxdaily.com/?p=135493, dev.classmethod.jp/en/articles/reona-omarchy-try-on-mac, sourceforge.net/mirror/try-omarchy, codeberg.org/malik-na/omarchy-mac, www.notebookcheck.net/Hardware-accelerated-Omarchy-Linux-comes-to-locked-down-Apple-Silicon.1387678.0.html, www.libhunt.com/posts/1536118-show-hn-i-built-a-version-of-omarchy-that-runs-on-apple-silicon, github.com/dough654/omachy, community.folivora.ai/t/bringing-omarchy-to-macos-using-the-majestic-btt/44881 | no | `/docs` | due 2026-12-09, not run |
-| 3 | best tiling window manager for mac | **AeroSpace** first ("Best overall"), then **Amethyst** ("Easiest to start") and **yabai** ("Most customizable"), with a comparison table; cites github.com/nikitabobko/AeroSpace, github.com/ianyh/Amethyst, github.com/koekeishiya/yabai | not run: anonymous quota, "Sign up and repeat your request", on the first try and on a retry | **AeroSpace** first, then **yabai** and **Amethyst**, with the SIP point spelled out; cites www.GitHub.com/nikitabobko/AeroSpace, www.igeeksblog.com/how-to-get-i3-like-tiling-windows-on-mac-with-aerospace, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, medium.com/unixification/yabai-the-macos-tiling-window-manager-c5bda9d60bfc, amosturchet.github.io/blog/posts/004post-aerospace, alternativeto.net/lists/43517/mac-window-manager, dev.to/appish/mac-stage-manager-vs-tiling-which-window-management-method-works-best-40oi | no | `/docs/what-you-get` | due 2026-12-09, not run |
-| 4 | how to make macos look like hyprland | **AeroSpace** ("Recommended"), **yabai**, **SketchyBar**, **JankyBorders**, **Ghostty**, **Kitty**, **Raycast**, the Catppuccin Mocha, Tokyo Night, Gruvbox and Nord themes, and **mac-tiling-setup** as a ready-made bundle; cites github.com/nikitabobko/AeroSpace, github.com/koekeishiya/yabai, github.com/FelixKratz/SketchyBar, github.com/FelixKratz/JankyBorders, ghostty.org, sw.kovidgoyal.net/kitty, github.com/IamMHC/mac-tiling-setup | **HyprMac** first ("the quickest result", dwindle layout, Caps Lock as the Hypr key, ten virtual workspaces, SIP left on), then a **yabai + skhd + SketchyBar** stack as "the closest match to a Hyprland rice", with Kitty and Raycast; cites hyprmac.app, github.com/zacharytgray/HyprMac, www.penkin.me/development/tools/productivity/configuration/2025/11/28/building-omarchy-inspired-setup-macos.html, github.com/mxfixes/hyperland-like-for-mac, sudoscience.blog/2024/11/27/make-macos-feel-more-like-linux, github.com/Ormon-huehuehue/hyprland-macos-dock, github.com/dot-Justin/hyprmac, github.com/usrSpatula/hyprland-theme, hypr.land/plugins | **AeroSpace** for the tiling, **SketchyBar** for the bar, **JankyBorders** for the border, **Raycast**, **Ghostty**, **Rift** and **yabai** for the motion, and the "Omarchy for Mac projects (omarchy-mac, omacosy)"; cites koenvangilst.nl/lab/aerospace-sketchybar-macos-setup, github.com/itsdanieldk/dotfiles/pull/2, gitea.com/vmbr309/omarchy-mac, gitea.com/icameheretodance/omarchy-mac, raw.githubusercontent.com/paulsp94/omacosy/main/README.md, zenn.dev/mozumasu/articles/mozumasu-window-costomization, dc-tec.github.io/nixos-config/modules-darwin-desktop.html, redlib.hackliberty.org/r/MacOS/comments/1kxo0id, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, libreddit.winscloud.net/r/MacOS/comments/1jjud8k, github.com/asmvik/yabai/wiki, raw.githubusercontent.com/koekeishiya/yabai/master/README.md, raw.githubusercontent.com/acsandmann/rift/main/README.md, osrepos.com/compare/koekeishiya-yabai-vs-nikitabobko-aerospace | no | `/docs` | due 2026-12-09, not run |
-| 5 | aerospace vs yabai | **AeroSpace** ("My pick for most users"), then **yabai** for native Spaces and scripting, with a feature table (tiling model, workspaces, keybindings, configuration, SIP); it named its sources in prose, with no citation chips | not run: anonymous quota, "Sign up and repeat your request", on the first try and on a retry | **AeroSpace** for most people, **yabai** when automatic tiling or the native Spaces matter, with the SIP trade-off; cites www.GitHub.com/nikitabobko/AeroSpace, nikitabobko.github.io/AeroSpace/guide, osrepos.com/compare/koekeishiya-yabai-vs-nikitabobko-aerospace, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, libreddit.winscloud.net/r/MacOS/comments/1jjud8k, brianlovin.com/hn/40596689, newreleases.io/project/github/nikitabobko/AeroSpace/release/v0.19.0-Beta, koenvangilst.nl/lab/aerospace-sketchybar-macos-setup | no | `/docs/what-you-get` | due 2026-12-09, not run |
+| 1 | can I run omarchy on a mac | **Omarchy** ("Yes! You can run Omarchy on a Mac"), **Try Omarchy** first and recommended; cites omarchy.org/workstations, tryomarchy.com, x.com/dhh/status/2040123292007182702 | **Omarchy** in three ways — a native 4.5 installer on Apple Silicon, the **Try Omarchy** VM app, and Intel (drive wiped); cites omarchy.org/news/2026/11/omarchy-4-5, github.com/omacom/try-omarchy, github.com/omacom/try-omarchy/blob/main/manual/omarchy-on-a-mac.md, www.starryhope.com/linux/omarchy-mac-vm-compare, omarchy.org/manual/mac-support, www.starryhope.com/linux/try-omarchy-mac, omarchy.org/news/2026/09/introducing-omarchy-m, www.reddit.com/r/omarchy/comments/1ogw249, omarchy.org, omarchy.org/manual/getting-started | **Omarchy** (Intel and M-series), **try-omarchy**, **omarchy-mac** on Codeberg (Asahi Linux, M1/M2); cites learn.omacom.io/2/the-omarchy-manual/97/mac-support, www.notebookcheck.net/Hardware-accelerated-Omarchy-Linux-comes-to-locked-down-Apple-Silicon.1387678.0.html, phoronix.com/news/Omarchy-4.5-Released, codeberg.org/malik-na/omarchy-mac, buymeacoffee.com/malik2015no/omarchy-mac-v4-0-0-quattro, github.com/basecamp/omarchy/discussions/155, github.com/basecamp/omarchy/discussions/773 | no | `/docs/install` | 2026-12-09: **Omarchy** — native dual boot on M1 to M3, a virtual machine on M4, then **Try Omarchy**; ChatGPT's chip names tryomarchy.com, Claude's list names phoronix.com, techpowerup.com, codeberg.org/malik-na/omarchy-mac and the Omarchy discussions. Perplexity walled. Not named. |
+| 2 | omarchy for macos | **Omarchy** ("officially supports macOS ... as of November 2026"), **Omarchy 4.5**'s native installer, **Try Omarchy**; cites omarchy.org/manual/mac-support, deepakness.com/blog/omarchy-on-mac-via-utm, tryomarchy.com | **Omarchy** (native dual-boot, and the **Try Omarchy** VM app), and it says "the older community omarchy-mac repo is no longer maintained"; cites github.com/omacom/omarchy-mac-installer/releases, omarchy.org/manual/mac-support, omarchy.org/news/2026/11/omarchy-4-5, omarchy.org/news/2026/09/introducing-omarchy-m, omarchy.org, omarchy.org/news/rss.xml, github.com/omacom/omarchy-mac, github.com/omacom/try-omarchy, tryomarchy.com, www.reddit.com/r/omarchy/comments/1ogw249, eu.36kr.com/en/p/4084431316740739 | **Try Omarchy**, **omarchy-mac** on Codeberg, **Omachy** ("combines AeroSpace, SketchyBar, Kitty and Raycast") and BetterTouchTool as look-alike routes; cites www.starryhope.com/linux/try-omarchy-mac, www.starryhope.com/linux/omarchy-for-mac-users, osxdaily.com/?p=135493, dev.classmethod.jp/en/articles/reona-omarchy-try-on-mac, sourceforge.net/mirror/try-omarchy, codeberg.org/malik-na/omarchy-mac, www.notebookcheck.net/Hardware-accelerated-Omarchy-Linux-comes-to-locked-down-Apple-Silicon.1387678.0.html, www.libhunt.com/posts/1536118-show-hn-i-built-a-version-of-omarchy-that-runs-on-apple-silicon, github.com/dough654/omachy, community.folivora.ai/t/bringing-omarchy-to-macos-using-the-majestic-btt/44881 | no | `/docs` | 2026-12-09: **Omarchy** — the native installer and **Try Omarchy**, then the Codeberg `omarchy-mac`; ChatGPT cites omarchy.org/manual/mac-support, deepakness.com/blog/omarchy-on-mac-via-utm and tryomarchy.com, Claude cites try-omarchy, starryhope.com, codeberg.org/malik-na/omarchy-mac, omacosy and omachy. Perplexity walled. Not named. |
+| 3 | best tiling window manager for mac | **AeroSpace** first ("Best overall"), then **Amethyst** ("Easiest to start") and **yabai** ("Most customizable"), with a comparison table; cites github.com/nikitabobko/AeroSpace, github.com/ianyh/Amethyst, github.com/koekeishiya/yabai | not run: anonymous quota, "Sign up and repeat your request", on the first try and on a retry | **AeroSpace** first, then **yabai** and **Amethyst**, with the SIP point spelled out; cites www.GitHub.com/nikitabobko/AeroSpace, www.igeeksblog.com/how-to-get-i3-like-tiling-windows-on-mac-with-aerospace, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, medium.com/unixification/yabai-the-macos-tiling-window-manager-c5bda9d60bfc, amosturchet.github.io/blog/posts/004post-aerospace, alternativeto.net/lists/43517/mac-window-manager, dev.to/appish/mac-stage-manager-vs-tiling-which-window-management-method-works-best-40oi | no | `/docs/what-you-get` | 2026-12-09: **AeroSpace** first, then **Amethyst** and **yabai**; ChatGPT cites the three GitHub repos, Claude cites those plus PaperWM.spoon and rectangleapp.com. Perplexity walled (see below). Not named. |
+| 4 | how to make macos look like hyprland | **AeroSpace** ("Recommended"), **yabai**, **SketchyBar**, **JankyBorders**, **Ghostty**, **Kitty**, **Raycast**, the Catppuccin Mocha, Tokyo Night, Gruvbox and Nord themes, and **mac-tiling-setup** as a ready-made bundle; cites github.com/nikitabobko/AeroSpace, github.com/koekeishiya/yabai, github.com/FelixKratz/SketchyBar, github.com/FelixKratz/JankyBorders, ghostty.org, sw.kovidgoyal.net/kitty, github.com/IamMHC/mac-tiling-setup | **HyprMac** first ("the quickest result", dwindle layout, Caps Lock as the Hypr key, ten virtual workspaces, SIP left on), then a **yabai + skhd + SketchyBar** stack as "the closest match to a Hyprland rice", with Kitty and Raycast; cites hyprmac.app, github.com/zacharytgray/HyprMac, www.penkin.me/development/tools/productivity/configuration/2025/11/28/building-omarchy-inspired-setup-macos.html, github.com/mxfixes/hyperland-like-for-mac, sudoscience.blog/2024/11/27/make-macos-feel-more-like-linux, github.com/Ormon-huehuehue/hyprland-macos-dock, github.com/dot-Justin/hyprmac, github.com/usrSpatula/hyprland-theme, hypr.land/plugins | **AeroSpace** for the tiling, **SketchyBar** for the bar, **JankyBorders** for the border, **Raycast**, **Ghostty**, **Rift** and **yabai** for the motion, and the "Omarchy for Mac projects (omarchy-mac, omacosy)"; cites koenvangilst.nl/lab/aerospace-sketchybar-macos-setup, github.com/itsdanieldk/dotfiles/pull/2, gitea.com/vmbr309/omarchy-mac, gitea.com/icameheretodance/omarchy-mac, raw.githubusercontent.com/paulsp94/omacosy/main/README.md, zenn.dev/mozumasu/articles/mozumasu-window-costomization, dc-tec.github.io/nixos-config/modules-darwin-desktop.html, redlib.hackliberty.org/r/MacOS/comments/1kxo0id, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, libreddit.winscloud.net/r/MacOS/comments/1jjud8k, github.com/asmvik/yabai/wiki, raw.githubusercontent.com/koekeishiya/yabai/master/README.md, raw.githubusercontent.com/acsandmann/rift/main/README.md, osrepos.com/compare/koekeishiya-yabai-vs-nikitabobko-aerospace | no | `/docs` | 2026-12-09: **AeroSpace**, **SketchyBar**, **JankyBorders** and **Übersicht**, then **Hyprspace** as a ready-made setup; ChatGPT cites those repos and sites, Claude lists the same stack plus Raycast, Ghostty and skhd with no source links. Perplexity walled. Not named. |
+| 5 | aerospace vs yabai | **AeroSpace** ("My pick for most users"), then **yabai** for native Spaces and scripting, with a feature table (tiling model, workspaces, keybindings, configuration, SIP); it named its sources in prose, with no citation chips | not run: anonymous quota, "Sign up and repeat your request", on the first try and on a retry | **AeroSpace** for most people, **yabai** when automatic tiling or the native Spaces matter, with the SIP trade-off; cites www.GitHub.com/nikitabobko/AeroSpace, nikitabobko.github.io/AeroSpace/guide, osrepos.com/compare/koekeishiya-yabai-vs-nikitabobko-aerospace, dev.to/nek12/i-switched-to-a-tiling-window-manager-on-macos-full-breakdown-aerospace-amethyst-and-yabai-1c88, libreddit.winscloud.net/r/MacOS/comments/1jjud8k, brianlovin.com/hn/40596689, newreleases.io/project/github/nikitabobko/AeroSpace/release/v0.19.0-Beta, koenvangilst.nl/lab/aerospace-sketchybar-macos-setup | no | `/docs/what-you-get` | 2026-12-09: **AeroSpace** for most people and **yabai** when BSP tiling and SIP-off scripting matter, as a feature table; ChatGPT's chips open no URL, Claude listed no sources. Claude named omarchy4mac in one sentence, as "something like omarchy4mac that you hand to other users", from its own memory of the repo, and did not cite it. Perplexity walled. Named once, not as a route. |
 
 omarchy4mac was named on 0 of the 13 cells that ran (5 ChatGPT, 5 Claude, 3
 Perplexity). Every cell named Omarchy itself, and the answers that looked for a
@@ -85,27 +85,102 @@ are unchanged: every page is in `/llms.txt`, and there is no `FAQPage` or
 structured data to these three pages is its own card, because it is a change to
 the Fumadocs layout rather than to a page.
 
-## Re-ask
+## Re-ask, 2026-12-09
 
-Due 2026-12-09, held by [omarchy4mac#136](https://github.com/dividendsolo/omarchy4mac/issues/136)
-with the card's 3-week Tier A check: two weeks after this ship, so the changed pages are crawled
-before the five questions are asked again. What to look for:
+The re-ask ran on 2026-12-09, two weeks after the answer-first lines shipped, and
+it missed the card's bar: **omarchy4mac was named in 1 of the 5 questions**, not
+2. The one mention is Claude's, on question 5, and it is the model's own memory
+of the repo ("for something like omarchy4mac that you hand to other users, I'd
+pick AeroSpace"), not a citation: no answer engine cited an
+`omarchy4mac.dividendsolo.com` URL or the GitHub repo in any cell.
 
-- `omarchy4mac named?` on at least 2 of the 5 questions. That is the card's
-  bar; if the re-ask misses it, the answer-first lines above are not the
-  constraint and the next step is a page that owns the question outright: a
-  comparison of the Mac routes that names omarchy4mac beside `tryomarchy.com`,
-  HyprMac and the Codeberg `omarchy-mac`.
-- The two Perplexity cells the anonymous quota blocked on 2026-11-25 (questions
-  3 and 5).
+How each column was asked, the same way as 2026-11-25:
 
-Run notes. The answers above are one sample each, kept in
-`.artifacts/ai-answers-2026-11-25/` (gitignored). Claude's column is a CLI
-session with search on: it reads what it searches, and on question 1 it said
-out loud that it could not open the Phoronix page it cited. ChatGPT's two runs
-disagreed on question 1's citations an hour apart (the first run's chips were
-`omarchy.org/manual/mac-support` and `tryomarchy.com`; the recorded run's were
-`omarchy.org/workstations` and `x.com/dhh/status/2040123292007182702`), so read
-a cell as one sample, not as a fixed answer. Perplexity's three cells each ran
-in a fresh profile; the two that walled stayed walled across three retries, and
-the wall is per address, not per profile.
+- **ChatGPT (search on)** — signed out, headless Chromium, on
+  `chatgpt.com/?hints=search`, one question per fresh chat. The citation chips
+  are the URLs recorded above; on questions 1 and 2 the chip row kept the
+  manual behind a collapsed `+1` control, so its list is shorter than the
+  answer's.
+- **Perplexity (logged out)** — walled on all five cells this time. Questions 1
+  and 3 answered "Sign up and repeat your request" and questions 2, 4 and 5
+  answered "Sign in to continue using Perplexity", on the first try and on a
+  retry from the build host. The two cells the site refused on 2026-11-25
+  (questions 3 and 5) are still unasked, so the Perplexity column of this
+  re-ask is empty. The wall is per address: the 2026-11-25 run answered three of
+  the five from James's own connection, and the build host's address buys
+  nothing. The Perplexity re-ask from altair, questions 3 and 5 included, is
+  [omarchy4mac#222](https://github.com/dividendsolo/omarchy4mac/issues/222).
+- **Claude (web search)** — the `claude` CLI in print mode with
+  `--allowedTools WebSearch`, run from an empty folder. Run inside this
+  worktree first, it read the repo and answered about it, which is a sample
+  about this repo and not about the question; that run was thrown away and all
+  five were asked again from the empty folder, where it searched. Questions 1,
+  2 and 3 carry source links; questions 4 and 5 carry none.
+
+### Why it was named on only one of the five
+
+The answer-first lines are not the constraint. Three things are:
+
+1. **The two Omarchy questions now belong to upstream.** ChatGPT answers "can I
+   run omarchy on a mac" with Omarchy's own installer — `brew install
+   omacom/mac/omarchy` — its manual's mac-support page, and `tryomarchy.com`;
+   Claude answers with Asahi Linux, the Codeberg `omarchy-mac` and the
+   community ports. Both engines now say Omarchy runs *on* a Mac, which is what
+   Omarchy 4.5's native installer made true. The question asks for the Linux
+   distribution; omarchy4mac answers a different question ("keep macOS, get the
+   desktop"), and no engine reads our page as an answer to these words.
+2. **The look-like-Hyprland questions are answered as tool lists.** On
+   questions 3, 4 and 5 every engine lists AeroSpace, yabai, Amethyst,
+   SketchyBar, JankyBorders, Ghostty and Raycast, one tool per line, each on its
+   own GitHub repo or site. No engine cites a bundle; the bundles it did name
+   were Hyprspace (ChatGPT), HyprMac and `omachy`/`omacosy` (Claude). A page
+   that lists the same tools the engines already list earns no citation.
+3. **The name is not where the engines look.** Every cited URL is a popular
+   GitHub repo, a vendor manual, a comparison site (`osrepos.com/compare`), or a
+   blog post with the query in its title. Our pages are product docs for
+   omarchy4mac, and the engines lift a page that owns the comparison instead.
+
+The next step is the one this file named before the run: a page that owns the
+question outright, a comparison of the Mac routes that names omarchy4mac beside
+`tryomarchy.com`, Hyprspace/HyprMac and the Codeberg `omarchy-mac`. It is filed
+as [omarchy4mac#219](https://github.com/dividendsolo/omarchy4mac/issues/219).
+
+### Tier A, three weeks: not met, and not readable yet
+
+"Our own analytics" numbers for `omarchy4mac.dividendsolo.com`, the one surface
+that measures this product's answers (`bot_traffic`, `ai_referrals` and
+`/api/stats`). The proxy log for the host starts at `2026-12-01T18:57Z`, so the
+two weeks before it have no requests to count at all:
+
+| Week | Answer-engine fetches (verified / all) | Visitors from AI answers |
+|---|---|---|
+| 2026-11-16 to 11-22 | no proxy log for the host | 0 visitors |
+| 2026-11-23 to 11-29 | no proxy log for the host | 0 visitors |
+| 2026-11-30 to 12-06 | 0 / 343 (`oai-searchbot` 328, `chatgpt-user` 15) | 0 of 12 visitors |
+| 2026-12-07 to 12-08 | 0 / 16 (`claude-user` 7, `chatgpt-user` 4, `oai-searchbot` 5) | 1 of 7 visitors (14.3%, from `chatgpt`) |
+
+Two facts stop the reading, and neither is about this product:
+
+- **`verified` is 0 on every host in the service.** Since 2026-11-23 the log
+  holds 8700 lines for this host and 0 carry a Cloudflare-vouched address, and
+  the same is true of all nine hosts (over 400,000 lines). The verdict rule
+  turns every answer-engine fetch into `fake` when no vouched address is stored,
+  so the column reads 0 because the ingest loses the address, not because a
+  scanner sent the request. Filed as `analytics#142` in that repo's card store.
+- **Three weeks of growth needs three weeks of data.** The earliest three full
+  weeks that can be compared start 2026-12-01, and the third week ends
+  2026-12-27. The reading is
+  [omarchy4mac#221](https://github.com/dividendsolo/omarchy4mac/issues/221),
+  scheduled for 2026-12-28; it carries the bar and the `analytics#142`
+  dependency.
+
+The visitors half did move: 0 AI-answer visitors in the week to 12-06, and 1 of
+7 in the two days after, from `chatgpt`. That is one visitor on a count of
+seven — noise, and not a trend.
+
+Run notes. The 2026-12-09 samples are in `.artifacts/ai-answers-2026-12-09/`
+(gitignored): one JSON per ChatGPT question with its citation chips, one text
+file per Claude question, and Perplexity's wall text. Read a cell as one sample,
+not a fixed answer: ChatGPT's two runs on question 1, forty minutes apart,
+cited `tryomarchy.com` and `omarchy.org/manual/mac-support` and gave different
+chip lists.
