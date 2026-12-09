@@ -108,7 +108,8 @@ How each column was asked, the same way as 2026-11-25:
   (questions 3 and 5) are still unasked, so the Perplexity column of this
   re-ask is empty. The wall is per address: the 2026-11-25 run answered three of
   the five from James's own connection, and the build host's address buys
-  nothing.
+  nothing. The Perplexity re-ask from altair, questions 3 and 5 included, is
+  [omarchy4mac#222](https://github.com/dividendsolo/omarchy4mac/issues/222).
 - **Claude (web search)** — the `claude` CLI in print mode with
   `--allowedTools WebSearch`, run from an empty folder. Run inside this
   worktree first, it read the repo and answered about it, which is a sample
@@ -116,7 +117,7 @@ How each column was asked, the same way as 2026-11-25:
   five were asked again from the empty folder, where it searched. Questions 1,
   2 and 3 carry source links; questions 4 and 5 carry none.
 
-### Why it was named on none of the five again
+### Why it was named on only one of the five
 
 The answer-first lines are not the constraint. Three things are:
 
@@ -167,9 +168,11 @@ Two facts stop the reading, and neither is about this product:
   so the column reads 0 because the ingest loses the address, not because a
   scanner sent the request. Filed as `analytics#142` in that repo's card store.
 - **Three weeks of growth needs three weeks of data.** The earliest three full
-  weeks that can be compared start 2026-12-01, so the first honest reading of
-  the card's Tier A bar is at the weekly review on 2026-12-21, and the third
-  week ends 2026-12-27.
+  weeks that can be compared start 2026-12-01, and the third week ends
+  2026-12-27. The reading is
+  [omarchy4mac#221](https://github.com/dividendsolo/omarchy4mac/issues/221),
+  scheduled for 2026-12-28; it carries the bar and the `analytics#142`
+  dependency.
 
 The visitors half did move: 0 AI-answer visitors in the week to 12-06, and 1 of
 7 in the two days after, from `chatgpt`. That is one visitor on a count of
