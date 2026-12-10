@@ -210,12 +210,11 @@ sketchybar --add item clock_right right \
 
 sketchybar --add item volume right \
            --set volume \
-                 update_freq=5 \
                  icon.color="$CYAN" \
                  label.color="$FG" \
                  script="$PLUGIN_DIR/volume.sh" \
                  click_script='open "x-apple.systempreferences:com.apple.Sound-Settings.extension"' \
-           --subscribe volume volume_change
+           --subscribe volume volume_change system_woke
 
 sketchybar --add item wifi right \
            --set wifi \
