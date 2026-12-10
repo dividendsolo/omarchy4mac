@@ -1,5 +1,16 @@
 #!/usr/bin/env bash
-for _ in 1 2 3; do
+DISPLAYS_CACHE="$HOME/.cache/sketchybar-displays"
+BUILTIN=""; OTHERS=""
+case "${SENDER:-}" in
+  display_change|system_woke) ;;
+  *)
+    if [ -n "$(find "$DISPLAYS_CACHE" -mmin -10 2>/dev/null)" ]; then
+      read -r BUILTIN OTHERS < "$DISPLAYS_CACHE"
+      [[ "$BUILTIN" =~ ^(-|[0-9,]+)$ && "$OTHERS" =~ ^(-|[0-9,]+)$ ]] || { BUILTIN=""; OTHERS=""; }
+    fi
+    ;;
+esac
+[ -n "$BUILTIN" ] || for _ in 1 2 3; do
 read -r BUILTIN OTHERS <<<"$(
   sketchybar --query displays 2>/dev/null | python3 -c '
 import ctypes, ctypes.util, json, sys
@@ -18,7 +29,11 @@ for d in json.load(sys.stdin):
 print(",".join(builtin) or "-", ",".join(others) or "-")
 ' 2>/dev/null
 )"
-[ -n "$BUILTIN" ] && break
+if [ -n "$BUILTIN" ]; then
+  mkdir -p "${DISPLAYS_CACHE%/*}"
+  printf '%s %s\n' "$BUILTIN" "$OTHERS" > "$DISPLAYS_CACHE.$$" && mv "$DISPLAYS_CACHE.$$" "$DISPLAYS_CACHE"
+  break
+fi
 sleep 0.3
 done
 DISPLAYS_OK=1
