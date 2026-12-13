@@ -222,6 +222,20 @@ sketchybar --add item wifi right \
                  script="$PLUGIN_DIR/wifi.sh" \
                  click_script='open "x-apple.systempreferences:com.apple.wifi-settings-extension"'
 
+sketchybar --add item vpn right \
+           --set vpn \
+                 update_freq=10 \
+                 script="$PLUGIN_DIR/vpn.sh" \
+                 click_script='open -a ProtonVPN' \
+           --subscribe vpn system_woke wifi_change
+
+sketchybar --add item tailscale right \
+           --set tailscale \
+                 update_freq=10 \
+                 script="$PLUGIN_DIR/vpn.sh" \
+                 click_script='open -a Tailscale' \
+           --subscribe tailscale system_woke wifi_change
+
 sketchybar --add item bluetooth right \
            --set bluetooth \
                  update_freq=60 \

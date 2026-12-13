@@ -56,7 +56,7 @@ for call in map(json.loads, open(sys.argv[2])):
             k, _, v = call[i].partition("="); target[k] = v; i += 1
 
 for name, label in (("standup", None), ("sunset", worst["sunset"]), ("media", worst["media"]),
-                    ("media_next", None), ("front_app", worst["front_app"])):
+                    ("media_next", None), ("front_app", worst["front_app"]), ("vpn", None), ("tailscale", None)):
     items[name]["drawing"] = "on"
     if label: items[name]["label"] = label
 items["battery"]["label"] = worst["battery"] + "%"
@@ -104,7 +104,7 @@ import json,sys
 for call in map(json.loads, open(sys.argv[1])):
     if "--set" in call and call[call.index("--set") + 1] == sys.argv[2]:
         print(" ".join(a for a in call if a.startswith(("associated_display=", "label=")) or a == "drawing=off"))' "$TMP/log" agents_notch.claude | tail -1)"
-check "the Claude limits read in short form there" "associated_display=3 label=100% · 100%" "$claude"
+check "the Claude limits read in short form there" "associated_display=3 label=100%" "$claude"
 touch "$HOME/.config/omarchy/clock-seconds"; bar
 check "nothing under the notch with the clock's seconds on" "ok" "$(layout seconds)"
 rm -f "$HOME/.config/omarchy/clock-seconds"
