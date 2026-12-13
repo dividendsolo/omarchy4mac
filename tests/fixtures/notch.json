@@ -9,7 +9,7 @@
   "_fixed": "Drawn width of an item without a label.",
   "fixed": {
     "logo": 29, "space.1": 20, "space.2": 20, "space.3": 20, "space.4": 20, "space.5": 20,
-    "space_sep": 17, "media_next": 20, "wifi": 26, "bluetooth": 20, "standup": 25
+    "space_sep": 17, "media_next": 20, "wifi": 26, "bluetooth": 20, "vpn": 24, "tailscale": 24, "standup": 25
   },
   "_overhead": "Drawn width of a labelled item minus its label (characters x label_char_width).",
   "overhead": {
@@ -18,7 +18,7 @@
     "agents.claude": 71.0, "agents.codex": 64.1, "agents.grok": 56.1,
     "agents_notch.claude": 71.0, "agents_notch.codex": 64.1, "agents_notch.grok": 56.1
   },
-  "_worst": "The widest a day can draw them: the longest theme name, a Friday with the stand-up timer on, a long app and track name, both Claude limits at 100%.",
+  "_worst": "The widest a day can draw them: the longest theme name, a Friday with the stand-up timer on, a long app and track name, the Claude 7-day limit at 100%.",
   "worst": {
     "theme": "catppuccin-latte",
     "front_app": "Microsoft Teams (work or school)",
@@ -26,6 +26,6 @@
     "sunset": "8:59 PM",
     "battery": "100",
     "volume": "100",
-    "claude": "5h ▰▰▰▰▰ 100% 12:19pm · 7d ▰▰▰▰▰ 100% 9:59pm"
+    "claude": "7d ▰▰▰▰▰ 100% Thu"
   }
 }

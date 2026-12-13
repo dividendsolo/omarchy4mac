@@ -5,6 +5,14 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-13
+
+- The bar shows the app icon of a connected VPN (ProtonVPN or any other) and,
+  as a separate icon, Tailscale's while Tailscale is connected. A
+  disconnected one disappears from the bar within 10 seconds, so there is no
+  dim or bright state to read; a click opens the app. `sketchybar/plugins/vpn.sh`
+  reads `scutil --nc list`, and `tests/vpn-test.sh` covers each case.
+
 ## 2026-12-09
 
 - The docs site has one page that owns the Mac question:
