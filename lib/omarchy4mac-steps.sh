@@ -28,6 +28,23 @@ omarchy_build_swift() {
   run swiftc -O -o "$HOME/.local/bin/$name" "$root/bin/$name.swift"
 }
 
+omarchy_agent_program() {
+  plutil -extract ProgramArguments json -o - "$1" 2>/dev/null
+}
+
+omarchy_retire_duplicates() {
+  local ours="$1" program other
+  program="$(omarchy_agent_program "$ours")"
+  [ -n "$program" ] || return 0
+  for other in "$HOME/Library/LaunchAgents"/*.plist; do
+    [ -e "$other" ] && [ "$other" != "$ours" ] || continue
+    [ "$(omarchy_agent_program "$other")" = "$program" ] || continue
+    say "  retiring ${other##*/}: it starts the same program as ${ours##*/}"
+    launchctl unload "$other" 2>/dev/null || true
+    rm -f "$other"
+  done
+}
+
 omarchy_load_launchd() {
   local root="${1:-$DIR}" file name dst
   run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
@@ -41,6 +58,7 @@ omarchy_load_launchd() {
     esac
     if [ "${DRY:-0}" = 1 ]; then echo "    would: install ${dst/#$HOME/${TILDE:-~}} and launchctl load it"; continue; fi
     sed "s|/Users/YOU|$HOME|g" "$file" > "$dst"
+    omarchy_retire_duplicates "$dst"
     [ "$name" = "${RUNNING_AGENT:-}" ] && continue
     launchctl unload "$dst" 2>/dev/null || true
     launchctl load "$dst"

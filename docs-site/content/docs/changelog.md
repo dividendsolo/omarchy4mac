@@ -10,6 +10,16 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-14
+
+- Windows no longer flash back and forth after an upgrade from an older
+  install. A Mac that still held an older launch agent for AeroSpace (or the
+  theme listener) under another name ran two copies at once, and two window
+  managers kept undoing each other's layout. The installer and the daily
+  update now remove any other launch agent that starts the same program as
+  one of ours, and leave every other agent alone
+  (`tests/legacy-agents-test.sh`).
+
 ## 2026-12-13
 
 - The bar shows the app icon of a connected VPN (ProtonVPN or any other) and,
