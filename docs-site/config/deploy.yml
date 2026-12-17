@@ -1,6 +1,10 @@
 service: omarchy4mac-docs
 image: omarchy4mac-docs
 
+env:
+  secret:
+    - ANALYTICS_VISITOR_IP_SECRET
+
 servers:
   web:
     hosts:

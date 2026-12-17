@@ -58,14 +58,31 @@ backticks, as the keybinding tables do.
 
 This directory is the Kamal app `omarchy4mac-docs` on ezio: the image builds
 this directory and nginx serves the static export from it (`Dockerfile`,
-`nginx.conf`, `config/deploy.yml`), with `/up` for the healthcheck, at
-https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio's
+`nginx/default.conf`, `config/deploy.yml`), with `/up` for the
+healthcheck, at https://omarchy4mac.dividendsolo.com through the Cloudflare
+tunnel. ezio's
 pull-deploy deploys it from `main`, so a merge puts the site live with no hand
 deploy. Never deploy this directory by hand. The Vercel project
 `omarchy4mac-docs` keeps a Git connection to this repo, but the Vercel team is
 soft blocked until 2026-12-24, so it serves nothing. The repo root's
 `CONTEXT.md` holds the same fact with the rest of the repo's facts.
 
-Nothing here needs an env var; `NEXT_PUBLIC_SITE_URL` overrides the address the
+## Analytics
+
+The pages load the counter's tracker from this site, at `/_a/script.js`, and
+nginx forwards `/_a/` and `/a/` to the counter container (`analytics-web:3000`
+on the internal Kamal network) with the visitor's address, the visitor's
+country and the shared secret, dropping the visitor's cookie and authorization.
+The tracker posts its beacons to `/a/event` on the site's own domain, so both
+paths go through the one forward.
+
+The forward needs `ANALYTICS_VISITOR_IP_SECRET`: `config/deploy.yml` passes it
+into the container and `.kamal/secrets` reads it from
+`~/.config/analytics-production.env` on ezio, the file the counter itself
+deploys from. Without it the rendered config holds an unknown nginx variable
+and the container refuses to start, which is the loud failure the counter wants
+rather than an untrusted visitor address.
+
+Nothing else here needs an env var; `NEXT_PUBLIC_SITE_URL` overrides the address the
 pages answer on — the Open Graph address, the sitemap and robots.txt — and the
 default is `https://omarchy4mac.dividendsolo.com`.
