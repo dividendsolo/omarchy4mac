@@ -75,5 +75,10 @@ for fact in 'omarchy4mac-docs' 'pull-deploy' 'docs-site/config/deploy.yml'; do
 done
 check "CONTEXT.md says how the docs site deploys" "yes" "$named"
 
+for entry in node_modules .next .git .worktrees .artifacts coverage; do
+  check ".dockerignore keeps $entry out of the build context" 1 \
+    "$(grep -cxF "$entry" "$SITE/.dockerignore")"
+done
+
 if (( fails )); then echo "FAIL: $fails check(s)"; exit 1; fi
 echo "PASS"
