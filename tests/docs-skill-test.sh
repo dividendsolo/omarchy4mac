@@ -64,7 +64,7 @@ fi
 
 echo "how the site serves it:"
 check "nginx answers a .md file as markdown" yes \
-  "$(grep -qF 'location ~ \.md$' "$SITE/nginx.conf" && grep -qF 'default_type text/markdown' "$SITE/nginx.conf" && echo yes || echo no)"
+  "$(grep -qF 'location ~ \.md$' "$SITE/nginx/default.conf" && grep -qF 'default_type text/markdown' "$SITE/nginx/default.conf" && echo yes || echo no)"
 check "no .dockerignore line drops the file" "" \
   "$(grep -E 'SKILL\.md|^\*\.md$|^public$' "$SITE/.dockerignore" || true)"
 

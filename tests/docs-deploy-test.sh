@@ -12,7 +12,7 @@ check() {
 
 echo "docs deploy:"
 
-for f in "Dockerfile" "nginx.conf" "config/deploy.yml"; do
+for f in "Dockerfile" "nginx/default.conf" "config/deploy.yml"; do
   got="missing"
   [[ -f "$SITE/$f" ]] && got="present"
   check "$f exists" "present" "$got"
@@ -33,7 +33,7 @@ grep -q 'staticGET' "$SITE/app/api/search/route.ts" 2>/dev/null && got="yes"
 check "the search route exports a static GET" "yes" "$got"
 
 got="no"
-grep -qE 'location = / \{ return 308 https://omarchy4mac\.dividendsolo\.com/docs; \}' "$SITE/nginx.conf" 2>/dev/null && got="yes"
+grep -qE 'location = / \{ return 308 https://omarchy4mac\.dividendsolo\.com/docs; \}' "$SITE/nginx/default.conf" 2>/dev/null && got="yes"
 check "the root sends a permanent redirect to /docs" "yes" "$got"
 
 got=$(grep -E '^service:' "$SITE/config/deploy.yml" 2>/dev/null | awk '{print $2}')
@@ -47,7 +47,7 @@ got=$(grep -A3 'healthcheck:' "$SITE/config/deploy.yml" 2>/dev/null | grep 'path
 check "the healthcheck path is set" "/up" "${got:-none}"
 
 got="no"
-grep -q 'location = /up' "$SITE/nginx.conf" 2>/dev/null && got="yes"
+grep -q 'location = /up' "$SITE/nginx/default.conf" 2>/dev/null && got="yes"
 check "nginx answers the healthcheck" "yes" "$got"
 
 got="no"
@@ -74,6 +74,11 @@ for fact in 'omarchy4mac-docs' 'pull-deploy' 'docs-site/config/deploy.yml'; do
   grep -q "$fact" "$ROOT/CONTEXT.md" || named="no"
 done
 check "CONTEXT.md says how the docs site deploys" "yes" "$named"
+
+for entry in node_modules .next .git .worktrees .artifacts coverage; do
+  check ".dockerignore keeps $entry out of the build context" 1 \
+    "$(grep -cxF "$entry" "$SITE/.dockerignore")"
+done
 
 if (( fails )); then echo "FAIL: $fails check(s)"; exit 1; fi
 echo "PASS"

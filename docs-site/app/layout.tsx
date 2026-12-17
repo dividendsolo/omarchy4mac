@@ -22,7 +22,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={inter.className} suppressHydrationWarning>
       <head>
-        <script defer src="https://analytics.dividendsolo.com/a/script.js" data-site="omarchy4mac.dividendsolo.com" />
+        <script defer src="/_a/script.js" data-site="omarchy4mac.dividendsolo.com" />
       </head>
       <body className="flex flex-col min-h-screen">
         <RootProvider>{children}</RootProvider>

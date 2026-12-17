@@ -4,5 +4,9 @@ node_modules
 out
 .git
 .env*.local
+.kamal
+.artifacts
+.worktrees
+coverage
 next-env.d.ts
 *.tsbuildinfo
