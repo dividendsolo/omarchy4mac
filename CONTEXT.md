@@ -360,7 +360,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - Deployment: the docs site is the Kamal app `omarchy4mac-docs` on ezio, built
   from `docs-site/` as a static export (`docs-site/Dockerfile`,
   `docs-site/nginx.conf`, `docs-site/config/deploy.yml`) and served at
-  https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. ezio
+  https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel. nginx
+  answers the root with a 308 to https://omarchy4mac.dividendsolo.com/docs;
+  there is no root page or stub file. ezio
   deploys it from `main`: agent-stack's pull-deploy carries it in
   `vps/config/apps.json` and `PULL_APPS` (agent-stack#560), so a merge to
   `main` puts the site live with no hand deploy, and the deploy tool's
