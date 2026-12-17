@@ -12,11 +12,17 @@ check() {
 
 echo "docs deploy:"
 
-for f in "Dockerfile" "nginx.conf" "config/deploy.yml" "public/index.html"; do
+for f in "Dockerfile" "nginx.conf" "config/deploy.yml"; do
   got="missing"
   [[ -f "$SITE/$f" ]] && got="present"
   check "$f exists" "present" "$got"
 done
+
+check "the root stub page is gone" "absent" \
+  "$([[ -e "$SITE/public/index.html" ]] && echo present || echo absent)"
+
+check "next.config carries no dead redirect" 0 \
+  "$(grep -c 'async redirects' "$SITE/next.config.mjs")"
 
 got="no"
 grep -q "output: 'export'" "$SITE/next.config.mjs" 2>/dev/null && got="yes"
@@ -27,8 +33,8 @@ grep -q 'staticGET' "$SITE/app/api/search/route.ts" 2>/dev/null && got="yes"
 check "the search route exports a static GET" "yes" "$got"
 
 got="no"
-grep -q 'url=/docs' "$SITE/public/index.html" 2>/dev/null && got="yes"
-check "the root page sends a reader to /docs" "yes" "$got"
+grep -qE 'location = / \{ return 308 https://omarchy4mac\.dividendsolo\.com/docs; \}' "$SITE/nginx.conf" 2>/dev/null && got="yes"
+check "the root sends a permanent redirect to /docs" "yes" "$got"
 
 got=$(grep -E '^service:' "$SITE/config/deploy.yml" 2>/dev/null | awk '{print $2}')
 check "the Kamal service is named" "omarchy4mac-docs" "${got:-none}"

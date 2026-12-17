@@ -12,8 +12,8 @@ check() {
 
 echo "docs front page:"
 check "there is no front page" no "$([[ -e "$SITE/app/(home)" ]] && echo yes || echo no)"
-check "/ redirects to /docs" 1 \
-  "$(grep -cE "source: '/', destination: '/docs'" "$SITE/next.config.mjs")"
+check "/ redirects to /docs with a permanent redirect" 1 \
+  "$(grep -cE 'location = / \{ return 308 https://omarchy4mac\.dividendsolo\.com/docs; \}' "$SITE/nginx.conf")"
 check "the first docs page opens on the desktop screenshot" "/omarchy4mac-desktop.webp" \
   "$(awk '/^---$/ { fm++; next } fm >= 2 && NF { print; exit }' "$SITE/content/docs/index.mdx" |
      sed -nE 's/^!\[[^]]*\]\(([^)]+)\).*/\1/p')"
