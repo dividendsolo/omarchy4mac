@@ -7,13 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-17
 
-- The docs site counts its own visits. The tracker loads from
-  `https://omarchy4mac.dividendsolo.com/_a/script.js` instead of
-  `analytics.dividendsolo.com`, and nginx forwards `/_a/` and `/a/` to the
-  counter container over the internal Kamal network with the visitor's
-  address, the visitor's country and the shared secret, and with the visitor's
-  cookie and authorization dropped (`docs-site/nginx/default.conf`,
-  `docs-site/.kamal/secrets`, `tests/docs-analytics-test.sh`).
+- The docs site counts its own visits. The tracker loads from the site's own
+  address, `/_a/script.js`, instead of `analytics.dividendsolo.com`, and nginx
+  forwards `/_a/` and `/a/` to the counter container over the internal Kamal
+  network with the visitor's address, the visitor's country and the shared
+  secret, and with the visitor's cookie and authorization dropped
+  (`docs-site/nginx/default.conf`, `docs-site/.kamal/secrets`,
+  `tests/docs-analytics-test.sh`).
 
 ## 2026-12-14
 
