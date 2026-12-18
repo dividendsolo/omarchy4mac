@@ -236,6 +236,16 @@ sketchybar --add item tailscale right \
                  click_script='open -a Tailscale' \
            --subscribe tailscale system_woke wifi_change
 
+for drive in $(bash "$PLUGIN_DIR/drives.sh" --list 2>/dev/null); do
+  sketchybar --add item "$drive" right \
+             --set "$drive" \
+                   drawing=off \
+                   update_freq=5 \
+                   script="$PLUGIN_DIR/drives.sh" \
+                   click_script="\"$PLUGIN_DIR/drives.sh\" --open $drive" \
+             --subscribe "$drive" front_app_switched system_woke
+done
+
 sketchybar --add item bluetooth right \
            --set bluetooth \
                  update_freq=60 \

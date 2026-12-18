@@ -40,7 +40,7 @@ local bindings = {
   { "CTRL + ALT + BACKSPACE",   "Close all windows but current" },
   { "ALT + S",                  "Toggle floating / tiling" },
   { "ALT + A",                  "Toggle accordion / tiles (workspace)" },
-  { "ALT + L",                  "Cycle workspace: tiles / accordion / floating" },
+  { "ALT + L",                  "Cycle workspace: tiles / floating / accordion" },
   { "SUPER + ALT + L",          "Cycle workspace layout back" },
   { "ALT + M",                  "Minimize window (to the Dock)" },
   { "ALT + J",                  "Toggle tiles horizontal / vertical" },
@@ -344,11 +344,19 @@ local function caskApp(name, cask, bundle)
   return {
     text = name,
     sub = "brew install --cask " .. cask,
-    present = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    dim = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    mark = "✓ installed",
     action = function()
       if not hs.application.launchOrFocus(name) then ghostty("brew install --cask " .. cask .. " && open -a " .. name)() end
     end,
   }
+end
+local function appMissing(bundle)
+  return function() return hs.application.pathForBundleID(bundle) == nil end
+end
+local function remove1Password()
+  if hs.application.pathForBundleID("com.1password.1password") == nil then return end
+  ghostty("~/.local/bin/omarchy-remove-1password")()
 end
 local MICROSOFT = {
   { text = "Outlook",    sub = "Microsoft 365 web app", action = webapp("https://outlook.cloud.microsoft/mail/") },
@@ -379,6 +387,7 @@ local D = (function()
 end)()
 local ZSH = hs.fs.attributes(D .. "/zsh/omarchy.zsh") and (D .. "/zsh/omarchy.zsh") or (D .. "/zsh/zshrc")
 local REGION = D .. "/bin/omarchy-region"
+local DEVICE = D .. "/bin/omarchy-device"
 local EDITOR = D .. "/bin/omarchy-editor"
 
 local function editorRows()
@@ -564,12 +573,16 @@ local MENU = {
     }},
     { text = "Monitors", sub = "Displays", action = settings("com.apple.Displays-Settings.extension") },
     { text = "Keybindings", sub = "Edit aerospace.toml", action = nvimEdit(D .. "/aerospace/aerospace.toml") },
-    { text = "Input", sub = "Keyboard", action = settings("com.apple.Keyboard-Settings.extension") },
+    { text = "Input", sub = "Keyboard", children = {
+      preference(DEVICE, "keyboard toprow", "fnkeys", "Top row: function keys", "F1 to F12"),
+      preference(DEVICE, "keyboard toprow", "media", "Top row: media keys", "Brightness, volume, playback"),
+      { text = "Keyboard settings", sub = "macOS Keyboard pane", action = settings("com.apple.Keyboard-Settings.extension") },
+    }},
     { text = "Network", sub = "Wi-Fi", action = settings("com.apple.wifi-settings-extension") },
     { text = "Bluetooth", sub = "Devices", action = settings("com.apple.BluetoothSettings") },
     { text = "Audio", sub = "Sound", action = settings("com.apple.Sound-Settings.extension") },
     { text = "Security", sub = "Privacy & Security", action = settings("com.apple.settings.PrivacySecurity.extension") },
-    { text = "Git", sub = "Sign in to GitHub", present = ghSignedIn, presentText = "✓ signed in", action = gitSignIn },
+    { text = "Git", sub = "Sign in to GitHub", dim = ghSignedIn, mark = "✓ signed in", action = gitSignIn },
     { text = "Sharing", sub = "Sharing settings", action = settings("com.apple.preferences.sharing") },
     { text = "Config", sub = "Edit a config file", children = {
       { text = "AeroSpace", sub = "aerospace.toml", action = nvimEdit(D .. "/aerospace/aerospace.toml") },
@@ -595,11 +608,14 @@ local MENU = {
     }},
   }},
   { text = "Remove", sub = "Remove software", children = {
+    { text = "1Password", sub = "app, vault cache, settings", dim = appMissing("com.1password.1password"),
+      mark = "Not installed", action = remove1Password },
     { text = "Package", sub = "brew uninstall in Ghostty", action = ghostty("brew list --cask; brew list --formula | column; read -p \"brew uninstall: \" q && brew uninstall \"$q\"") },
   }},
   { text = "Update", sub = "Update software and configs", children = {
     { text = "Homebrew", sub = "brew update && upgrade", action = ghostty("brew update && brew upgrade") },
     { text = "macOS", sub = "Software Update", action = settings("com.apple.Software-Update-Settings.extension") },
+    { text = "Password", sub = "Touch ID & Password", action = settings("com.apple.Touch-ID-Settings.extension") },
     { text = "Themes", sub = "theme --sync", action = ghostty("~/.local/bin/theme --sync") },
     { text = "Config", sub = "Reload a service", children = {
       { text = "AeroSpace", sub = "reload-config", action = sh("aerospace reload-config") },
@@ -619,18 +635,19 @@ local MENU = {
   }},
 }
 
-local function flatten(items, path, out)
+local function flatten(items, path, out, depth)
+  depth = depth or 0
   for _, item in ipairs(items) do
     local here = path and (path .. " › " .. item.text) or item.text
-    if item.children then flatten(item.children, here, out)
-    else table.insert(out, { item = item, path = here, action = item.action }) end
+    if item.children then flatten(item.children, here, out, depth + 1)
+    else table.insert(out, { item = item, path = here, action = item.action, depth = depth + 1 }) end
   end
   return out
 end
 
 local function rowText(item, colors)
-  local installed = item.present and item.present()
-  return hs.styledtext.new(item.text, { color = installed and colors.comment or colors.accent, font = { size = 20 } }), installed
+  local dimmed = item.dim and item.dim()
+  return hs.styledtext.new(item.text, { color = dimmed and colors.comment or colors.accent, font = { size = 20 } }), dimmed
 end
 
 local menuChooser
@@ -640,14 +657,14 @@ local function showMenuLevel(items, parents)
   local level = {}
   if #parents > 0 then table.insert(level, { text = (rowText({ text = "‹ Back" }, colors)), subText = parents[#parents].text, back = true }) end
   for i, item in ipairs(items) do
-    local text, installed = rowText(item, colors)
+    local text, dimmed = rowText(item, colors)
     local sub = type(item.sub) == "function" and item.sub() or item.sub
-    table.insert(level, { text = text, subText = installed and (item.presentText or "✓ installed") or sub or "", idx = i })
+    table.insert(level, { text = text, subText = dimmed and (item.mark or "") or sub or "", idx = i })
   end
   local leaves = flatten(items, nil, {})
   local leafRows = {}
   for i, leaf in ipairs(leaves) do
-    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text }
+    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text, depth = leaf.depth }
   end
 
   menuChooser = hs.chooser.new(function(choice)
@@ -675,6 +692,10 @@ local function showMenuLevel(items, parents)
     for _, row in ipairs(leafRows) do
       if (row.name .. " " .. row.subText):lower():find(q, 1, true) then table.insert(hits, row) end
     end
+    table.sort(hits, function(a, b)
+      if a.depth ~= b.depth then return a.depth < b.depth end
+      return a.leaf < b.leaf
+    end)
     menuChooser:choices(hits)
   end)
   menuChooser:choices(level)

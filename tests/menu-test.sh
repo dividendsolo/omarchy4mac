@@ -32,6 +32,7 @@ require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
 local ghAuthToken = 1
 local REGION_SAVED = { measurement = "metric", weekday = "monday", date = "iso", timezone = "America/New_York" }
+local DEVICE_SAVED = "fnkeys"
 hs.execute = function(cmd)
   if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
   if cmd:find("omarchy%-apps") then
@@ -44,6 +45,7 @@ hs.execute = function(cmd)
   if cmd:find("uname %-n") then return "studio\n" end
   local asked = cmd:match("omarchy%-region%s+(.+)$")
   if asked and not asked:find(" ") then return (REGION_SAVED[asked] or "") .. "\n" end
+  if cmd:find("omarchy%-device keyboard toprow$") then return DEVICE_SAVED .. "\n" end
   ran[#ran + 1] = cmd; return ""
 end
 local tasks = {}
@@ -249,6 +251,30 @@ local d = descend({ "Setup", "Region", "Date Format" })
 check("Date Format offers four choices", texts(d.shown) == "ISO (2025-01-31), US (1/31/2025), Day first (31/1/2025), Region default", texts(d.shown))
 searchAll({ { "Metric", "omarchy-region measurement metric" } }, "Setup \226\128\186 Region \226\128\186 Measurement")
 searchAll({ { "Monday", "omarchy-region weekday monday" } }, "Setup \226\128\186 Region \226\128\186 First Day of Week")
+
+local inputRow = row(setup, "Input")
+check("Setup lists Input", inputRow ~= nil, texts(setup.shown))
+local atInput = pick(setup, inputRow)
+check("Setup > Input opens its own level", atInput == "chooser:Setup \226\128\186 Input \226\128\186 ", atInput)
+local input = choosers[#choosers]
+check("Input lists the two top rows and the keyboard pane",
+  texts(input.shown) == "Top row: function keys, Top row: media keys, Keyboard settings", texts(input.shown))
+check("Input checks the top row macOS has now", marked({ "Setup", "Input" }) == "Top row: function keys",
+  marked({ "Setup", "Input" }))
+local topText = row(input, "Top row: media keys").subText
+check("a top row row names what it puts there",
+  topText:find("Brightness, volume, playback", 1, true) ~= nil, topText)
+searchAll({ { "Top row: media keys", "omarchy-device keyboard toprow media" } }, "Setup \226\128\186 Input")
+local pickedTop = pick(input, row(input, "Top row: media keys"))
+check("a top row row runs the device tool",
+  pickedTop == "ran:" .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-device keyboard toprow media", pickedTop)
+local paneInput = pick(input, row(input, "Keyboard settings"))
+check("Keyboard settings opens the macOS pane",
+  paneInput:find("x-apple.systempreferences:com.apple.Keyboard-Settings.extension", 1, true) ~= nil, paneInput)
+DEVICE_SAVED = "media"
+check("Input moves the check to the media row", marked({ "Setup", "Input" }) == "Top row: media keys",
+  marked({ "Setup", "Input" }))
+DEVICE_SAVED = "fnkeys"
 
 local defaults = descend({ "Setup", "Defaults" })
 check("Defaults lists Agent and Editor", texts(defaults.shown) == "Agent, Editor", texts(defaults.shown))
@@ -504,6 +530,36 @@ hotkeys["alt+k"](); hotkeys["alt+k"]()
 check("⌥K runs no command and starts no task", (#ran) == nRan and (#tasks) == nTasks)
 check("⌥K reuses one chooser", (#choosers) == before)
 
+local function searchPaths(query)
+  omarchyMenu()
+  local c = choosers[#choosers]
+  c.query(query)
+  local t = {}
+  for _, r in ipairs(c.shown) do t[#t + 1] = r.subText end
+  return table.concat(t, " | ")
+end
+local aboutHits = searchPaths("about")
+check("search puts the top level About before the nested one",
+  aboutHits == "About | Appearance \226\128\186 Branding \226\128\186 About", aboutHits)
+local barHits = searchPaths("menu bar")
+check("search keeps the menu order for entries at the same depth",
+  barHits == "Appearance \226\128\186 Menu Bar \226\128\186 Hide or Show | Appearance \226\128\186 Menu Bar \226\128\186 Config"
+    .. " | Appearance \226\128\186 Menu Bar \226\128\186 macOS Menu Bar | Trigger \226\128\186 Toggle \226\128\186 Menu Bar", barHits)
+
+local update = descend({ "Update" })
+check("Update lists Homebrew, macOS, Password, Themes, Config",
+  texts(update.shown) == "Homebrew, macOS, Password, Themes, Config", texts(update.shown))
+local pwRow
+for _, r in ipairs(update.shown) do if r.text == "Password" then pwRow = r end end
+check("Password names the Touch ID & Password pane",
+  pwRow ~= nil and pwRow.subText == "Touch ID & Password", pwRow and pwRow.subText)
+local pwDid = pwRow and pick(update, pwRow) or "nothing"
+check("Password opens the Touch ID & Password pane",
+  pwDid == [[ran:export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH; open "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension"]], pwDid)
+check("Password types, reads and stores no password",
+  pwDid:find("osascript", 1, true) == nil and pwDid:find("security", 1, true) == nil
+    and pwDid:find("keystroke", 1, true) == nil, pwDid)
+
 local cfg = os.getenv("HOME") .. "/.hammerspoon/init.lua"
 local whole = io.open(arg[1]):read("*a")
 local function reloadWith(text)
@@ -517,6 +573,33 @@ end
 check("reload runs on a whole init.lua", reloadWith(whole))
 check("reload is refused on a half-written init.lua", not reloadWith(whole:sub(1, math.floor(#whole / 2))))
 check("reload is refused on an empty init.lua", not reloadWith(""))
+
+local function findRow(items, name)
+  for _, r in ipairs(items) do if r.text == name then return r end end
+end
+local ONE_PASSWORD = "com.1password.1password"
+local onePasswordPath = "/Applications/1Password.app"
+local plainBundlePath = hs.application.pathForBundleID
+hs.application.pathForBundleID = function(id) return id == ONE_PASSWORD and onePasswordPath or nil end
+styled = {}
+local remove = descend({ "Remove" })
+check("Remove lists 1Password then Package", texts(remove.shown) == "1Password, Package", texts(remove.shown))
+local op = findRow(remove.shown, "1Password")
+check("an installed 1Password is not dimmed", op ~= nil and not dimmed("1Password"), op and op.subText)
+check("Remove › 1Password names what it deletes", op ~= nil and op.subText == "app, vault cache, settings", op and op.subText)
+local opRan = (#ran)
+local opDid = op and pick(remove, op) or "nothing"
+check("Remove › 1Password runs the helper", opDid:find("~/.local/bin/omarchy-remove-1password", 1, true) ~= nil, opDid)
+onePasswordPath = nil
+styled = {}
+remove = descend({ "Remove" })
+op = findRow(remove.shown, "1Password")
+check("an absent 1Password is dimmed", op ~= nil and dimmed("1Password"), op and op.subText)
+check("an absent 1Password reads Not installed", op ~= nil and op.subText == "Not installed", op and op.subText)
+opRan = (#ran)
+opDid = op and pick(remove, op) or "nothing"
+check("an absent 1Password does nothing", (#ran) == opRan, opDid)
+hs.application.pathForBundleID = plainBundlePath
 
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all passed")
