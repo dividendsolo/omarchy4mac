@@ -15,6 +15,7 @@ brew "bun"
 brew "media-control"
 brew "tmux"
 brew "blueutil"
+brew "librsvg"
 brew "duti"
 
 brew "eza"

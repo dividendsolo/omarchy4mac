@@ -15,6 +15,9 @@ printf '#!/bin/bash\ncase "$1" in timezones) printf "America/New_York\\nAsia/Tok
 chmod +x "$CLONE/bin/omarchy-region"
 printf '#!/bin/bash\ncase "$1" in --list) printf "com.apple.TextEdit\\tTextEdit\\ncom.microsoft.VSCode\\tVisual Studio Code\\tcurrent\\n" ;; esac\n' > "$CLONE/bin/omarchy-editor"
 chmod +x "$CLONE/bin/omarchy-editor"
+mkdir -p "$TMP/.local/bin"
+printf '#!/bin/bash\ncase "$1" in\n  list) printf "Arcade\\nOriginal\\nPapercraft\\n" ;;\n  current) printf "Papercraft\\n" ;;\n  set) printf "%%s\\n" "$2" ;;\nesac\n' > "$TMP/.local/bin/omarchy-icons"
+chmod +x "$TMP/.local/bin/omarchy-icons"
 
 HOME="$TMP" CLONE="$CLONE" luajit - "$LUA" <<'LUAEOF'
 local fails = 0
@@ -43,6 +46,9 @@ hs.execute = function(cmd)
   if what then return (SAVED[what] or "") .. "\n" end
   if cmd:find("gh auth token --hostname github.com", 1, true) then return ghAuthToken == 0 and "signed-in\n" or "" end
   if cmd:find("uname %-n") then return "studio\n" end
+  if cmd:match("omarchy%-icons list$") or cmd:match("omarchy%-icons current$") then
+    local shell = io.popen(cmd .. " 2>/dev/null"); local out = shell:read("*a"); shell:close(); return out
+  end
   local asked = cmd:match("omarchy%-region%s+(.+)$")
   if asked and not asked:find(" ") then return (REGION_SAVED[asked] or "") .. "\n" end
   if cmd:find("omarchy%-device keyboard toprow$") then return DEVICE_SAVED .. "\n" end
@@ -97,6 +103,10 @@ check("root has no Style", (", " .. rootText .. ","):find(", Style,", 1, true) =
 
 local EXPECT = {
   { "Theme",            "chooser:Pick a theme…" },
+  { "Icons",            "chooser:Appearance › Icons › ", {
+      { "Arcade",         "omarchy-icons set 'Arcade'" },
+      { "Original",       "omarchy-icons set 'Original'" },
+      { "Papercraft",     "omarchy-icons set 'Papercraft'" } } },
   { "Background",       "ran:~/.local/bin/omarchy-cycle-wallpaper" },
   { "Font",             "com.mitchellh.ghostty/config" },
   { "Menu Bar",         "chooser:Appearance › Menu Bar › ", {

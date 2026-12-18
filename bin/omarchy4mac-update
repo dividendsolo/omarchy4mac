@@ -98,6 +98,9 @@ omarchy_link_bin "$DIR"
 if command -v theme >/dev/null 2>&1; then
   say "Syncing Omarchy themes"
   theme --sync
+  if command -v omarchy-icons >/dev/null 2>&1; then
+    omarchy-icons sync || true
+  fi
 else
   warn "theme is not on PATH, so the themes were not synced; run install.sh once to link it"
 fi
