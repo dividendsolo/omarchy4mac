@@ -69,6 +69,7 @@ bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
 bin/omarchy4mac-update                     pull main, relink the bin scripts, rebuild a changed Swift
                                            helper, theme --sync, reload the launchd agents
 bin/omarchy-apps                            every installed app, its version and its bundle path
+bin/omarchy-remove-1password [--list]       the 1Password delete list, and its removal
 bin/no-comments                            the comment ban over every tracked file
 tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --email <e>
                                            rewrite an identity domain out of every ref; --push
@@ -297,6 +298,23 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   passes `--keep-settings` to `bin/omarchy-chromium-setup`. A first install
   still sets those defaults. `OMARCHY_HEX` points `configure_hex` at another
   Hex binary, which is how `tests/install-rerun-test.sh` drives it.
+- `Menu › Remove › 1Password` (Omarchy 4.6.1) is `bin/omarchy-remove-1password`:
+  it prints every path it deletes, asks `y/N`, quits 1Password, runs
+  `brew uninstall --cask 1password` when Homebrew holds the cask (`1password-cli`
+  too), deletes `/Applications/1Password.app` itself when it is still there (the
+  1password.com download and the App Store make no cask), then deletes the app's
+  group container, its three containers, application
+  support, cache, preferences plist, and the CLI's `~/.config/op` and
+  `~/.1password`. `--list` prints the same paths and deletes nothing, and the
+  helper reads `HOME`, so a test points it at a stub tree. A Mac without
+  `/Applications/1Password.app` shows the row dimmed, `Not installed`, and the
+  row does nothing. A menu row is dimmed by its `dim` function and shows its
+  `mark` while dimmed, which is how an Install row reads `✓ installed` and this
+  Remove row reads `Not installed`. After the delete the helper checks the app
+  and every path again: each one still there prints as `left <path>` and the
+  helper exits 1, and the "gone" line prints only when nothing is left.
+  `OMARCHY_APPLICATIONS` points the helper at another Applications folder, so
+  `tests/remove-1password-test.sh` stubs it; that test holds the delete list.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
@@ -354,6 +372,15 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Setup > Input` (Omarchy 4.6) is `bin/omarchy-device`: `keyboard toprow`
+  prints `fnkeys` or `media`, and the same word with `fnkeys` or `media` writes
+  the global `com.apple.keyboard.fnState` (`true` is F1 to F12) and runs
+  `activateSettings -u`, so the top row changes without a logout. A bare
+  `keyboard toprow` reads the same default the menu's check shows. `DEFAULTS`
+  and `ACTIVATE_SETTINGS` name other binaries, the way `DEFAULTS` does in
+  `bin/omarchy-gestures`, so `tests/device-test.sh` drives the read and the
+  write against a stub and the live Mac setting is never flipped. The menu's
+  third row opens the macOS Keyboard pane.
 - `Update › Password` (Omarchy 4.6) opens the Mac's Touch ID & Password pane,
   `x-apple.systempreferences:com.apple.Touch-ID-Settings.extension`, which
   changes the signed-in account's password and keeps the FileVault disk
