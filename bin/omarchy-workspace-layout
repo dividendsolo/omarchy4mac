@@ -31,11 +31,11 @@ case "$1" in
       current=${current#*_}
     fi
     case $1:$current in
-      back:tiles) next=floating ;;
-      back:floating) next=accordion ;;
+      back:tiles) next=accordion ;;
+      back:accordion) next=floating ;;
       back:*) next=tiles ;;
-      *:tiles) next=accordion ;;
-      *:accordion) next=floating ;;
+      *:tiles) next=floating ;;
+      *:floating) next=accordion ;;
       *) next=tiles ;;
     esac
     apply "$ws" "$next"

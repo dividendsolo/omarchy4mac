@@ -22,6 +22,18 @@ maintainer's Mac runs from a clone of it, the same as yours.
   set and keeps the pick; a new app's own icon is used until the set gains a
   template for it (`tests/icons-test.sh`). `install.sh` and
   `omarchy4mac-update` fetch the sets, and `librsvg` is in the Brewfile.
+
+- Update carries a Password row, as Omarchy 4.6's Update > Password does. The
+  row sits between macOS and Themes and opens the Mac's Touch ID & Password
+  pane, which changes the signed-in account's login password and keeps the
+  FileVault disk password in step. The row runs one `open` and never types,
+  reads or stores a password (`tests/menu-test.sh`).
+
+- The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
+  then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
+  two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
+  still held 4.5's tiles, accordion, floating
+  (`tests/workspace-layout-test.sh`).
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
@@ -53,6 +65,12 @@ maintainer's Mac runs from a clone of it, the same as yours.
   secret, and with the visitor's cookie and authorization dropped
   (`docs-site/nginx/default.conf`, `docs-site/.kamal/secrets`,
   `tests/docs-analytics-test.sh`).
+- Installed before December 7? Run the install command once to turn on daily
+  updates. `omarchy4mac-update` and its `com.omarchy-mac.update` launchd agent
+  (omarchy4mac#214, omarchy4mac#215) arrived on December 7 and only
+  `install.sh` loads the agent, so an install from before that date never
+  fetches new code:
+  `curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/install.sh | bash`.
 
 ## 2026-12-14
 

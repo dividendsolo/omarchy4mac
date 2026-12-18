@@ -40,7 +40,7 @@ local bindings = {
   { "CTRL + ALT + BACKSPACE",   "Close all windows but current" },
   { "ALT + S",                  "Toggle floating / tiling" },
   { "ALT + A",                  "Toggle accordion / tiles (workspace)" },
-  { "ALT + L",                  "Cycle workspace: tiles / accordion / floating" },
+  { "ALT + L",                  "Cycle workspace: tiles / floating / accordion" },
   { "SUPER + ALT + L",          "Cycle workspace layout back" },
   { "ALT + M",                  "Minimize window (to the Dock)" },
   { "ALT + J",                  "Toggle tiles horizontal / vertical" },
@@ -618,6 +618,7 @@ local MENU = {
   { text = "Update", sub = "Update software and configs", children = {
     { text = "Homebrew", sub = "brew update && upgrade", action = ghostty("brew update && brew upgrade") },
     { text = "macOS", sub = "Software Update", action = settings("com.apple.Software-Update-Settings.extension") },
+    { text = "Password", sub = "Touch ID & Password", action = settings("com.apple.Touch-ID-Settings.extension") },
     { text = "Themes", sub = "theme --sync", action = ghostty("~/.local/bin/theme --sync") },
     { text = "Config", sub = "Reload a service", children = {
       { text = "AeroSpace", sub = "reload-config", action = sh("aerospace reload-config") },
@@ -639,12 +640,13 @@ local MENU = {
 
 local function kids(item) return type(item.children) == "function" and item.children() or item.children end
 
-local function flatten(items, path, out)
+local function flatten(items, path, out, depth)
+  depth = depth or 0
   for _, item in ipairs(items) do
     local here = path and (path .. " › " .. item.text) or item.text
     local down = kids(item)
-    if down then flatten(down, here, out)
-    else table.insert(out, { item = item, path = here, action = item.action }) end
+    if down then flatten(down, here, out, depth + 1)
+    else table.insert(out, { item = item, path = here, action = item.action, depth = depth + 1 }) end
   end
   return out
 end
@@ -668,7 +670,7 @@ local function showMenuLevel(items, parents)
   local leaves = flatten(items, nil, {})
   local leafRows = {}
   for i, leaf in ipairs(leaves) do
-    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text }
+    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text, depth = leaf.depth }
   end
 
   menuChooser = hs.chooser.new(function(choice)
@@ -697,6 +699,10 @@ local function showMenuLevel(items, parents)
     for _, row in ipairs(leafRows) do
       if (row.name .. " " .. row.subText):lower():find(q, 1, true) then table.insert(hits, row) end
     end
+    table.sort(hits, function(a, b)
+      if a.depth ~= b.depth then return a.depth < b.depth end
+      return a.leaf < b.leaf
+    end)
     menuChooser:choices(hits)
   end)
   menuChooser:choices(level)

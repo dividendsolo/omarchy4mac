@@ -195,6 +195,11 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   bar (2026-11-24: the per-monitor count from Omarchy 4.5 sent `alt-1` to
   workspace 2 on the right monitor and 4 on the laptop). `config-version 2` lists
   the bound workspaces instead of guessing them from the bindings.
+- `⌥L` cycles the focused workspace tiles, then floating, then accordion, and
+  `⌘⌥L` walks that ring backwards: Omarchy 4.6's order for `Super + L`, where
+  4.5 was tiles, accordion, floating. `bin/omarchy-workspace-layout` holds the
+  ring, and the docs key table, the Hammerspoon cheat sheet and
+  `tests/workspace-layout-test.sh` hold the order.
 - Workspace homes, each with its fallback order when a monitor is missing:
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
@@ -317,6 +322,10 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- The Omarchy menu search (⌘⇧Space) lists a top level match above a nested
+  match, and keeps the menu's own order for entries at the same depth. Each
+  flattened leaf carries its depth from the shown level, and the hits sort by
+  depth then leaf index. `tests/menu-test.sh` holds both orders.
 - `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
   front window folder when Finder is front: `bin/omarchy-terminal` reads the
   front app's bundle id with its pid in one AeroSpace call, so `osascript` (and
@@ -367,6 +376,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Update › Password` (Omarchy 4.6) opens the Mac's Touch ID & Password pane,
+  `x-apple.systempreferences:com.apple.Touch-ID-Settings.extension`, which
+  changes the signed-in account's password and keeps the FileVault disk
+  password in step, as Omarchy's Update > Password does. The row sits between
+  macOS and Themes, runs one `open`, and never types, reads or stores a
+  password. `tests/menu-test.sh` holds the row, its sub text and its command.
 - `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
   editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
   Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with
