@@ -35,6 +35,7 @@ require = function() return stub() end
 local SAVED = { transparency = "glassy", corners = "sharp" }
 local ghAuthToken = 1
 local REGION_SAVED = { measurement = "metric", weekday = "monday", date = "iso", timezone = "America/New_York" }
+local DEVICE_SAVED = "fnkeys"
 hs.execute = function(cmd)
   if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
   if cmd:find("omarchy%-apps") then
@@ -50,6 +51,7 @@ hs.execute = function(cmd)
   end
   local asked = cmd:match("omarchy%-region%s+(.+)$")
   if asked and not asked:find(" ") then return (REGION_SAVED[asked] or "") .. "\n" end
+  if cmd:find("omarchy%-device keyboard toprow$") then return DEVICE_SAVED .. "\n" end
   ran[#ran + 1] = cmd; return ""
 end
 local tasks = {}
@@ -259,6 +261,30 @@ local d = descend({ "Setup", "Region", "Date Format" })
 check("Date Format offers four choices", texts(d.shown) == "ISO (2025-01-31), US (1/31/2025), Day first (31/1/2025), Region default", texts(d.shown))
 searchAll({ { "Metric", "omarchy-region measurement metric" } }, "Setup \226\128\186 Region \226\128\186 Measurement")
 searchAll({ { "Monday", "omarchy-region weekday monday" } }, "Setup \226\128\186 Region \226\128\186 First Day of Week")
+
+local inputRow = row(setup, "Input")
+check("Setup lists Input", inputRow ~= nil, texts(setup.shown))
+local atInput = pick(setup, inputRow)
+check("Setup > Input opens its own level", atInput == "chooser:Setup \226\128\186 Input \226\128\186 ", atInput)
+local input = choosers[#choosers]
+check("Input lists the two top rows and the keyboard pane",
+  texts(input.shown) == "Top row: function keys, Top row: media keys, Keyboard settings", texts(input.shown))
+check("Input checks the top row macOS has now", marked({ "Setup", "Input" }) == "Top row: function keys",
+  marked({ "Setup", "Input" }))
+local topText = row(input, "Top row: media keys").subText
+check("a top row row names what it puts there",
+  topText:find("Brightness, volume, playback", 1, true) ~= nil, topText)
+searchAll({ { "Top row: media keys", "omarchy-device keyboard toprow media" } }, "Setup \226\128\186 Input")
+local pickedTop = pick(input, row(input, "Top row: media keys"))
+check("a top row row runs the device tool",
+  pickedTop == "ran:" .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-device keyboard toprow media", pickedTop)
+local paneInput = pick(input, row(input, "Keyboard settings"))
+check("Keyboard settings opens the macOS pane",
+  paneInput:find("x-apple.systempreferences:com.apple.Keyboard-Settings.extension", 1, true) ~= nil, paneInput)
+DEVICE_SAVED = "media"
+check("Input moves the check to the media row", marked({ "Setup", "Input" }) == "Top row: media keys",
+  marked({ "Setup", "Input" }))
+DEVICE_SAVED = "fnkeys"
 
 local defaults = descend({ "Setup", "Defaults" })
 check("Defaults lists Agent and Editor", texts(defaults.shown) == "Agent, Editor", texts(defaults.shown))

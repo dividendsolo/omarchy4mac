@@ -7,6 +7,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- The top row starts on the media keys, as Omarchy 4.6 does, and one command
+  puts the function keys back. `omarchy-device keyboard toprow fnkeys` writes
+  the Mac's own keyboard default and applies it without a logout; `media`
+  returns the brightness and volume keys, and a bare `keyboard toprow` prints
+  which one is in force now. Setup > Input lists both rows with a mark on the
+  active one, and still opens the macOS Keyboard settings
+  (`bin/omarchy-device`, `tests/device-test.sh`).
+
 - The ⌘⌥Space launcher draws an icon on every row, in the colours of the
   current theme: the icon of the set in use, or the app's own icon when the
   set has no template for it. `bin/omarchy-icons` ports Omarchy 4.6.1's sets,
