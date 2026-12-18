@@ -11,11 +11,11 @@ check() {
 
 line() { grep -n "$1" "$ROOT/install.sh" | head -1 | cut -d: -f1; }
 
-PERM="$(line '^say "One manual step: Accessibility for AeroSpace and Hammerspoon"$')"
+PERM="$(line '^ *say "One manual step: Accessibility for AeroSpace and Hammerspoon"$')"
 [[ -n "$PERM" ]] || { echo "FAIL: no Accessibility step in install.sh"; exit 1; }
 
 echo "Nothing starts AeroSpace or Hammerspoon before the Accessibility switches are on (omarchy4mac#111):"
-for pat in '^say "Loading launchd agents"$' 'open -a Hammerspoon' 'open -a AeroSpace'; do
+for pat in '^say "Loading launchd agents"$' '^ *start_hammerspoon$' 'open -a AeroSpace'; do
   at="$(line "$pat")"
   if [[ -n "$at" && "$at" -gt "$PERM" ]]; then
     echo "  ok    $pat runs after the Accessibility step"

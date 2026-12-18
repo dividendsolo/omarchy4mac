@@ -5,6 +5,16 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-18
+
+- Rerunning `install.sh` no longer changes a setting you chose, and no longer
+  opens a window. The installer sets Hex's dictation shortcut, the Dock and
+  menu-bar defaults and the Chromium scrollbar preference on a first install
+  only; a Mac that already has omarchy4mac keeps what it has. A running
+  Hammerspoon reloads its config instead of being opened, and the Accessibility
+  step is skipped while both switches are still on
+  (`tests/install-rerun-test.sh`).
+
 ## 2026-12-17
 
 - The docs site counts its own visits. The tracker loads from the site's own

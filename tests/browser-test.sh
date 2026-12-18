@@ -104,6 +104,8 @@ check "a browser that is not installed gets nothing" no "$([[ -e "$AS/Google/Chr
 check "overlay scrollbars for each installed browser, and only those" \
   "defaults write com.brave.Browser AppleShowScrollBars -string WhenScrolling
 defaults write net.imput.helium AppleShowScrollBars -string WhenScrolling" "$(cat "$LOG")"
+: >"$LOG"; "$BIN_DIR/omarchy-chromium-setup" --keep-settings >/dev/null
+check "--keep-settings leaves the scrollbar preference alone" "" "$(cat "$LOG")"
 echo '{"name":"com.8bit.bitwarden","path":"vendor"}' >"$AS/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.8bit.bitwarden.json"
 "$BIN_DIR/omarchy-chromium-setup" >/dev/null
 check "a second run keeps the host a vendor wrote" '{"name":"com.8bit.bitwarden","path":"vendor"}' \

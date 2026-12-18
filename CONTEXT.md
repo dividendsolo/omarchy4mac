@@ -251,7 +251,20 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   dialog outlives the app, so the permission has to come first. macOS lists an
   app in that pane only after it has run once, so the step says to add a
   missing app with + from /Applications. The launchd agent starts AeroSpace
-  right after the step, and the step starts Hammerspoon.
+  right after the step, and the step starts Hammerspoon. `accessibility_granted`
+  skips the step on a Mac that already has omarchy4mac (`originals/values.json`
+  is there) unless Hammerspoon is running and answers `hs.accessibilityState()`
+  with false, so a rerun never reopens System Settings for two switches that
+  are still on. A first install always asks.
+- A rerun sets no setting the user chose (omarchy4mac#230).
+  `~/.local/state/omarchy4mac/originals/values.json` is what tells `install.sh`
+  that a Mac already has omarchy4mac (the `CONFIGURED` flag). With it there,
+  the installer writes no Hex setting (`configure_hex` sets `dictation_hotkey
+  right-option` and `shortcut_mode hold` on the first install only), no Dock,
+  menu-bar or desktop-widget default, and no Chromium scrollbar preference: it
+  passes `--keep-settings` to `bin/omarchy-chromium-setup`. A first install
+  still sets those defaults. `OMARCHY_HEX` points `configure_hex` at another
+  Hex binary, which is how `tests/install-rerun-test.sh` drives it.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
@@ -316,7 +329,10 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and
-  Hammerspoon answers `hs`. Hammerspoon posts no synthetic event: posting one
+  Hammerspoon answers `hs`. A rerun starts Hammerspoon through
+  `start_hammerspoon`, which reloads a running Hammerspoon (`hs -c
+  'hs.reload()'`) instead of opening it, so no console window appears; only a
+  stopped Hammerspoon is opened. Hammerspoon posts no synthetic event: posting one
   asks macOS for the Accessibility (Events) permission, which a fresh Mac asks
   with a dialog, so the Ghostty reload uses Ghostty's own Reload Configuration
   menu item alone.

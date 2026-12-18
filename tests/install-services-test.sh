@@ -10,6 +10,7 @@ check() {
 }
 
 STEP="$(sed -n '/^say "Starting services"$/,/^HEX=/p' "$ROOT/install.sh" | sed '$d')"
+HELPERS="$(sed -n '/^start_hammerspoon() {/,/^}/p' "$ROOT/install.sh")"
 [[ -n "$STEP" ]] || { echo "FAIL: no Starting services step in install.sh"; exit 1; }
 
 TMP="$(mktemp -d)"
@@ -36,7 +37,9 @@ run_step() {
   : >"$LOG"
   PATH="$STUBS:/usr/bin:/bin" HOME="$TMP" DRY="$1" bash -c "
 say() { echo \"==> \$*\"; }
+warn() { echo \"  ! \$*\"; }
 run() { if [ \"\$DRY\" = 1 ]; then echo \"    would: \$*\"; else \"\$@\"; fi; }
+$HELPERS
 $STEP" 2>&1
 }
 
@@ -65,7 +68,7 @@ out="$(run_step 1)"
 check "the dry run says what it would do" "==> Starting services
     would: brew services restart sketchybar
     would: brew services restart borders
-    would: open -a Hammerspoon
+    would: reload Hammerspoon if it is running, otherwise launch it
     would: reload AeroSpace if it is running, otherwise launch it" "$out"
 check "the dry run calls nothing" "" "$(cat "$LOG")"
 

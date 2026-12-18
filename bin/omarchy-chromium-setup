@@ -1,4 +1,6 @@
 #!/bin/zsh
+KEEP_SETTINGS=0
+[[ "${1:-}" == "--keep-settings" ]] && KEEP_SETTINGS=1
 AS="$HOME/Library/Application Support"
 browsers=(
   "com.google.Chrome|Google/Chrome"
@@ -33,7 +35,9 @@ for host in $hosts; do
   done
 done
 
-for b in $installed; do
-  defaults write "${b%%|*}" AppleShowScrollBars -string WhenScrolling
-done
+if [[ $KEEP_SETTINGS == 0 ]]; then
+  for b in $installed; do
+    defaults write "${b%%|*}" AppleShowScrollBars -string WhenScrolling
+  done
+fi
 echo "Chromium browsers set up: ${#installed}"
