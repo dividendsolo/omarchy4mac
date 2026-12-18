@@ -1,0 +1,545 @@
+#!/usr/bin/python3
+"""The app launcher's icons, drawn in the current theme's colours.
+
+  omarchy-icons list                 the icon sets, one per line
+  omarchy-icons current              the set in use, Papercraft unless picked
+  omarchy-icons set <name>           pick a set, fetching it if it is not here
+  omarchy-icons sync                 fetch the sets from Omarchy 4.6.1
+  omarchy-icons palette [theme]      the colour roles an icon is drawn from
+  omarchy-icons render <bundle> ...  one line per bundle: the PNG this set
+                                     draws it with, or - for the bundle's own
+                                     icon, which the launcher reads with
+                                     hs.image.iconForFile
+
+The sets are Omarchy's own: Original keeps the macOS icon of each app,
+Papercraft and Arcade fill their {{ icon_... }} templates with the roles this
+script derives from the theme, so every icon follows a theme switch. A set
+comes from omacom/omarchy at the commit in OMARCHY_ICONS_COMMIT and lands in
+~/.config/omarchy/icons, the folder upstream reads its own sets from; set and
+sync are the only commands that use the network, so an open launcher never
+waits on it. A template is looked up by the bundle's identifier, then by the
+app's name in dashes, then by the longest of those as a prefix, so Slack.app
+draws the slack icon and an app with no template keeps the icon of its bundle.
+Rendered PNGs are cached per theme and set, and drawn again when the template
+or the theme's colors.toml is newer.
+
+Runs on macOS's /usr/bin/python3 (3.9) and needs rsvg-convert (librsvg).
+"""
+
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HOME = os.path.expanduser("~")
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+SETS = ("original", "papercraft", "arcade")
+SETS_DIR = os.path.join(HOME, ".config", "omarchy", "icons")
+STATE = os.path.join(HOME, ".local", "state", "omarchy4mac", "icons")
+CACHE = os.path.join(HOME, ".cache", "omarchy4mac", "icons")
+THEMES = os.path.join(HOME, ".config", "theme-switcher")
+PIN_FILE = os.path.join(ROOT, "OMARCHY_ICONS_COMMIT")
+SOURCE = "https://github.com/omacom/omarchy.git"
+SIZE = 128
+ROLES = ("icon_main", "icon_main_end", "icon_mark", "icon_paper", "icon_body",
+         "icon_edge", "icon_ink", "icon_shadow", "icon_contrast", "icon_red", "icon_orange")
+HUES = ("red", "orange", "yellow", "green", "cyan", "blue", "magenta",
+        "bright_red", "bright_yellow", "bright_green", "bright_cyan",
+        "bright_blue", "bright_magenta")
+ALIASES = {
+  "brave-browser": "brave-desktop",
+  "discord": "omarchy-discord",
+  "visual-studio-code": "vscode",
+}
+SETTING = re.compile(r"^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$")
+USAGE = """usage: omarchy-icons list
+       omarchy-icons current
+       omarchy-icons set <original|papercraft|arcade>
+       omarchy-icons sync
+       omarchy-icons palette [theme]
+       omarchy-icons render <bundle> ..."""
+
+
+def die(message):
+  sys.stderr.write("omarchy-icons: " + message + "\n")
+  raise SystemExit(2)
+
+
+def title(name):
+  return name[:1].upper() + name[1:]
+
+
+def safe_name(name):
+  return name if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name or "") else ""
+
+
+def known_sets():
+  found = set(SETS)
+  try:
+    for entry in os.listdir(SETS_DIR):
+      if safe_name(entry) and os.path.isdir(os.path.join(SETS_DIR, entry)):
+        found.add(entry.lower())
+  except OSError:
+    pass
+  return sorted(found)
+
+
+def current_set():
+  try:
+    with open(STATE, encoding="utf-8") as handle:
+      name = handle.read().strip().lower()
+  except OSError:
+    return "papercraft"
+  return name if safe_name(name) == name and name in known_sets() else "papercraft"
+
+
+def current_theme():
+  try:
+    with open(os.path.join(THEMES, "current"), encoding="utf-8") as handle:
+      return safe_name(handle.read().strip())
+  except OSError:
+    return ""
+
+
+def pinned():
+  try:
+    with open(PIN_FILE, encoding="utf-8") as handle:
+      sha = handle.read().strip()
+  except OSError:
+    sha = ""
+  if not re.fullmatch(r"[0-9a-f]{40}", sha):
+    die("no pinned commit in " + PIN_FILE)
+  return sha
+
+
+def synced(sha):
+  try:
+    with open(os.path.join(SETS_DIR, ".commit"), encoding="utf-8") as handle:
+      return handle.read().strip() == sha
+  except OSError:
+    return False
+
+
+def git(args):
+  if not shutil.which("git"):
+    return False
+  return subprocess.run(["git"] + args, stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL, check=False).returncode == 0
+
+
+def fetch():
+  sha = pinned()
+  if synced(sha):
+    return True
+  work = tempfile.mkdtemp(prefix="omarchy-icons.")
+  try:
+    steps = [["init", "--quiet", work],
+             ["-C", work, "remote", "add", "origin", SOURCE],
+             ["-C", work, "fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", sha],
+             ["-C", work, "checkout", "--quiet", "FETCH_HEAD", "--", "icons"]]
+    for step in steps:
+      if not git(step):
+        sys.stderr.write("omarchy-icons: could not fetch the icon sets from " + SOURCE + "\n")
+        return False
+    os.makedirs(SETS_DIR, exist_ok=True)
+    for name in SETS:
+      source = os.path.join(work, "icons", name)
+      target = os.path.join(SETS_DIR, name)
+      if not os.path.isdir(source):
+        continue
+      os.makedirs(target, exist_ok=True)
+      for entry in os.listdir(source):
+        path = os.path.join(source, entry)
+        if os.path.isfile(path) and not os.path.islink(path):
+          shutil.copyfile(path, os.path.join(target, entry))
+    with open(os.path.join(SETS_DIR, ".commit"), "w", encoding="utf-8") as handle:
+      handle.write(sha + "\n")
+    return True
+  finally:
+    shutil.rmtree(work, ignore_errors=True)
+
+
+def normalize(color):
+  color = color.strip()
+  if re.fullmatch(r"#[0-9A-Fa-f]{6}", color) or re.fullmatch(r"#[0-9A-Fa-f]{8}", color):
+    return color[:7]
+  if re.fullmatch(r"0x[0-9A-Fa-f]{8}", color):
+    return "#" + color[4:]
+  packed = re.fullmatch(r"[Rr][Gg][Bb][Aa]?\(([0-9A-Fa-f]{6})[0-9A-Fa-f]{0,2}\)", color)
+  if packed:
+    return "#" + packed.group(1)
+  parts = re.fullmatch(r"[Rr][Gg][Bb][Aa]?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[0-9.]+\s*)?\)", color)
+  if parts:
+    return "#" + "".join("%02x" % min(int(value), 255) for value in parts.groups())
+  return color
+
+
+def colors_of(theme):
+  found = {}
+  try:
+    with open(os.path.join(THEMES, "cache", theme, "colors.toml"), encoding="utf-8") as handle:
+      text = handle.read()
+  except OSError:
+    return None
+  for line in text.splitlines():
+    setting = SETTING.match(line)
+    if not setting:
+      continue
+    found[setting.group(1).lower()] = normalize(setting.group(2).strip().strip('"').strip("'"))
+  return found or None
+
+
+def is_hex(color):
+  return bool(color) and bool(re.fullmatch(r"#[0-9A-Fa-f]{6}", color))
+
+
+def channel(color, at):
+  return int(color[at:at + 2], 16) / 255.0
+
+
+def hls(color):
+  red, green, blue = channel(color, 1), channel(color, 3), channel(color, 5)
+  high, low = max(red, green, blue), min(red, green, blue)
+  lightness = (high + low) / 2
+  if high == low:
+    return 0.0, lightness, 0.0
+  spread = high - low
+  strength = spread / (high + low) if lightness <= 0.5 else spread / (2 - high - low)
+  if high == red:
+    angle = (green - blue) / spread
+  elif high == green:
+    angle = 2 + (blue - red) / spread
+  else:
+    angle = 4 + (red - green) / spread
+  angle = (angle / 6) * 360
+  return (angle + 360 if angle < 0 else angle), lightness, strength
+
+
+def hue(color):
+  return hls(color)[0]
+
+
+def light(color):
+  return hls(color)[1]
+
+
+def sat(color):
+  return hls(color)[2]
+
+
+def gap(one, other):
+  step = abs(hue(one) - hue(other))
+  return 360 - step if step > 180 else step
+
+
+def dist(one, other):
+  return sum((channel(one, at) - channel(other, at)) ** 2 for at in (1, 3, 5)) ** 0.5
+
+
+def mix(one, other, part):
+  return "#" + "".join("%02x" % int((channel(one, at) * (1 - part) + channel(other, at) * part) * 255 + 0.5)
+                       for at in (1, 3, 5))
+
+
+def step(p, q, t):
+  if t < 0:
+    t += 1
+  if t > 1:
+    t -= 1
+  if t < 1 / 6:
+    return p + (q - p) * 6 * t
+  if t < 1 / 2:
+    return q
+  if t < 2 / 3:
+    return p + (q - p) * (2 / 3 - t) * 6
+  return p
+
+
+def from_hls(angle, lightness, strength):
+  angle = (angle % 360) / 360
+  if strength == 0:
+    red = green = blue = lightness
+  else:
+    high = lightness * (1 + strength) if lightness < 0.5 else lightness + strength - lightness * strength
+    low = 2 * lightness - high
+    red, green, blue = step(low, high, angle + 1 / 3), step(low, high, angle), step(low, high, angle - 1 / 3)
+  return "#%02x%02x%02x" % tuple(int(value * 255 + 0.5) for value in (red, green, blue))
+
+
+def distinct(color, sits_on, apart, fallback):
+  return color if is_hex(color) and dist(color, sits_on) > apart else fallback
+
+
+def drawn(angle, main):
+  return from_hls(angle, min(max(light(main), 0.5), 0.65), max(sat(main), 0.55))
+
+
+def bare(colors):
+  if any(key.startswith("raw_") for key in colors):
+    named = any(("raw_" + name) in colors for name in HUES)
+    slots = any(("raw_color" + str(slot)) in colors for slot in range(1, 15) if slot not in (7, 8))
+    return not named and not slots
+  if is_hex(colors.get("red")) and dist(colors["red"], colors.get("foreground") or "") > 0.05:
+    return False
+  return not any(is_hex(colors.get(name)) and sat(colors[name]) >= 0.2
+                 and dist(colors[name], colors.get("accent") or "") > 0.05 for name in HUES)
+
+
+def pick(colors, names, low, high, main):
+  for name in names:
+    color = colors.get(name)
+    if is_hex(color) and sat(color) >= 0.12 and low <= hue(color) <= high and gap(color, main) >= 25:
+      return color
+  return ""
+
+
+def vivid(colors, main):
+  best = ""
+  for name in HUES:
+    color = colors.get(name)
+    if (is_hex(color) and sat(color) >= 0.35 and gap(color, main) >= 40
+        and 0.3 <= light(color) <= 0.85 and (best == "" or sat(color) > sat(best))):
+      best = color
+  return best
+
+
+def palette(colors):
+  background, foreground, accent = colors.get("background"), colors.get("foreground"), colors.get("accent")
+  if not (is_hex(background) and is_hex(foreground) and is_hex(accent)):
+    return None
+  if colors.get("mode") == "light":
+    paper = background
+    body = distinct(colors.get("lighter_background"), background, 0.02, mix(background, foreground, 0.06))
+    shadow = mix(distinct(colors.get("dark_background"), background, 0.02,
+                          mix(background, foreground, 0.1)), foreground, 0.35)
+    contrast = foreground
+  else:
+    paper = distinct(colors.get("bright_foreground"), background, 0.3, foreground)
+    body = background
+    shadow = colors.get("darker_background")
+    if not is_hex(shadow) or light(shadow) > light(background) + 0.05:
+      shadow = mix(background, "#000000", 0.5)
+    contrast = shadow
+  if is_hex(colors.get("icon_paper")):
+    paper = colors["icon_paper"]
+  if is_hex(colors.get("icon_body")):
+    body = colors["icon_body"]
+  if is_hex(colors.get("icon_shadow")):
+    shadow = colors["icon_shadow"]
+  if colors.get("mode") != "light":
+    contrast = shadow
+  edge = colors.get("muted") or ""
+  if (not is_hex(edge) or dist(edge, body) <= 0.08 or dist(edge, paper) <= 0.15
+      or dist(edge, foreground) <= 0.05):
+    edge = mix(body, foreground, 0.25)
+  ink = colors.get("dark_foreground") or ""
+  if not is_hex(ink) or dist(ink, paper) <= 0.15:
+    ink = mix(paper, body, 0.55)
+  main = accent
+  if (sat(main) < 0.2 or dist(main, paper) <= 0.25) and is_hex(colors.get("blue")):
+    main = colors["blue"]
+  if is_hex(colors.get("icon_main")):
+    main = colors["icon_main"]
+  mark = pick(colors, ("bright_magenta", "magenta"), 245, 290, main)
+  if mark == "":
+    mark = pick(colors, ("yellow", "bright_yellow", "green", "orange"), 30, 55, main)
+  if mark == "":
+    mark = vivid(colors, main)
+  if mark == "" and bare(colors) and sat(main) >= 0.2:
+    mark = from_hls(hue(main) + 40, light(main), sat(main))
+  if mark == "":
+    mark = mix(foreground, edge, 0.5)
+  if is_hex(colors.get("icon_mark")):
+    mark = colors["icon_mark"]
+  red = colors.get("red") or ""
+  if not is_hex(red) or (bare(colors) and sat(red) < 0.2):
+    red = drawn(355, main)
+  orange = colors.get("orange") or ""
+  if not is_hex(orange) or (bare(colors) and sat(orange) < 0.2):
+    orange = drawn(25, main)
+  roles = {
+    "icon_main": main,
+    "icon_main_end": mix(main, paper, 0.3),
+    "icon_mark": mark,
+    "icon_paper": paper,
+    "icon_body": body,
+    "icon_edge": edge,
+    "icon_ink": ink,
+    "icon_shadow": shadow,
+    "icon_contrast": contrast,
+    "icon_red": red,
+    "icon_orange": orange,
+  }
+  for role in ROLES:
+    if role in colors:
+      roles[role] = colors[role]
+    if not is_hex(roles[role]):
+      return None
+  return roles
+
+
+def templates(set_name):
+  folder = os.path.join(SETS_DIR, set_name)
+  found = {}
+  try:
+    entries = sorted(os.listdir(folder))
+  except OSError:
+    return found
+  for entry in entries:
+    for suffix in (".svg.tpl", ".svg"):
+      if entry.endswith(suffix):
+        found.setdefault(entry[: -len(suffix)], (os.path.join(folder, entry), suffix == ".svg.tpl"))
+  return found
+
+
+def dashes(name):
+  return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
+
+
+def bundle_info(bundle):
+  try:
+    with open(os.path.join(bundle, "Contents", "Info.plist"), "rb") as handle:
+      return plistlib.load(handle)
+  except Exception:
+    return {}
+
+
+def names_for(info):
+  identifier = info.get("CFBundleIdentifier") or ""
+  label = info.get("CFBundleDisplayName") or info.get("CFBundleName") or ""
+  names = []
+  for name in (identifier, identifier.lower(), dashes(label)):
+    if not name or name in names:
+      continue
+    names.append(name)
+    if ALIASES.get(name) and ALIASES[name] not in names:
+      names.append(ALIASES[name])
+  return names
+
+
+def match(found, info):
+  names = names_for(info)
+  for name in names:
+    if name in found:
+      return name
+  best = None
+  for stem in sorted(found):
+    if any(stem.startswith(name + "-") for name in names):
+      if best is None or len(stem) < len(best):
+        best = stem
+  return best
+
+
+def draw(stem, template, roles, theme, set_name):
+  folder = os.path.join(CACHE, theme, set_name)
+  png = os.path.join(folder, stem + ".png")
+  svg = os.path.join(folder, stem + ".svg")
+  path, filled = template
+  sources = [path, os.path.join(THEMES, "cache", theme, "colors.toml")]
+  if os.path.isfile(png) and os.path.isfile(svg):
+    newest = max(os.path.getmtime(one) for one in sources if os.path.exists(one))
+    if os.path.getmtime(png) >= newest and os.path.getmtime(svg) >= newest:
+      return png
+  converter = shutil.which("rsvg-convert")
+  if not converter:
+    return None
+  try:
+    with open(path, encoding="utf-8") as handle:
+      text = handle.read()
+  except OSError:
+    return None
+  if filled:
+    for role in ROLES:
+      text = text.replace("{{ " + role + " }}", roles[role]).replace("{{" + role + "}}", roles[role])
+    if "{{" in text:
+      return None
+  os.makedirs(folder, exist_ok=True)
+  with open(svg, "w", encoding="utf-8") as handle:
+    handle.write(text)
+  drawn = subprocess.run([converter, "-w", str(SIZE), "-h", str(SIZE), "-o", png, svg],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+  if not drawn or not os.path.isfile(png):
+    for stale in (png, svg):
+      if os.path.exists(stale):
+        os.remove(stale)
+    return None
+  return png
+
+
+def rendered(bundles):
+  set_name = current_set()
+  theme = current_theme()
+  roles = None
+  found = {}
+  done = {}
+  for bundle in bundles:
+    line = "-"
+    if set_name != "original" and theme:
+      if roles is None:
+        colors = colors_of(theme)
+        roles = palette(colors) if colors else None
+      if roles:
+        if set_name not in found:
+          found[set_name] = templates(set_name)
+        stem = match(found[set_name], bundle_info(bundle))
+        if stem:
+          if stem not in done:
+            done[stem] = draw(stem, found[set_name][stem], roles, theme, set_name)
+          line = done[stem] or "-"
+    print(line)
+
+
+def main(argv):
+  command = argv[1] if len(argv) > 1 else ""
+  rest = argv[2:]
+  if command == "list":
+    for name in known_sets():
+      print(title(name))
+    return
+  if command == "current":
+    print(title(current_set()))
+    return
+  if command == "set":
+    if not rest:
+      sys.stderr.write(USAGE + "\n")
+      raise SystemExit(2)
+    name = rest[0].strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name) or name not in known_sets():
+      die("no such icon set: " + rest[0])
+    if name != "original" and not os.path.isdir(os.path.join(SETS_DIR, name)):
+      fetch()
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as handle:
+      handle.write(name + "\n")
+    print(title(name))
+    return
+  if command == "sync":
+    fetch()
+    return
+  if command == "palette":
+    theme = safe_name(rest[0]) if rest else current_theme()
+    if not theme:
+      die("no theme is current yet; run theme <name> first")
+    colors = colors_of(theme)
+    if not colors:
+      die("no colors.toml for " + theme + " in " + os.path.join(THEMES, "cache"))
+    roles = palette(colors)
+    if not roles:
+      die("the colors.toml of " + theme + " has no readable palette")
+    for role in ROLES:
+      print(role + "=" + roles[role])
+    return
+  if command == "render":
+    if not rest:
+      sys.stderr.write(USAGE + "\n")
+      raise SystemExit(2)
+    rendered(rest)
+    return
+  sys.stderr.write(USAGE + "\n")
+  raise SystemExit(2)
+
+
+main(sys.argv)

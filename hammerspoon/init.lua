@@ -339,6 +339,23 @@ local function preference(tool, what, value, text, sub)
     sub = function() return (current(tool, what) == value and "✓ " or "") .. sub end }
 end
 local function look(what, value, text, sub) return preference(APPEARANCE, what, value, text, sub) end
+local ICONS = os.getenv("HOME") .. "/.local/bin/omarchy-icons"
+local ICON_COPY = {
+  Original = "The macOS icon of each app",
+  Papercraft = "Folded paper in the theme's colours",
+  Arcade = "Chunky arcade shapes in the theme's colours",
+}
+local function iconSet(name)
+  return { text = name,
+    sub = function() return (current(ICONS, "current") == name and "✓ " or "") .. (ICON_COPY[name] or "Icon set") end,
+    action = function() hs.alert.show((hs.execute(ICONS .. " set " .. shellQuote(name)):gsub("%s+$", "")), 4) end }
+end
+local function iconSetRows()
+  local rows = {}
+  for line in (hs.execute(ICONS .. " list") or ""):gmatch("[^\r\n]+") do table.insert(rows, iconSet(line)) end
+  if #rows == 0 then rows[1] = { text = "Icons", sub = "Run install.sh to link omarchy-icons" } end
+  return rows
+end
 local function webapp(u) return sh("~/.local/bin/omarchy-launch-browser --app=" .. u) end
 local function caskApp(name, cask, bundle)
   return {
@@ -452,6 +469,7 @@ local MENU = {
   }},
   { text = "Appearance", sub = "Theme, background, windows, dock", children = {
     { text = "Theme", sub = "Pick a theme", action = function() showThemeChooser() end },
+    { text = "Icons", sub = "App icon style", children = iconSetRows },
     { text = "Background", sub = "Next image or video for this theme", action = toast("omarchy-cycle-wallpaper") },
     { text = "Font", sub = "Terminal font (Ghostty config)", action = nvimEdit(os.getenv("HOME") .. "/Library/Application Support/com.mitchellh.ghostty/config") },
     { text = "Menu Bar", sub = "SketchyBar and the macOS menu bar", children = {
@@ -619,10 +637,13 @@ local MENU = {
   }},
 }
 
+local function kids(item) return type(item.children) == "function" and item.children() or item.children end
+
 local function flatten(items, path, out)
   for _, item in ipairs(items) do
     local here = path and (path .. " › " .. item.text) or item.text
-    if item.children then flatten(item.children, here, out)
+    local down = kids(item)
+    if down then flatten(down, here, out)
     else table.insert(out, { item = item, path = here, action = item.action }) end
   end
   return out
@@ -655,16 +676,17 @@ local function showMenuLevel(items, parents)
     if choice.back then
       local up = {}
       for i = 1, #parents - 1 do up[i] = parents[i] end
-      local parentItems = (#parents > 1) and parents[#parents - 1].item.children or MENU
-      return showMenuLevel(parentItems, up)
+      local parentPath = (#parents > 1) and kids(parents[#parents - 1].item) or MENU
+      return showMenuLevel(parentPath, up)
     end
     if choice.leaf then return leaves[choice.leaf].action() end
     local item = items[choice.idx]
-    if item.children then
-      local down = {}
-      for i, p in ipairs(parents) do down[i] = p end
-      table.insert(down, { text = item.text, item = item })
-      return showMenuLevel(item.children, down)
+    local down = kids(item)
+    if down then
+      local trail = {}
+      for i, p in ipairs(parents) do trail[i] = p end
+      table.insert(trail, { text = item.text, item = item })
+      return showMenuLevel(down, trail)
     end
     if item.action then item.action() end
   end)
@@ -842,11 +864,30 @@ local function installedApps()
   for line in (list or ""):gmatch("[^\r\n]+") do
     local name, version, path = line:match("^(.-)\t(.-)\t(.+)$")
     if name and path then
-      found[#found + 1] = { name = name, sub = version,
+      found[#found + 1] = { name = name, sub = version, bundle = path,
         action = function() hs.task.new("/usr/bin/open", nil, { path }):start() end }
     end
   end
   return found
+end
+
+local function rowImage(icon, bundle)
+  if icon and icon ~= "-" then return hs.image.imageFromPath(icon) end
+  return bundle and hs.image.iconForFile(bundle) or nil
+end
+
+local function appIcons(rows)
+  local bundles = {}
+  for _, row in ipairs(rows) do
+    if row.bundle then table.insert(bundles, shellQuote(row.bundle)) end
+  end
+  if #bundles == 0 then return {} end
+  local icons, at = {}, 0
+  for line in (hs.execute(ICONS .. " render " .. table.concat(bundles, " ")) or ""):gmatch("[^\r\n]+") do
+    at = at + 1
+    icons[at] = line
+  end
+  return icons
 end
 
 local function appRows()
@@ -868,9 +909,13 @@ showAppsMenu = function()
   if closeIfOpen(appsChooser) then return end
   local rows = appRows()
   local colors = themeColors()
+  local icons = appIcons(rows)
   local choices = {}
+  local at = 0
   for i, app in ipairs(rows) do
-    table.insert(choices, { text = app.name, subText = app.sub, idx = i })
+    local icon
+    if app.bundle then at = at + 1; icon = icons[at] end
+    table.insert(choices, { text = app.name, subText = app.sub, idx = i, image = rowImage(icon, app.bundle) })
   end
   appsChooser = hs.chooser.new(function(choice)
     if choice and rows[choice.idx] then rows[choice.idx].action() end

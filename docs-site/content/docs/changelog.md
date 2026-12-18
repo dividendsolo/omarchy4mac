@@ -12,6 +12,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- The ⌘⌥Space launcher draws an icon on every row, in the colours of the
+  current theme: the icon of the set in use, or the app's own icon when the
+  set has no template for it. `bin/omarchy-icons` ports Omarchy 4.6.1's sets,
+  Original, Papercraft and Arcade, and the palette roles they are drawn with,
+  fills each set's `{{ icon_... }}` templates from the theme's `colors.toml`,
+  and caches the PNG per theme and set, so a theme switch shows on the next
+  open with no Hammerspoon reload and no network. Appearance › Icons picks the
+  set and keeps the pick; a new app's own icon is used until the set gains a
+  template for it (`tests/icons-test.sh`). `install.sh` and
+  `omarchy4mac-update` fetch the sets, and `librsvg` is in the Brewfile.
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install

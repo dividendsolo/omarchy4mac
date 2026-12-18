@@ -345,6 +345,8 @@ done
 say "Syncing Omarchy themes"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 run theme --sync
+say "Syncing the app icon sets"
+run omarchy-icons sync
 if [ ! -f "$HOME/.config/theme-switcher/current" ]; then
   say "First theme: tokyo-night"
   run theme tokyo-night
