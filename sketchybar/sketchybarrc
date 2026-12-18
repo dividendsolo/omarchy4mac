@@ -181,7 +181,7 @@ sketchybar --add item battery right \
                  label.color="$FG" \
                  script="$PLUGIN_DIR/battery.sh" \
                  click_script='open "x-apple.systempreferences:com.apple.Battery-Settings.extension"' \
-           --subscribe battery system_woke power_source_change
+           --subscribe battery system_woke power_source_change display_change
 
 sketchybar --add item battery_notch right \
            --set battery_notch \
@@ -191,7 +191,7 @@ sketchybar --add item battery_notch right \
                  label.color="$FG" \
                  script="$PLUGIN_DIR/battery.sh" \
                  click_script='open "x-apple.systempreferences:com.apple.Battery-Settings.extension"' \
-           --subscribe battery_notch system_woke power_source_change
+           --subscribe battery_notch system_woke power_source_change display_change
 
 sketchybar --add item standup right \
            --set standup \

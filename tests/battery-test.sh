@@ -96,4 +96,9 @@ quiet "no battery: the notch copy is not touched" "$LOG"
 echo "the click:"
 same "both battery items open the battery pane" "2" "$(grep -c 'com.apple.Battery-Settings.extension' "$ROOT/sketchybar/sketchybarrc")"
 
+echo "the screen change:"
+for item in battery battery_notch; do
+  check "$item moves when the screens change" "display_change" "$(grep -E "^ *--subscribe $item " "$ROOT/sketchybar/sketchybarrc")"
+done
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

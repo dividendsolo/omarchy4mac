@@ -254,7 +254,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   characters need 55. Both copies draw the charge alone when the report holds
   no health value, neither is drawn on a Mac whose `pmset -g batt` names no
   battery, and a display read that failed (`DISPLAYS_OK=0`) leaves the external
-  copy on every screen with the health and the notch copy hidden. The weather
+  copy on every screen with the health and the notch copy hidden. Both copies
+  subscribe to `display_change`, so a screen plugged in, unplugged or
+  re-arranged moves each copy to its screen at once. The weather
   item and the update count also run on `wifi_change`, and each one draws
   itself again at the first fetch that works, so a reconnect fills them in
   within seconds.
