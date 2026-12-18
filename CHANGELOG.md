@@ -7,6 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- The bar's battery shows its health beside the charge: `100% · 98%`, read from
+  the Mac's own battery report (`AppleRawMaxCapacity` over `DesignCapacity`,
+  rounded). Omarchy 4.6's power panel reports the same two numbers. A report
+  with no health value draws the charge alone, a Mac with no battery still
+  hides the item, and a click still opens the battery pane
+  (`tests/battery-test.sh`).
+
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
   two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port

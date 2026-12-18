@@ -56,10 +56,10 @@ for call in map(json.loads, open(sys.argv[2])):
             k, _, v = call[i].partition("="); target[k] = v; i += 1
 
 for name, label in (("standup", None), ("sunset", worst["sunset"]), ("media", worst["media"]),
-                    ("media_next", None), ("front_app", worst["front_app"]), ("vpn", None), ("tailscale", None)):
+                    ("media_next", None), ("front_app", worst["front_app"]), ("vpn", None), ("tailscale", None),
+                    ("battery", worst["battery"])):
     items[name]["drawing"] = "on"
     if label: items[name]["label"] = label
-items["battery"]["label"] = worst["battery"] + "%"
 items["volume"]["label"] = worst["volume"] + "%"
 
 def on_builtin(name):
