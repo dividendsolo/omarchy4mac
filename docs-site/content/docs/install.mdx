@@ -57,6 +57,12 @@ refuses (local changes, another branch, local commits) puts its reason there
 and waits a day instead of retrying. Turn the daily run off with
 `launchctl bootout gui/$(id -u)/com.omarchy-mac.update`, and load it again
 with `launchctl load ~/Library/LaunchAgents/com.omarchy-mac.update.plist`.
+Installed before December 7? Run the install command once to turn on daily
+updates.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/install.sh | bash
+```
 
 Running `install.sh` again still updates everything, packages and settings
 included.

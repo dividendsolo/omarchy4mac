@@ -43,6 +43,12 @@ maintainer's Mac runs from a clone of it, the same as yours.
   secret, and with the visitor's cookie and authorization dropped
   (`docs-site/nginx/default.conf`, `docs-site/.kamal/secrets`,
   `tests/docs-analytics-test.sh`).
+- Installed before December 7? Run the install command once to turn on daily
+  updates. `omarchy4mac-update` and its `com.omarchy-mac.update` launchd agent
+  (omarchy4mac#214, omarchy4mac#215) arrived on December 7 and only
+  `install.sh` loads the agent, so an install from before that date never
+  fetches new code:
+  `curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/install.sh | bash`.
 
 ## 2026-12-14
 
