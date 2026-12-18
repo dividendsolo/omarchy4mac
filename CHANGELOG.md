@@ -7,6 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- The top row starts on the media keys, as Omarchy 4.6 does, and one command
+  puts the function keys back. `omarchy-device keyboard toprow fnkeys` writes
+  the Mac's own keyboard default and applies it without a logout; `media`
+  returns the brightness and volume keys, and a bare `keyboard toprow` prints
+  which one is in force now. Setup > Input lists both rows with a mark on the
+  active one, and still opens the macOS Keyboard settings
+  (`bin/omarchy-device`, `tests/device-test.sh`).
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install

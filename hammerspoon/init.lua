@@ -379,6 +379,7 @@ local D = (function()
 end)()
 local ZSH = hs.fs.attributes(D .. "/zsh/omarchy.zsh") and (D .. "/zsh/omarchy.zsh") or (D .. "/zsh/zshrc")
 local REGION = D .. "/bin/omarchy-region"
+local DEVICE = D .. "/bin/omarchy-device"
 local EDITOR = D .. "/bin/omarchy-editor"
 
 local function editorRows()
@@ -564,7 +565,11 @@ local MENU = {
     }},
     { text = "Monitors", sub = "Displays", action = settings("com.apple.Displays-Settings.extension") },
     { text = "Keybindings", sub = "Edit aerospace.toml", action = nvimEdit(D .. "/aerospace/aerospace.toml") },
-    { text = "Input", sub = "Keyboard", action = settings("com.apple.Keyboard-Settings.extension") },
+    { text = "Input", sub = "Keyboard", children = {
+      preference(DEVICE, "keyboard toprow", "fnkeys", "Top row: function keys", "F1 to F12"),
+      preference(DEVICE, "keyboard toprow", "media", "Top row: media keys", "Brightness, volume, playback"),
+      { text = "Keyboard settings", sub = "macOS Keyboard pane", action = settings("com.apple.Keyboard-Settings.extension") },
+    }},
     { text = "Network", sub = "Wi-Fi", action = settings("com.apple.wifi-settings-extension") },
     { text = "Bluetooth", sub = "Devices", action = settings("com.apple.BluetoothSettings") },
     { text = "Audio", sub = "Sound", action = settings("com.apple.Sound-Settings.extension") },

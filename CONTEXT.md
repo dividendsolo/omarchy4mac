@@ -344,6 +344,15 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Setup > Input` (Omarchy 4.6) is `bin/omarchy-device`: `keyboard toprow`
+  prints `fnkeys` or `media`, and the same word with `fnkeys` or `media` writes
+  the global `com.apple.keyboard.fnState` (`true` is F1 to F12) and runs
+  `activateSettings -u`, so the top row changes without a logout. A bare
+  `keyboard toprow` reads the same default the menu's check shows. `DEFAULTS`
+  and `ACTIVATE_SETTINGS` name other binaries, the way `DEFAULTS` does in
+  `bin/omarchy-gestures`, so `tests/device-test.sh` drives the read and the
+  write against a stub and the live Mac setting is never flipped. The menu's
+  third row opens the macOS Keyboard pane.
 - `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
   editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
   Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with
