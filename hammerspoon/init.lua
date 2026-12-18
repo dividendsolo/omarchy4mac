@@ -40,7 +40,7 @@ local bindings = {
   { "CTRL + ALT + BACKSPACE",   "Close all windows but current" },
   { "ALT + S",                  "Toggle floating / tiling" },
   { "ALT + A",                  "Toggle accordion / tiles (workspace)" },
-  { "ALT + L",                  "Cycle workspace: tiles / accordion / floating" },
+  { "ALT + L",                  "Cycle workspace: tiles / floating / accordion" },
   { "SUPER + ALT + L",          "Cycle workspace layout back" },
   { "ALT + M",                  "Minimize window (to the Dock)" },
   { "ALT + J",                  "Toggle tiles horizontal / vertical" },
