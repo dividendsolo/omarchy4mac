@@ -7,6 +7,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- `Menu › Remove` gains a `1Password` row that takes the app and its local data
+  off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
+  prints every path it deletes and asks first, then removes the group
+  container, containers, application support, cache, preferences plist and the
+  CLI's config, where the port used to offer an uninstall alone and leave the
+  rest on disk. A Mac without the app shows the row dimmed, `Not installed`,
+  and the row does nothing (`tests/remove-1password-test.sh`).
+
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
   two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
