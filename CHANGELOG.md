@@ -14,6 +14,11 @@ maintainer's Mac runs from a clone of it, the same as yours.
   Hammerspoon reloads its config instead of being opened, and the Accessibility
   step is skipped while both switches are still on
   (`tests/install-rerun-test.sh`).
+- The ⌘⌥Space launcher lists every installed app again on a Mac whose app
+  folder holds a bundle with a broken `Info.plist`, such as a Steam shortcut.
+  `bin/omarchy-apps` skips a bundle whose plist does not parse, for any parse
+  error, instead of stopping before it prints a row
+  (`tests/apps-test.sh`).
 
 ## 2026-12-17
 
