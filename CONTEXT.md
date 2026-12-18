@@ -168,6 +168,11 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   bar (2026-11-24: the per-monitor count from Omarchy 4.5 sent `alt-1` to
   workspace 2 on the right monitor and 4 on the laptop). `config-version 2` lists
   the bound workspaces instead of guessing them from the bindings.
+- `⌥L` cycles the focused workspace tiles, then floating, then accordion, and
+  `⌘⌥L` walks that ring backwards: Omarchy 4.6's order for `Super + L`, where
+  4.5 was tiles, accordion, floating. `bin/omarchy-workspace-layout` holds the
+  ring, and the docs key table, the Hammerspoon cheat sheet and
+  `tests/workspace-layout-test.sh` hold the order.
 - Workspace homes, each with its fallback order when a monitor is missing:
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,

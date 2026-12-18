@@ -7,6 +7,12 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
+  then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
+  two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
+  still held 4.5's tiles, accordion, floating
+  (`tests/workspace-layout-test.sh`).
+
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
