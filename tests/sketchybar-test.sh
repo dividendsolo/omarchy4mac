@@ -36,4 +36,43 @@ else
   echo "running bar: skipped (SketchyBar not running)"
 fi
 
+echo "drive items:"
+DRIVES="$HERE/../sketchybar/plugins/drives.sh"
+STUBS="$(mktemp -d)"; trap 'rm -rf "$STUBS"' EXIT
+mkdir -p "$STUBS/bin"
+export DRIVE_LOG="$STUBS/log" DRIVE_RUNNING="$STUBS/running"
+printf '#!/bin/bash\necho "sketchybar $*" >> "%s"\n' "$DRIVE_LOG" > "$STUBS/bin/sketchybar"
+printf '#!/bin/bash\ncat "%s"\n' "$DRIVE_RUNNING" > "$STUBS/bin/lsappinfo"
+printf '#!/bin/bash\necho "open $*" >> "%s"\n' "$DRIVE_LOG" > "$STUBS/bin/open"
+chmod +x "$STUBS/bin/"*
+drive() {
+  : > "$DRIVE_LOG"
+  PATH="$STUBS/bin:$PATH" NAME="$1" bash "$DRIVES"
+  cat "$DRIVE_LOG"
+}
+click() {
+  : > "$DRIVE_LOG"
+  PATH="$STUBS/bin:$PATH" bash "$DRIVES" --open "$1"
+  cat "$DRIVE_LOG"
+}
+
+printf 'bundleID="com.apple.finder"\nbundleID="ch.protonmail.drive"\n' > "$DRIVE_RUNNING"
+proton="$(drive drive_proton)"
+check "a running drive app is drawn" 1 "$(grep -c 'drawing=on' <<<"$proton")"
+check "a running drive app shows its own icon" 1 "$(grep -c 'background.image=app.ch.protonmail.drive' <<<"$proton")"
+check "a drive app that is not running is hidden" 1 "$(grep -c 'drawing=off' <<<"$(drive drive_dropbox)")"
+
+printf 'bundleID="com.apple.finder"\n' > "$DRIVE_RUNNING"
+check "no drive app running leaves the item hidden" 1 "$(grep -c 'drawing=off' <<<"$(drive drive_proton)")"
+
+check "a click opens the drive app" "open -b ch.protonmail.drive" "$(click drive_proton)"
+check "a click on an unknown drive opens nothing" "" "$(click drive_none)"
+
+rc="$(cat "$RC")"
+check "the bar adds a drive item per app" 1 "$(grep -cF 'for drive in $(bash "$PLUGIN_DIR/drives.sh" --list' <<<"$rc")"
+check "a drive item runs the drive plugin" 1 "$(grep -cF 'script="$PLUGIN_DIR/drives.sh"' <<<"$rc")"
+check "a drive item checks itself every few seconds" 1 "$(grep -cF 'update_freq=5' <<<"$rc")"
+check "a drive item refreshes when the front app changes" 1 "$(sed -n '/for drive in/,/^done/p' "$RC" | grep -cF 'front_app_switched')"
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
+
