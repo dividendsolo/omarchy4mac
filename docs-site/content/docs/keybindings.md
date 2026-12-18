@@ -53,7 +53,7 @@ is also available.
 | ⌃⌥⌫ | Close all windows but current |
 | ⌥S | Toggle floating / tiling |
 | ⌥A | Toggle accordion / tiles (workspace) |
-| ⌥L | Cycle workspace: tiles / accordion / floating (kept across restarts) |
+| ⌥L | Cycle workspace: tiles / floating / accordion (kept across restarts) |
 | ⌘⌥L | Cycle workspace layout the other way |
 | ⌥M | Minimize window (to the Dock) |
 | ⌥J | Toggle tiles horizontal / vertical |

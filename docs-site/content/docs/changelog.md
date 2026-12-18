@@ -19,6 +19,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
   which one is in force now. Setup > Input lists both rows with a mark on the
   active one, and still opens the macOS Keyboard settings
   (`bin/omarchy-device`, `tests/device-test.sh`).
+- Update carries a Password row, as Omarchy 4.6's Update > Password does. The
+  row sits between macOS and Themes and opens the Mac's Touch ID & Password
+  pane, which changes the signed-in account's login password and keeps the
+  FileVault disk password in step. The row runs one `open` and never types,
+  reads or stores a password (`tests/menu-test.sh`).
+
+- The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
+  then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
+  two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
+  still held 4.5's tiles, accordion, floating
+  (`tests/workspace-layout-test.sh`).
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install

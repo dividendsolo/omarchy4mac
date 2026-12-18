@@ -40,7 +40,7 @@ local bindings = {
   { "CTRL + ALT + BACKSPACE",   "Close all windows but current" },
   { "ALT + S",                  "Toggle floating / tiling" },
   { "ALT + A",                  "Toggle accordion / tiles (workspace)" },
-  { "ALT + L",                  "Cycle workspace: tiles / accordion / floating" },
+  { "ALT + L",                  "Cycle workspace: tiles / floating / accordion" },
   { "SUPER + ALT + L",          "Cycle workspace layout back" },
   { "ALT + M",                  "Minimize window (to the Dock)" },
   { "ALT + J",                  "Toggle tiles horizontal / vertical" },
@@ -605,6 +605,7 @@ local MENU = {
   { text = "Update", sub = "Update software and configs", children = {
     { text = "Homebrew", sub = "brew update && upgrade", action = ghostty("brew update && brew upgrade") },
     { text = "macOS", sub = "Software Update", action = settings("com.apple.Software-Update-Settings.extension") },
+    { text = "Password", sub = "Touch ID & Password", action = settings("com.apple.Touch-ID-Settings.extension") },
     { text = "Themes", sub = "theme --sync", action = ghostty("~/.local/bin/theme --sync") },
     { text = "Config", sub = "Reload a service", children = {
       { text = "AeroSpace", sub = "reload-config", action = sh("aerospace reload-config") },
