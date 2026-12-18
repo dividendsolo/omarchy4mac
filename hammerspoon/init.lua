@@ -600,6 +600,7 @@ local MENU = {
   { text = "Update", sub = "Update software and configs", children = {
     { text = "Homebrew", sub = "brew update && upgrade", action = ghostty("brew update && brew upgrade") },
     { text = "macOS", sub = "Software Update", action = settings("com.apple.Software-Update-Settings.extension") },
+    { text = "Password", sub = "Touch ID & Password", action = settings("com.apple.Touch-ID-Settings.extension") },
     { text = "Themes", sub = "theme --sync", action = ghostty("~/.local/bin/theme --sync") },
     { text = "Config", sub = "Reload a service", children = {
       { text = "AeroSpace", sub = "reload-config", action = sh("aerospace reload-config") },

@@ -18,6 +18,11 @@ maintainer's Mac runs from a clone of it, the same as yours.
   click opens it. The macOS menu bar, which used to carry those icons, is
   hidden under the bar (`sketchybar/plugins/drives.sh`,
   `tests/sketchybar-test.sh`).
+- Update carries a Password row, as Omarchy 4.6's Update > Password does. The
+  row sits between macOS and Themes and opens the Mac's Touch ID & Password
+  pane, which changes the signed-in account's login password and keeps the
+  FileVault disk password in step. The row runs one `open` and never types,
+  reads or stores a password (`tests/menu-test.sh`).
 
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
