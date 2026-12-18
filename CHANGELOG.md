@@ -7,7 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
-<<<<<<< ours
+- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
+  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
+  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
+  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
+  zsh's completion system when it is not loaded yet, and a command with no
+  argument completes nothing (`tests/completion-test.sh`).
+
 - The local model list now carries the four models measured on a 36 GB Mac:
   `qwen3.8:27b` (general work, 19 GB), `qwen3-coder:30b` (coding, the fastest
   at 85-105 tokens a second, 18 GB), `gpt-oss:20b` (an all-rounder for 16 GB
@@ -16,14 +22,6 @@ maintainer's Mac runs from a clone of it, the same as yours.
   reasoning model ran at about 40 tokens a second and spent more than 60
   seconds reasoning on long prompts without an answer
   (`omarchy/local-models.tsv`).
-=======
-- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
-  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
-  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
-  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
-  zsh's completion system when it is not loaded yet, and a command with no
-  argument completes nothing (`tests/completion-test.sh`).
->>>>>>> theirs
 
 - `Menu › Remove` gains a `1Password` row that takes the app and its local data
   off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`

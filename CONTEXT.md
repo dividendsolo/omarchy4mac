@@ -419,7 +419,10 @@ every macOS-only entry must be a script that exists.
   `themeColors()`, which reads `~/.config/sketchybar/colors.sh` with a
   Tokyo Night fallback, and `bgDark()` follows the theme's background.
 - The same panel carries the local models (Omarchy 4.6): `bin/omarchy-ollama
-  --list` reads `omarchy/local-models.tsv` and prints the models whose download
+  --list` reads `omarchy/local-models.tsv`, which holds the four models
+  measured on a 36 GB Mac (omarchy4mac#245): `qwen3.8:27b` for general work,
+  `qwen3-coder:30b` for coding, `gpt-oss:20b` as the 16 GB all-rounder and
+  `gemma4:12b` as the small one; the list prints the models whose download
   plus two gigabytes of headroom fits `sysctl -n hw.memsize`, largest first,
   the largest marked `recommended`. Their ids are `ollama:<model>`, so
   `bin/omarchy-default-agent` and `bin/omarchy-agent` take them with no second
