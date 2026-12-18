@@ -14,6 +14,8 @@ once. The full documentation is at https://omarchy4mac.dividendsolo.com
 curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/install.sh | bash
 ```
 
+Installed before December 7? Run the install command once to turn on daily updates.
+
 Run the same command to update, or `omarchy4mac-update` once it is installed:
 that pulls `main`, links new commands, rebuilds a Swift helper the pull
 changed, resyncs the themes and reloads the launchd agents, and it refuses a
