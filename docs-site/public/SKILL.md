@@ -58,8 +58,8 @@ The costs are the ones a desktop install always has:
   and Obsidian. The first run snapshots those settings and `~/.zshrc` into
   `~/.local/state/omarchy4mac/originals`, and `uninstall.sh` puts them back.
 - One step is the person's, not yours: macOS Accessibility for AeroSpace and
-  Hammerspoon. `install.sh` opens that settings pane and waits. No script can
-  click it.
+  Hammerspoon. `install.sh` opens that settings pane and waits, and skips the
+  step when Hammerspoon's switch is already on. No script can click it.
 
 ## How an agent uses it
 

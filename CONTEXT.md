@@ -266,7 +266,27 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   dialog outlives the app, so the permission has to come first. macOS lists an
   app in that pane only after it has run once, so the step says to add a
   missing app with + from /Applications. The launchd agent starts AeroSpace
-  right after the step, and the step starts Hammerspoon.
+  right after the step, and the step starts Hammerspoon. `accessibility_granted`
+  skips the step only on a Mac where an install has finished and only when a
+  running Hammerspoon answers `hs.accessibilityState()` with true, so a rerun
+  never reopens System Settings for a switch that is still on. When it cannot
+  check (Hammerspoon stopped, `hs` not on PATH) it shows the step. It reads
+  Hammerspoon's switch only; AeroSpace's cannot be read. A first install
+  always asks.
+- A rerun sets no setting the user chose (omarchy4mac#230).
+  `~/.local/state/omarchy4mac/installed`, which `mark_installed` writes after
+  the last step of a finished install, is what tells `install.sh` that a Mac
+  already has omarchy4mac (`install_finished`, the `CONFIGURED` flag); a Mac
+  that installed before the marker existed is recognised by
+  `~/.config/theme-switcher/current`. The snapshot (`originals/values.json`) is
+  written before `brew bundle`, so it does not count: a first install that
+  stopped there is still a first install on the next run. With the flag set,
+  the installer writes no Hex setting (`configure_hex` sets `dictation_hotkey
+  right-option` and `shortcut_mode hold` on the first install only), no Dock,
+  menu-bar or desktop-widget default, and no Chromium scrollbar preference: it
+  passes `--keep-settings` to `bin/omarchy-chromium-setup`. A first install
+  still sets those defaults. `OMARCHY_HEX` points `configure_hex` at another
+  Hex binary, which is how `tests/install-rerun-test.sh` drives it.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
@@ -331,7 +351,10 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - The install and the uninstall end AeroSpace and Hammerspoon with a signal and
   wait until each process is gone; the install starts them again and prints Done
   only after AeroSpace answers `aerospace list-workspaces --focused` and
-  Hammerspoon answers `hs`. Hammerspoon posts no synthetic event: posting one
+  Hammerspoon answers `hs`. A rerun starts Hammerspoon through
+  `start_hammerspoon`, which reloads a running Hammerspoon (`hs -c
+  'hs.reload()'`) instead of opening it, so no console window appears; only a
+  stopped Hammerspoon is opened. Hammerspoon posts no synthetic event: posting one
   asks macOS for the Accessibility (Events) permission, which a fresh Mac asks
   with a dialog, so the Ghostty reload uses Ghostty's own Reload Configuration
   menu item alone.
