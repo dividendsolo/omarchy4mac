@@ -12,6 +12,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
+  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
+  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
+  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
+  zsh's completion system when it is not loaded yet, and a command with no
+  argument completes nothing (`tests/completion-test.sh`).
+
 - `Menu › Remove` gains a `1Password` row that takes the app and its local data
   off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
   prints every path it deletes and asks first, then removes the group
