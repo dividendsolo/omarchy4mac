@@ -36,6 +36,12 @@ bundle("apps/Vendor/Utility.app", {"CFBundleName": "Utility",
 bundle("apps/Zed.app/Contents/Resources/Inner.app", {"CFBundleName": "Inner",
   "CFBundleShortVersionString": "1.0", "CFBundleIdentifier": "test.inner"})
 os.makedirs(os.path.join(root, "apps", "NoPlist.app"), exist_ok=True)
+broken = os.path.join(root, "apps", "Broken.app", "Contents")
+os.makedirs(broken, exist_ok=True)
+with open(os.path.join(broken, "Info.plist"), "w", encoding="utf-8") as handle:
+  handle.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<plist version="1.0"><dict><key>CFBundleName</key>'
+    '<string>Tom & Jerry</string></dict></plist>\n')
 bundle("Caskroom/tool/2.0/Tool.app", {"CFBundleName": "Tool",
   "CFBundleShortVersionString": "2.0", "CFBundleIdentifier": "test.tool"})
 bundle("Caskroom/google-cloud-sdk/500.0/google-cloud-sdk/platform/Deep.app", {"CFBundleName": "Deep",
@@ -48,7 +54,7 @@ PY
 norm() { python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
 
 echo "the list build:"
-out="$(OMARCHY_APPS_DIRS="$(norm "$TMP/apps"):$(norm "$TMP/Caskroom")" "$APPS")"
+out="$(OMARCHY_APPS_DIRS="$(norm "$TMP/apps"):$(norm "$TMP/Caskroom")" "$APPS")"; code=$?
 expected="$(printf '%s\t%s\t%s\n' \
   "Amazon Music" "9.4.1" "$(norm "$TMP/apps/Amazon Music.app")" \
   "Ghostty"      "1.1.3" "$(norm "$TMP/apps/Ghostty.app")" \
@@ -65,6 +71,8 @@ check "an app inside another app is left out" "0" "$(printf '%s\n' "$out" | grep
 check "a cask's app at <token>/<version>/ is found" "1" "$(printf '%s\n' "$out" | grep -c '^Tool	2.0	')"
 check "an app deep in a cask's own folder tree is left out" "0" "$(printf '%s\n' "$out" | grep -c 'Deep')"
 check "a bundle with no Info.plist is left out" "0" "$(printf '%s\n' "$out" | grep -c 'NoPlist')"
+check "a bundle whose Info.plist is not valid XML is left out" "0" "$(printf '%s\n' "$out" | grep -c 'Broken')"
+check "a broken plist does not stop the other apps listing" "0" "$code"
 check "the same bundle ID is listed once" "1" "$(printf '%s\n' "$out" | grep -c '^Zed	')"
 check "the /Applications copy beats the Caskroom stage" "1" "$(printf '%s\n' "$out" | grep -c '^Zed	0.150.0	')"
 check "a symlinked copy of an app is listed once" "1" "$(printf '%s\n' "$out" | grep -c 'Zed.app')"

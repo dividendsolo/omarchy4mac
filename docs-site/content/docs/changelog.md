@@ -10,6 +10,14 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-18
+
+- The ⌘⌥Space launcher lists every installed app again on a Mac whose app
+  folder holds a bundle with a broken `Info.plist`, such as a Steam shortcut.
+  `bin/omarchy-apps` skips a bundle whose plist does not parse, for any parse
+  error, instead of stopping before it prints a row
+  (`tests/apps-test.sh`).
+
 ## 2026-12-17
 
 - The docs site counts its own visits. The tracker loads from the site's own

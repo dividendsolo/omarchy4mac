@@ -8,7 +8,8 @@ default to /Applications, /System/Applications, ~/Applications and the two
 Homebrew Caskrooms; OMARCHY_APPS_DIRS (colon separated) or the arguments
 replace them. Rows are sorted by name, and one app appears once: the first
 copy of a bundle ID wins, so the /Applications copy beats a Caskroom stage.
-A bundle with no readable Info.plist is not an app, so it is left out.
+A bundle with no readable Info.plist is not an app, so it is left out: a
+missing or unreadable file, and a plist that does not parse, XML included.
 A root named Caskroom is read only at <token>/<version>/*.app, the depth where
 a cask keeps its app, so an SDK cask's own tree is never walked.
 Runs on macOS's /usr/bin/python3 (3.9).
@@ -17,6 +18,7 @@ Runs on macOS's /usr/bin/python3 (3.9).
 import os
 import plistlib
 import sys
+import xml.parsers.expat
 
 HOME = os.path.expanduser("~")
 DEFAULT_ROOTS = [
@@ -76,7 +78,7 @@ def read(bundle):
   try:
     with open(os.path.join(bundle, "Contents", "Info.plist"), "rb") as handle:
       info = plistlib.load(handle)
-  except (OSError, ValueError, plistlib.InvalidFileException):
+  except (OSError, ValueError, plistlib.InvalidFileException, xml.parsers.expat.ExpatError):
     return None
   if not isinstance(info, dict):
     return None
