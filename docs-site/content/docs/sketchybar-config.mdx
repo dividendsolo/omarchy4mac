@@ -48,8 +48,10 @@ hidden macOS menu bar used to take.
   panel would hide in the middle; the clock again; volume, Wi-Fi, a VPN app's
   own icon while any VPN is connected, the Tailscale icon while Tailscale is
   connected, and Bluetooth; and the coding-agent limits for Claude, Codex and
-  Grok. A VPN or Tailscale icon that is not connected is not drawn at all, and
-  a click opens its app.
+  Grok. Each cloud drive app has its own icon too, drawn while the app runs
+  (Proton Drive, Google Drive, Dropbox, OneDrive) and gone when it quits. A
+  VPN, a drive or a Tailscale icon that is not running is not drawn at all,
+  and a click opens its app.
 
 The centre items are drawn twice: once in the middle for external screens, and
 again on the right, where the notch of a built-in MacBook panel would otherwise
@@ -61,7 +63,10 @@ Each item's `script=` names a file in `sketchybar/plugins/`. They are small:
 `aerospace.sh` marks the focused workspace and re-reads it on the
 `aerospace_workspace_change` event that the AeroSpace config fires;
 `displays.sh` maps a monitor to an arrangement id through
-`sketchybar --query displays`; `agents.sh` reads the same numbers
+`sketchybar --query displays`; `drives.sh` holds the cloud drive apps' bundle
+ids (two for OneDrive: the standalone build and the Mac App Store build),
+draws each app's own icon while `lsappinfo list` says it runs, and opens
+it on a click; `agents.sh` reads the same numbers
 `omarchy-agent-usage` prints, and the item stays hidden when that provider has
 no login on this Mac.
 

@@ -69,6 +69,7 @@ bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
 bin/omarchy4mac-update                     pull main, relink the bin scripts, rebuild a changed Swift
                                            helper, theme --sync, reload the launchd agents
 bin/omarchy-apps                            every installed app, its version and its bundle path
+bin/omarchy-remove-1password [--list]       the 1Password delete list, and its removal
 bin/no-comments                            the comment ban over every tracked file
 tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --email <e>
                                            rewrite an identity domain out of every ref; --push
@@ -181,6 +182,11 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   bar (2026-11-24: the per-monitor count from Omarchy 4.5 sent `alt-1` to
   workspace 2 on the right monitor and 4 on the laptop). `config-version 2` lists
   the bound workspaces instead of guessing them from the bindings.
+- `⌥L` cycles the focused workspace tiles, then floating, then accordion, and
+  `⌘⌥L` walks that ring backwards: Omarchy 4.6's order for `Super + L`, where
+  4.5 was tiles, accordion, floating. `bin/omarchy-workspace-layout` holds the
+  ring, and the docs key table, the Hammerspoon cheat sheet and
+  `tests/workspace-layout-test.sh` hold the order.
 - Workspace homes, each with its fallback order when a monitor is missing:
   1 the browser (left monitor, else right, else laptop); 2 Claude and Ghostty
   and 3 spare (right, else left, else laptop); 4 comms and 5 music (laptop,
@@ -235,8 +241,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `- 1` never reach it.
   Centre items (clock, weather, theme name, sunset, stand-up) draw on the
   external screens only; their right-side copies cover the notched built-in
-  panel. Right items lay out right-to-left in add order. The weather item and
-  the update count also run on `wifi_change`, and each one draws itself again
+  panel. Right items lay out right-to-left in add order. Each cloud drive app
+  (Proton Drive, Google Drive, Dropbox, OneDrive) has a right item that draws
+  the app's own icon while `lsappinfo list` names its bundle id and hides when
+  the app quits; `sketchybar/plugins/drives.sh` holds the ids, lists the items
+  for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
+  OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
+  `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
+  one that runs, and a click opens that one.
+  The weather item and the update count also run on `wifi_change`, and each
+  one draws itself again
   at the first fetch that works, so a reconnect fills them in within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
@@ -300,9 +314,30 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   passes `--keep-settings` to `bin/omarchy-chromium-setup`. A first install
   still sets those defaults. `OMARCHY_HEX` points `configure_hex` at another
   Hex binary, which is how `tests/install-rerun-test.sh` drives it.
+- `Menu › Remove › 1Password` (Omarchy 4.6.1) is `bin/omarchy-remove-1password`:
+  it prints every path it deletes, asks `y/N`, quits 1Password, runs
+  `brew uninstall --cask 1password` when Homebrew holds the cask (`1password-cli`
+  too), deletes `/Applications/1Password.app` itself when it is still there (the
+  1password.com download and the App Store make no cask), then deletes the app's
+  group container, its three containers, application
+  support, cache, preferences plist, and the CLI's `~/.config/op` and
+  `~/.1password`. `--list` prints the same paths and deletes nothing, and the
+  helper reads `HOME`, so a test points it at a stub tree. A Mac without
+  `/Applications/1Password.app` shows the row dimmed, `Not installed`, and the
+  row does nothing. A menu row is dimmed by its `dim` function and shows its
+  `mark` while dimmed, which is how an Install row reads `✓ installed` and this
+  Remove row reads `Not installed`. After the delete the helper checks the app
+  and every path again: each one still there prints as `left <path>` and the
+  helper exits 1, and the "gone" line prints only when nothing is left.
+  `OMARCHY_APPLICATIONS` points the helper at another Applications folder, so
+  `tests/remove-1password-test.sh` stubs it; that test holds the delete list.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- The Omarchy menu search (⌘⇧Space) lists a top level match above a nested
+  match, and keeps the menu's own order for entries at the same depth. Each
+  flattened leaf carries its depth from the shown level, and the hits sort by
+  depth then leaf index. `tests/menu-test.sh` holds both orders.
 - `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
   front window folder when Finder is front: `bin/omarchy-terminal` reads the
   front app's bundle id with its pid in one AeroSpace call, so `osascript` (and
@@ -353,6 +388,21 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Setup > Input` (Omarchy 4.6) is `bin/omarchy-device`: `keyboard toprow`
+  prints `fnkeys` or `media`, and the same word with `fnkeys` or `media` writes
+  the global `com.apple.keyboard.fnState` (`true` is F1 to F12) and runs
+  `activateSettings -u`, so the top row changes without a logout. A bare
+  `keyboard toprow` reads the same default the menu's check shows. `DEFAULTS`
+  and `ACTIVATE_SETTINGS` name other binaries, the way `DEFAULTS` does in
+  `bin/omarchy-gestures`, so `tests/device-test.sh` drives the read and the
+  write against a stub and the live Mac setting is never flipped. The menu's
+  third row opens the macOS Keyboard pane.
+- `Update › Password` (Omarchy 4.6) opens the Mac's Touch ID & Password pane,
+  `x-apple.systempreferences:com.apple.Touch-ID-Settings.extension`, which
+  changes the signed-in account's password and keeps the FileVault disk
+  password in step, as Omarchy's Update > Password does. The row sits between
+  macOS and Themes, runs one `open`, and never types, reads or stores a
+  password. `tests/menu-test.sh` holds the row, its sub text and its command.
 - `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
   editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
   Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with
