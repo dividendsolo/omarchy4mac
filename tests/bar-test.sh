@@ -19,7 +19,17 @@ echo "sketchybar $*" >> "$LOG"
 STUB
 for tool in aerospace open; do printf '#!/bin/bash\necho "%s $*" >> "$LOG"\n' "$tool" > "$TMP/bin/$tool"; done
 chmod +x "$TMP/bin/"*
-export PATH="$TMP/bin:$PATH"
+export PATH="$TMP/bin:$PATH" DISPLAYS_BUILTIN_IDS=""
+if ! date -r 0 >/dev/null 2>&1; then
+  { printf '#!/bin/bash\nREAL=%q\n' "$(command -v date)"; cat; } > "$TMP/bin/date" <<'STUB'
+args=()
+while (($#)); do
+  if [[ "$1" == -r ]]; then args+=(-d "@$2"); shift 2; else args+=("$1"); shift; fi
+done
+exec "$REAL" "${args[@]}"
+STUB
+  chmod +x "$TMP/bin/date"
+fi
 
 check() {
   if [[ "$3" == *"$2"* ]]; then echo "  ok    $1"
