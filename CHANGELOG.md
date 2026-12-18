@@ -7,6 +7,7 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+<<<<<<< ours
 - The local model list now carries the four models measured on a 36 GB Mac:
   `qwen3.8:27b` (general work, 19 GB), `qwen3-coder:30b` (coding, the fastest
   at 85-105 tokens a second, 18 GB), `gpt-oss:20b` (an all-rounder for 16 GB
@@ -15,6 +16,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
   reasoning model ran at about 40 tokens a second and spent more than 60
   seconds reasoning on long prompts without an answer
   (`omarchy/local-models.tsv`).
+=======
+- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
+  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
+  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
+  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
+  zsh's completion system when it is not loaded yet, and a command with no
+  argument completes nothing (`tests/completion-test.sh`).
+>>>>>>> theirs
 
 - `Menu › Remove` gains a `1Password` row that takes the app and its local data
   off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
@@ -35,6 +44,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
   active one, and still opens the macOS Keyboard settings
   (`bin/omarchy-device`, `tests/device-test.sh`).
 
+- The ⌘⌥Space launcher draws an icon on every row, in the colours of the
+  current theme: the icon of the set in use, or the app's own icon when the
+  set has no template for it. `bin/omarchy-icons` ports Omarchy 4.6.1's sets,
+  Original, Papercraft and Arcade, and the palette roles they are drawn with,
+  fills each set's `{{ icon_... }}` templates from the theme's `colors.toml`,
+  and caches the PNG per theme and set, so a theme switch shows on the next
+  open with no Hammerspoon reload and no network. Appearance › Icons picks the
+  set and keeps the pick; a new app's own icon is used until the set gains a
+  template for it (`tests/icons-test.sh`). `install.sh` and
+  `omarchy4mac-update` fetch the sets, and `librsvg` is in the Brewfile.
+
 - The bar shows a cloud drive app's own icon while the app runs, and the icon
   goes away when the app quits: Proton Drive, Google Drive, Dropbox and
   OneDrive each get an item, drawn only while `lsappinfo` lists the app and a
@@ -49,6 +69,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
   pane, which changes the signed-in account's login password and keeps the
   FileVault disk password in step. The row runs one `open` and never types,
   reads or stores a password (`tests/menu-test.sh`).
+- The bar's battery shows its health beside the charge: `100% · 98%`, read from
+  the Mac's own battery report (`AppleRawMaxCapacity` over `DesignCapacity`,
+  rounded). Omarchy 4.6's power panel reports the same two numbers. The
+  notched built-in has no room for the extra text, so its copy of the item
+  keeps the charge alone, as the agent limits already do. A report with no
+  health value draws the charge alone, a Mac with no battery still hides the
+  item, and a click still opens the battery pane (`tests/battery-test.sh`).
 
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those

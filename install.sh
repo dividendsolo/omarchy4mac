@@ -345,6 +345,8 @@ done
 say "Syncing Omarchy themes"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 run theme --sync
+say "Syncing the app icon sets"
+run omarchy-icons sync
 if [ ! -f "$HOME/.config/theme-switcher/current" ]; then
   say "First theme: tokyo-night"
   run theme tokyo-night
@@ -440,6 +442,8 @@ else
   warn "hs is not on PATH, so the install cannot tell whether Hammerspoon is ready"
 fi
 mark_installed
+
+omarchy_record_applied "$DIR"
 
 say "Done. ⌥Return opens Ghostty. ⌥T switches to a random theme."
 say "⌥K shows every keybinding. ⌘⇧Space opens the menu. Rerun this script to update."

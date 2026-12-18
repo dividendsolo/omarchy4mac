@@ -69,12 +69,18 @@ bin/theme [<name>|random|--list|--sync|--remove <name>|--herdr-sync on|off] [-h]
 bin/omarchy4mac-update                     pull main, relink the bin scripts, rebuild a changed Swift
                                            helper, theme --sync, reload the launchd agents
 bin/omarchy-apps                            every installed app, its version and its bundle path
+bin/omarchy-icons list|current|set <name>|sync|palette [theme]|render <bundle> ...
+                                           the launcher's app icons: the set in use, its palette,
+                                           and one image path per bundle
 bin/omarchy-remove-1password [--list]       the 1Password delete list, and its removal
 bin/no-comments                            the comment ban over every tracked file
 tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --email <e>
                                            rewrite an identity domain out of every ref; --push
                                            force-pushes the branch heads and the tags
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
+tests/related-tests.sh <changed paths>                      the scripts a change can break, from the
+                                                           changed-path map; macOS-only ones are
+                                                           skipped off Darwin
 node docs-site/scripts/sync-content.mjs [--check]
 cd docs-site && npm ci && npm run check-content && npm run build && npm run check-seo
 bun tools/no-comments/check.ts --diff origin/main     the ban, on the lines a branch adds
@@ -90,6 +96,17 @@ desktop; `tests/aerospace-test.sh` also reads the live AeroSpace and takes
 `DISPLAYS_BUILTIN_IDS` (the built-in panel's DirectDisplayIDs, empty for a Mac
 with none) so the display checks run on any machine.
 A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
+
+`tests/related-tests.sh` is what a builder runs instead of the sweep: the map
+at the top of it names, for each changed path, the test scripts that check it,
+a changed `tests/<x>-test.sh` runs itself, an unmapped path takes
+`tests/no-comments-test.sh` and `tests/ci-test.sh`, and nothing ever takes the
+whole sweep. Its scope line prints first: `related: <scripts>; skipped on this
+host: <scripts>`. Off Darwin the scripts that need a macOS tool (the
+`MACOS_ONLY` list: launchd, `plutil`, BSD `date`, LaunchServices, starship) are
+skipped and named there; on Darwin nothing is skipped. `tests/related-tests-test.sh`
+holds the map to the repo: every path and glob it names must match a file, and
+every macOS-only entry must be a script that exists.
 
 ## Dangers
 
@@ -122,6 +139,31 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - The first `install.sh` run snapshots every setting `theme` rewrites, plus
   `~/.zshrc`, into `~/.local/state/omarchy4mac/originals`. Later runs leave that
   snapshot alone; `uninstall.sh` is the only thing that puts it back.
+- `install.sh` and `omarchy4mac-update` write the clone's HEAD they applied to
+  `~/.local/state/omarchy4mac/applied-commit` at the end of a successful run.
+  `zsh/omarchy.zsh` compares that file with the clone's HEAD read from
+  `.git/HEAD`, its ref or `.git/packed-refs` (no `git` process, no network) and
+  prints `omarchy4mac is out of date, run omarchy4mac-update` once per shell
+  when it differs or is missing, when a `bin/` entry lacks its `~/.local/bin`
+  link (a `.swift` entry by its compiled name), or when the update agent's
+  plist is missing. `omarchy4mac-update` clears each of those causes even when
+  it pulls no commit: it links every `bin/` entry, and when the update plist
+  is missing it installs and loads the launchd agents.
+
+## Shell completion
+
+- `zsh/omarchy.zsh` registers `_omarchy_complete` with `compdef` for the
+  `omarchy-*` pattern and every other script in `bin/` (not the `.swift`
+  sources). It completes the
+  fixed arguments: `omarchy-network` offers `wifi ethernet bluetooth` then
+  `on off`, `omarchy-gestures` offers `on off status`, and `theme` offers the
+  installed cache folders under `~/.config/theme-switcher/cache`; each list is
+  held in `tests/completion-test.sh`. `omarchy-bg-set` offers `--login
+  --reapply --power` beside file paths (zsh's `_files`); the test proves it
+  with a real Tab press in a `zpty` shell. A command with no argument has the same
+  function but adds nothing, and a missing command has no completion.
+- When `compdef` is not loaded yet, sourcing `omarchy.zsh` runs `compinit -i`
+  first.
 
 ## Theme pipeline
 
@@ -160,9 +202,33 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   remote from echoing the theme back.
 - `theme --remove` deletes the cache entry and writes the name to
   `~/.config/theme-switcher/removed`, which `--sync` skips from then on.
+- `OMARCHY_ICONS_COMMIT` pins the commit `omarchy-icons sync` reads the app
+  icon sets from: Original, Papercraft and Arcade, which the 4.5 theme pin
+  predates. One shallow blobless clone lands them in `~/.config/omarchy/icons`,
+  the folder upstream reads its own sets from, and the `.commit` file there
+  skips the fetch until the pin changes. `install.sh` and
+  `omarchy4mac-update` run the sync, so no launcher open waits on the network.
+- An icon is drawn once per theme and set into
+  `~/.cache/omarchy4mac/icons/<theme>/<set>/<name>.png` and redrawn when the
+  template or the theme's `colors.toml` is newer. The eleven roles come from
+  Omarchy's own `omarchy-theme-icon-palette`: `icon_main` falls back to `blue`
+  when the accent is grey or nearly the paper colour, the paper, body, shadow
+  and edge colours follow the light or dark mode, and `icon_red` and
+  `icon_orange` are derived from the accent when the theme has no honest red
+  or orange.
 
 ## Desktop behaviour that must not change
 
+- The ⌘⌥Space launcher draws an icon on every row: the icon of the set in use,
+  drawn in the theme's colours, or the app's own icon when the set has no
+  template for it. `bin/omarchy-icons` fills the set's `{{ icon_main }}`
+  templates with the roles of the theme's `colors.toml` and rasterises them
+  with `rsvg-convert`; with no `rsvg-convert` or no set on disk, every row
+  keeps its app's own icon. A row is looked up by bundle identifier, then by
+  the app's name in dashes, then by the longest of those as a prefix, so
+  Slack.app draws `slack` and Ghostty draws `com.mitchellh.ghostty`.
+  Appearance › Icons picks the set and keeps the pick in
+  `~/.local/state/omarchy4mac/icons`, Papercraft by default.
 - AeroSpace: fullscreen keeps `outer.top`, so it never covers the bar. Five
   workspaces; `alt-N` goes to workspace N on whatever monitor holds it, and
   `cmd-shift-N` moves the window there, so the keys match the numbers on the
@@ -235,10 +301,21 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
   OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
   `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
-  one that runs, and a click opens that one.
-  The weather item and the update count also run on `wifi_change`, and each
-  one draws itself again
-  at the first fetch that works, so a reconnect fills them in within seconds.
+  one that runs, and a click opens that one. The battery has two copies, as the
+  agent limits do: `battery` draws on the other screens with the charge and the
+  health (`AppleRawMaxCapacity` over `DesignCapacity`, rounded, from one
+  `ioreg -rn AppleSmartBattery` read) as `100% · 98%`, and `battery_notch`
+  draws on the built-in with the charge alone, because the built-in's right
+  side keeps 41 px clear of the notch in the worst case and the health's seven
+  characters need 55. Both copies draw the charge alone when the report holds
+  no health value, neither is drawn on a Mac whose `pmset -g batt` names no
+  battery, and a display read that failed (`DISPLAYS_OK=0`) leaves the external
+  copy on every screen with the health and the notch copy hidden. Both copies
+  subscribe to `display_change`, so a screen plugged in, unplugged or
+  re-arranged moves each copy to its screen at once. The weather
+  item and the update count also run on `wifi_change`, and each one draws
+  itself again at the first fetch that works, so a reconnect fills them in
+  within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
 - Floats: every app whose windows open floating, ported from Omarchy's
