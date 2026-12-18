@@ -42,6 +42,15 @@ maintainer's Mac runs from a clone of it, the same as yours.
   template for it (`tests/icons-test.sh`). `install.sh` and
   `omarchy4mac-update` fetch the sets, and `librsvg` is in the Brewfile.
 
+- The bar shows a cloud drive app's own icon while the app runs, and the icon
+  goes away when the app quits: Proton Drive, Google Drive, Dropbox and
+  OneDrive each get an item, drawn only while `lsappinfo` lists the app and a
+  click opens it. OneDrive counts as running in its standalone build or its Mac
+  App Store build (`com.microsoft.OneDrive-mac`). The macOS menu bar, which used
+  to carry those icons, is
+  hidden under the bar (`sketchybar/plugins/drives.sh`,
+  `tests/sketchybar-test.sh`).
+
 - Update carries a Password row, as Omarchy 4.6's Update > Password does. The
   row sits between macOS and Themes and opens the Mac's Touch ID & Password
   pane, which changes the signed-in account's login password and keeps the

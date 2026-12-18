@@ -255,8 +255,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `- 1` never reach it.
   Centre items (clock, weather, theme name, sunset, stand-up) draw on the
   external screens only; their right-side copies cover the notched built-in
-  panel. Right items lay out right-to-left in add order. The weather item and
-  the update count also run on `wifi_change`, and each one draws itself again
+  panel. Right items lay out right-to-left in add order. Each cloud drive app
+  (Proton Drive, Google Drive, Dropbox, OneDrive) has a right item that draws
+  the app's own icon while `lsappinfo list` names its bundle id and hides when
+  the app quits; `sketchybar/plugins/drives.sh` holds the ids, lists the items
+  for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
+  OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
+  `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
+  one that runs, and a click opens that one.
+  The weather item and the update count also run on `wifi_change`, and each
+  one draws itself again
   at the first fetch that works, so a reconnect fills them in within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
