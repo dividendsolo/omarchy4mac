@@ -619,11 +619,12 @@ local MENU = {
   }},
 }
 
-local function flatten(items, path, out)
+local function flatten(items, path, out, depth)
+  depth = depth or 0
   for _, item in ipairs(items) do
     local here = path and (path .. " › " .. item.text) or item.text
-    if item.children then flatten(item.children, here, out)
-    else table.insert(out, { item = item, path = here, action = item.action }) end
+    if item.children then flatten(item.children, here, out, depth + 1)
+    else table.insert(out, { item = item, path = here, action = item.action, depth = depth + 1 }) end
   end
   return out
 end
@@ -647,7 +648,7 @@ local function showMenuLevel(items, parents)
   local leaves = flatten(items, nil, {})
   local leafRows = {}
   for i, leaf in ipairs(leaves) do
-    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text }
+    leafRows[i] = { text = rowText(leaf.item, colors), subText = leaf.path, leaf = i, name = leaf.item.text, depth = leaf.depth }
   end
 
   menuChooser = hs.chooser.new(function(choice)
@@ -675,6 +676,10 @@ local function showMenuLevel(items, parents)
     for _, row in ipairs(leafRows) do
       if (row.name .. " " .. row.subText):lower():find(q, 1, true) then table.insert(hits, row) end
     end
+    table.sort(hits, function(a, b)
+      if a.depth ~= b.depth then return a.depth < b.depth end
+      return a.leaf < b.leaf
+    end)
     menuChooser:choices(hits)
   end)
   menuChooser:choices(level)
