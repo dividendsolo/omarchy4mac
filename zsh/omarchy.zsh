@@ -170,7 +170,7 @@ hsl() {
   done
 }
 
-omarchy_out_of_date() {
+omarchy_up_to_date() {
   local dir="${OMARCHY4MAC_DIR:-${${(%):-%x}:A:h:h}}"
   local state="$HOME/.local/state/omarchy4mac"
   local head ref applied file name line
@@ -212,7 +212,7 @@ omarchy_out_of_date() {
 
 if [[ -z ${_omarchy4mac_out_of_date_checked:-} ]]; then
   _omarchy4mac_out_of_date_checked=1
-  if ! omarchy_out_of_date; then
+  if ! omarchy_up_to_date; then
     print -r -- "omarchy4mac is out of date, run omarchy4mac-update"
   fi
 fi

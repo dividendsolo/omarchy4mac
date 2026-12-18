@@ -29,6 +29,8 @@ setup() {
   commit "$ORIGIN" one
   git clone -q "file://$ORIGIN" "$T/clone"
   ln -s "$T/clone/bin/omarchy4mac-update" "$H/.local/bin/omarchy4mac-update"
+  mkdir -p "$H/Library/LaunchAgents"
+  cp "$ORIGIN/launchd/com.omarchy-mac.update.plist" "$H/Library/LaunchAgents/"
   for binary in sample theme-appearance-listener omarchy-video-wallpaper; do
     printf 'stub\n' > "$H/.local/bin/$binary"
     chmod +x "$H/.local/bin/$binary"

@@ -128,7 +128,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   prints `omarchy4mac is out of date, run omarchy4mac-update` once per shell
   when it differs or is missing, when a `bin/` entry lacks its `~/.local/bin`
   link (a `.swift` entry by its compiled name), or when the update agent's
-  plist is missing.
+  plist is missing. `omarchy4mac-update` clears each of those causes even when
+  it pulls no commit: it links every `bin/` entry, and when the update plist
+  is missing it installs and loads the launchd agents.
 
 ## Theme pipeline
 

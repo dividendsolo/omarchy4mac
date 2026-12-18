@@ -104,6 +104,16 @@ run_update
 check "a second update exits 0" [ "$CODE" -eq 0 ]
 check "applied-commit still equals HEAD" [ "$(cat "$H/.local/state/omarchy4mac/applied-commit")" = "$(git -C "$ORIGIN" rev-parse HEAD)" ]
 
+echo "omarchy4mac-update with no new commits repairs a missing link and update plist:"
+setup
+rm "$H/.local/bin/omarchy-hello" "$H/Library/LaunchAgents/com.omarchy-mac.update.plist"
+run_update
+check "the update exits 0" [ "$CODE" -eq 0 ]
+check "the bin link is back" [ -L "$H/.local/bin/omarchy-hello" ]
+check "the update plist is back" [ -f "$H/Library/LaunchAgents/com.omarchy-mac.update.plist" ]
+run_shell
+check "a new shell prints nothing" [ ! -s "$OUT" ]
+
 echo "the helper writes HEAD and install.sh calls it on a real run:"
 setup
 rm "$H/.local/state/omarchy4mac/applied-commit"
