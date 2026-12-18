@@ -7,6 +7,12 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
+  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
+  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
+  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
+  zsh's completion system when it is not loaded yet, and a command with no
+  argument completes nothing (`tests/completion-test.sh`).
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
