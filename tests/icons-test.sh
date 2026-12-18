@@ -139,13 +139,15 @@ hs = {
 ICONS = "/nowhere/omarchy-icons"
 function shellQuote(text) return "'" .. text .. "'" end
 LUA
+    sed -n '/^local BREW_PATH/p;/^local function withBrew/p' "$ROOT/hammerspoon/init.lua"
     sed -n '/^local function rowImage/,/^end$/p' "$ROOT/hammerspoon/init.lua" | sed 's/^local function/function/'
     sed -n '/^local function appIcons/,/^end$/p' "$ROOT/hammerspoon/init.lua" | sed 's/^local function/function/'
     cat <<'LUA'
 local function ok(name, good) if good then print("ok " .. name) else print("FAIL " .. name) end end
 local rows = { { bundle = "/Applications/A.app" }, { name = "Figma" }, { bundle = "/B.app" } }
 local icons = appIcons(rows)
-ok("one call draws every row's icon", calls[1] == ICONS .. " render '/Applications/A.app' '/B.app'")
+ok("one call draws every row's icon", calls[1]:find(ICONS .. " render '/Applications/A.app' '/B.app'", 1, true) ~= nil)
+ok("the render call finds Homebrew's rsvg-convert", calls[1]:find("export PATH=/opt/homebrew/bin:/usr/local/bin:", 1, true) == 1)
 ok("one icon per app that has a bundle", icons[1] == "a.png" and icons[2] == "-")
 ok("a drawn icon is read from its PNG", (rowImage(icons[1], "/Applications/A.app") or {}).from == "a.png")
 ok("an app with no template keeps its own icon", (rowImage(icons[2], "/B.app") or {}).bundle == "/B.app")

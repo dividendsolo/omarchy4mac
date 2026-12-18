@@ -904,7 +904,7 @@ local function appIcons(rows)
   end
   if #bundles == 0 then return {} end
   local icons, at = {}, 0
-  for line in (hs.execute(ICONS .. " render " .. table.concat(bundles, " ")) or ""):gmatch("[^\r\n]+") do
+  for line in (hs.execute(withBrew(ICONS .. " render " .. table.concat(bundles, " "))) or ""):gmatch("[^\r\n]+") do
     at = at + 1
     icons[at] = line
   end
