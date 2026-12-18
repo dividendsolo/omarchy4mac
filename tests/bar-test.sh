@@ -20,6 +20,16 @@ STUB
 for tool in aerospace open; do printf '#!/bin/bash\necho "%s $*" >> "$LOG"\n' "$tool" > "$TMP/bin/$tool"; done
 chmod +x "$TMP/bin/"*
 export PATH="$TMP/bin:$PATH" DISPLAYS_BUILTIN_IDS=""
+if ! date -r 0 >/dev/null 2>&1; then
+  { printf '#!/bin/bash\nREAL=%q\n' "$(command -v date)"; cat; } > "$TMP/bin/date" <<'STUB'
+args=()
+while (($#)); do
+  if [[ "$1" == -r ]]; then args+=(-d "@$2"); shift 2; else args+=("$1"); shift; fi
+done
+exec "$REAL" "${args[@]}"
+STUB
+  chmod +x "$TMP/bin/date"
+fi
 
 check() {
   if [[ "$3" == *"$2"* ]]; then echo "  ok    $1"
@@ -40,7 +50,6 @@ check "wheel up goes to the workspace before" "aerospace workspace prev" "$(log)
 check "wheel down goes to the workspace after" "aerospace workspace next" "$(log)"
 check_not "a scroll does not repaint the item" "sketchybar" "$(log)"
 
-if date -r 0 >/dev/null 2>&1; then
 echo "clock seconds:"
 SEC="$HOME/.config/omarchy/clock-seconds"
 clock() { : > "$LOG"; NAME=clock "$@" bash "$ROOT/sketchybar/plugins/clock.sh" 2> "$TMP/err"; log; }
@@ -74,9 +83,6 @@ for t in 1793512799:'1:59:59 AM' 1793512800:'1:00:00 AM' 1793514600:'1:30:00 AM'
   done
 done
 rm -f "$SEC"
-else
-  echo "skip: clock needs BSD date"
-fi
 
 echo "omarchy-bar-remove:"
 REMOVE="$ROOT/bin/omarchy-bar-remove"
