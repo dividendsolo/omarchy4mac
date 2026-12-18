@@ -260,10 +260,21 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
   OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
   `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
-  one that runs, and a click opens that one.
-  The weather item and the update count also run on `wifi_change`, and each
-  one draws itself again
-  at the first fetch that works, so a reconnect fills them in within seconds.
+  one that runs, and a click opens that one. The battery has two copies, as the
+  agent limits do: `battery` draws on the other screens with the charge and the
+  health (`AppleRawMaxCapacity` over `DesignCapacity`, rounded, from one
+  `ioreg -rn AppleSmartBattery` read) as `100% · 98%`, and `battery_notch`
+  draws on the built-in with the charge alone, because the built-in's right
+  side keeps 41 px clear of the notch in the worst case and the health's seven
+  characters need 55. Both copies draw the charge alone when the report holds
+  no health value, neither is drawn on a Mac whose `pmset -g batt` names no
+  battery, and a display read that failed (`DISPLAYS_OK=0`) leaves the external
+  copy on every screen with the health and the notch copy hidden. Both copies
+  subscribe to `display_change`, so a screen plugged in, unplugged or
+  re-arranged moves each copy to its screen at once. The weather
+  item and the update count also run on `wifi_change`, and each one draws
+  itself again at the first fetch that works, so a reconnect fills them in
+  within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
 - Floats: every app whose windows open floating, ported from Omarchy's

@@ -19,21 +19,36 @@ fixture theme > "$TMP/home/.config/theme-switcher/current"
 python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "$@" >> "$NOTCH_TEST_LOG"
 STUB
 for tool in aerospace osascript networksetup; do printf '#!/bin/bash\n' > "$TMP/bin/$tool"; done
+printf '#!/bin/bash\ncat "$PMSET_REPORT"\n' > "$TMP/bin/pmset"
+printf '#!/bin/bash\ncat "$IOREG_REPORT"\n' > "$TMP/bin/ioreg"
 { printf '#!/bin/bash\n'; cat; } > "$TMP/repo/bin/omarchy-agent-usage" <<STUB
 [ "\$1" = claude ] || exit 1
 echo '$(fixture claude)'
 STUB
 chmod +x "$TMP/bin/"* "$TMP/repo/bin/"*
+cat > "$TMP/power.txt" <<'EOF'
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=1) 100%; charged; 0:00 remaining present: true
+EOF
 export PATH="$TMP/bin:$PATH" HOME="$TMP/home" CONFIG_DIR="$CONFIG" NOTCH_TEST_LOG="$TMP/log"
-export MEDIA_CONTROL="$TMP/none"
+export MEDIA_CONTROL="$TMP/none" PMSET_REPORT="$TMP/power.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt"
 
 bar() {
   : > "$TMP/log"
   bash "$CONFIG/sketchybarrc" >/dev/null 2>&1
-  for item in agents.claude agents.codex agents.grok bluetooth wifi; do
+  for item in agents.claude agents.codex agents.grok bluetooth wifi battery; do
     NAME="$item" bash "$CONFIG/plugins/${item%%.*}.sh" >/dev/null 2>&1
   done
+  NAME=battery_notch bash "$CONFIG/plugins/battery.sh" >/dev/null 2>&1
   NAME=clock CLOCK_NOW=1794423600 bash "$CONFIG/plugins/clock.sh" >/dev/null 2>&1
+}
+
+set_of() {
+  python3 -c '
+import json,sys
+for call in map(json.loads, open(sys.argv[1])):
+    if "--set" in call and call[call.index("--set") + 1] == sys.argv[2]:
+        print(" ".join(a for a in call if a.startswith(("associated_display=", "label=")) or a == "drawing=off"))' "$TMP/log" "$1" | tail -1
 }
 
 layout() {
@@ -103,22 +118,14 @@ check() {
 echo "notched built-in screen:"
 bar
 check "nothing under the notch" "ok" "$(layout plain)"
-claude="$(python3 -c '
-import json,sys
-for call in map(json.loads, open(sys.argv[1])):
-    if "--set" in call and call[call.index("--set") + 1] == sys.argv[2]:
-        print(" ".join(a for a in call if a.startswith(("associated_display=", "label=")) or a == "drawing=off"))' "$TMP/log" agents_notch.claude | tail -1)"
-check "the Claude limits read in short form there" "associated_display=3 label=100%" "$claude"
+check "the Claude limits read in short form there" "associated_display=3 label=100%" "$(set_of agents_notch.claude)"
+check "the battery's charge alone there" "associated_display=3 label=100%" "$(set_of battery_notch)"
 touch "$HOME/.config/omarchy/clock-seconds"; bar
 check "nothing under the notch with the clock's seconds on" "ok" "$(layout seconds)"
 rm -f "$HOME/.config/omarchy/clock-seconds"
 
 echo "external screens:"
-full="$(python3 -c '
-import json,sys
-for call in map(json.loads, open(sys.argv[1])):
-    if "--set" in call and call[call.index("--set") + 1] == "agents.claude":
-        print(" ".join(a for a in call if a.startswith(("associated_display=", "label="))))' "$TMP/log" | tail -1)"
-check "the Claude limits keep the full label" "associated_display=1,2 label=$(fixture claude)" "$full"
+check "the Claude limits keep the full label" "associated_display=1,2 label=$(fixture claude)" "$(set_of agents.claude)"
+check "the battery keeps its health there" "associated_display=1,2 label=100% · 98%" "$(set_of battery)"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
