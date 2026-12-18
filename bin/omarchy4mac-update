@@ -74,6 +74,7 @@ build_swift_binaries() {
 build_swift_binaries
 
 if [ "$count" -eq 0 ]; then
+  omarchy_record_applied "$DIR"
   say "already up to date at $(git -C "$DIR" rev-parse --short HEAD)"
   exit 0
 fi
@@ -95,5 +96,7 @@ if [ -x "$HOME/.local/bin/omarchy-video-wallpaper" ]; then PLAYER=1; fi
 
 say "Restarting the launchd agents"
 RUNNING_AGENT="com.omarchy-mac.update.plist" omarchy_load_launchd "$DIR"
+
+omarchy_record_applied "$DIR"
 
 say "omarchy4mac $(git -C "$DIR" rev-parse --short "$old") -> $(git -C "$DIR" rev-parse --short "$new"), $count commit(s) pulled"
