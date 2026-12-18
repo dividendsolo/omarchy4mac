@@ -15,9 +15,10 @@ maintainer's Mac runs from a clone of it, the same as yours.
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
-  only; a Mac that already has omarchy4mac keeps what it has. A running
-  Hammerspoon reloads its config instead of being opened, and the Accessibility
-  step is skipped while both switches are still on
+  only; a Mac where an install has finished keeps what it has, and a first
+  install that stopped early sets them on the next run. A running Hammerspoon
+  reloads its config instead of being opened, and the Accessibility step is
+  skipped while Hammerspoon's switch is still on
   (`tests/install-rerun-test.sh`).
 - The ⌘⌥Space launcher lists every installed app again on a Mac whose app
   folder holds a bundle with a broken `Info.plist`, such as a Steam shortcut.

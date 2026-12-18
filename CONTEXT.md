@@ -267,13 +267,20 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   app in that pane only after it has run once, so the step says to add a
   missing app with + from /Applications. The launchd agent starts AeroSpace
   right after the step, and the step starts Hammerspoon. `accessibility_granted`
-  skips the step on a Mac that already has omarchy4mac (`originals/values.json`
-  is there) unless Hammerspoon is running and answers `hs.accessibilityState()`
-  with false, so a rerun never reopens System Settings for two switches that
-  are still on. A first install always asks.
+  skips the step only on a Mac where an install has finished and only when a
+  running Hammerspoon answers `hs.accessibilityState()` with true, so a rerun
+  never reopens System Settings for a switch that is still on. When it cannot
+  check (Hammerspoon stopped, `hs` not on PATH) it shows the step. It reads
+  Hammerspoon's switch only; AeroSpace's cannot be read. A first install
+  always asks.
 - A rerun sets no setting the user chose (omarchy4mac#230).
-  `~/.local/state/omarchy4mac/originals/values.json` is what tells `install.sh`
-  that a Mac already has omarchy4mac (the `CONFIGURED` flag). With it there,
+  `~/.local/state/omarchy4mac/installed`, which `mark_installed` writes after
+  the last step of a finished install, is what tells `install.sh` that a Mac
+  already has omarchy4mac (`install_finished`, the `CONFIGURED` flag); a Mac
+  that installed before the marker existed is recognised by
+  `~/.config/theme-switcher/current`. The snapshot (`originals/values.json`) is
+  written before `brew bundle`, so it does not count: a first install that
+  stopped there is still a first install on the next run. With the flag set,
   the installer writes no Hex setting (`configure_hex` sets `dictation_hotkey
   right-option` and `shortcut_mode hold` on the first install only), no Dock,
   menu-bar or desktop-widget default, and no Chromium scrollbar preference: it

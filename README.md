@@ -22,8 +22,8 @@ checkout with local changes. The install also loads a launchd agent that runs
 writes to `~/Library/Logs/omarchy4mac-update.log`, and
 `launchctl bootout gui/$(id -u)/com.omarchy-mac.update` turns the daily run
 off. The install asks for Accessibility for AeroSpace and Hammerspoon once and
-opens the settings pane for it; a rerun skips that step while both switches are
-still on, sets no setting you chose, and reloads a running Hammerspoon instead
+opens the settings pane for it; a rerun skips that step while Hammerspoon's switch
+is still on, sets no setting you chose, and reloads a running Hammerspoon instead
 of opening a window.
 
 ## What you get

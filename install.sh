@@ -8,7 +8,9 @@ DIR="${OMARCHY4MAC_DIR:-$HOME/code/omarchy4mac}"
 REPO="https://github.com/dividendsolo/omarchy4mac.git"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 STAMP="$(date +%Y%m%d-%H%M%S)"
-ORIG="$HOME/.local/state/omarchy4mac/originals"
+STATE="$HOME/.local/state/omarchy4mac"
+ORIG="$STATE/originals"
+INSTALLED="$STATE/installed"
 FRESH=0
 CONFIGURED=0
 
@@ -41,9 +43,18 @@ wait_app() {
 
 accessibility_granted() {
   [ "$CONFIGURED" = 1 ] || return 1
-  pgrep -x Hammerspoon >/dev/null 2>&1 || return 0
-  command -v hs >/dev/null 2>&1 || return 0
-  [ "$(hs -t 3 -c 'print(hs.accessibilityState())' 2>/dev/null)" != false ]
+  pgrep -x Hammerspoon >/dev/null 2>&1 || return 1
+  command -v hs >/dev/null 2>&1 || return 1
+  [ "$(hs -t 3 -c 'print(hs.accessibilityState())' 2>/dev/null)" = true ]
+}
+
+install_finished() {
+  [ -f "$INSTALLED" ] || [ -f "$HOME/.config/theme-switcher/current" ]
+}
+
+mark_installed() {
+  mkdir -p "$STATE"
+  date '+%Y-%m-%d %H:%M:%S' >"$INSTALLED"
 }
 
 start_hammerspoon() {
@@ -91,7 +102,6 @@ fi
 
 snapshot() {
   if [ -f "$ORIG/values.json" ]; then
-    CONFIGURED=1
     say "Originals already saved ($ORIG); keeping them"
     return
   fi
@@ -164,6 +174,7 @@ v["wallpaper"] = os.environ.get("PIC") or None
 json.dump(v, open(os.path.join(orig, "values.json"), "w"), indent=2)
 PY
 }
+if install_finished; then CONFIGURED=1; fi
 snapshot
 
 if [ -d "$DIR/.git" ]; then
@@ -428,6 +439,7 @@ if command -v hs >/dev/null 2>&1; then
 else
   warn "hs is not on PATH, so the install cannot tell whether Hammerspoon is ready"
 fi
+mark_installed
 
 say "Done. ⌥Return opens Ghostty. ⌥T switches to a random theme."
 say "⌥K shows every keybinding. ⌘⇧Space opens the menu. Rerun this script to update."

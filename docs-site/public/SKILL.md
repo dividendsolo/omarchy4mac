@@ -59,7 +59,7 @@ The costs are the ones a desktop install always has:
   `~/.local/state/omarchy4mac/originals`, and `uninstall.sh` puts them back.
 - One step is the person's, not yours: macOS Accessibility for AeroSpace and
   Hammerspoon. `install.sh` opens that settings pane and waits, and skips the
-  step when both switches are already on. No script can click it.
+  step when Hammerspoon's switch is already on. No script can click it.
 
 ## How an agent uses it
 

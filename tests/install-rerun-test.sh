@@ -24,6 +24,11 @@ GRANT="$(func accessibility_granted)"
 [[ -n "$GRANT" ]] || { echo "FAIL: install.sh has no accessibility_granted"; exit 1; }
 START="$(func start_hammerspoon)"
 [[ -n "$START" ]] || { echo "FAIL: install.sh has no start_hammerspoon"; exit 1; }
+FINISHED="$(func install_finished)"
+[[ -n "$FINISHED" ]] || { echo "FAIL: install.sh has no install_finished"; exit 1; }
+MARK="$(func mark_installed)"
+[[ -n "$MARK" ]] || { echo "FAIL: install.sh has no mark_installed"; exit 1; }
+PATHS="$(grep -E '^(STATE|ORIG|INSTALLED)=' "$ROOT/install.sh")"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -54,8 +59,13 @@ harness() {
     echo 'say() { echo "==> $*"; }'
     echo 'warn() { echo "  ! $*"; }'
     echo 'run() { if [ "${DRY:-0}" = 1 ]; then echo "    would: $*"; else "$@"; fi; }'
-    printf '%s\n' "$GRANT" "$START" "$HEX_STEP"
-    echo "CONFIGURED=$1 DRY=$2 HEX=$TMP/hex"
+    printf '%s\n' "$PATHS" "$GRANT" "$START" "$HEX_STEP" "$FINISHED" "$MARK"
+    echo "DRY=$2 HEX=$TMP/hex"
+    if [ "$1" = detect ]; then
+      echo 'CONFIGURED=0; if install_finished; then CONFIGURED=1; fi'
+    else
+      echo "CONFIGURED=$1"
+    fi
     printf '%s\n' "$3"
   } >"$TMP/run.sh"
   : >"$LOG"
@@ -81,6 +91,42 @@ echo "A first install asks for the permission:"
 AX=true
 out="$(harness 0 0 "$PERM")"
 check "System Settings opens once" 1 "$(grep -c 'x-apple.systempreferences' "$LOG")"
+
+echo "A rerun with Hammerspoon stopped cannot check the switches, so it shows the step:"
+running_only AeroSpace
+AX=true
+out="$(harness 1 0 "$PERM")"
+check "System Settings opens once" 1 "$(grep -c 'x-apple.systempreferences' "$LOG")"
+check "it makes no claim that the switches are on" 0 "$(printf '%s\n' "$out" | grep -c 'already have it')"
+
+echo "A first install that stopped before it finished is not a finished install:"
+running_only AeroSpace
+rm -rf "$TMP/.local" "$TMP/.config"
+mkdir -p "$TMP/.local/state/omarchy4mac/originals"
+echo '{}' >"$TMP/.local/state/omarchy4mac/originals/values.json"
+out="$(harness detect 0 "$PERM
+configure_hex")"
+check "System Settings opens once" 1 "$(grep -c 'x-apple.systempreferences' "$LOG")"
+check "it sets Hex's dictation hotkey" 1 "$(grep -c '^hex settings set dictation_hotkey right-option$' "$LOG")"
+
+echo "An install that finished marks the Mac, and the next run keeps its settings:"
+running_only AeroSpace Hammerspoon
+AX=true
+out="$(harness 0 0 mark_installed)"
+check "the marker is written" 1 "$(ls "$TMP/.local/state/omarchy4mac/installed" 2>/dev/null | grep -c installed)"
+out="$(harness detect 0 "$PERM
+configure_hex")"
+check "the rerun says the switches are already on" 1 "$(printf '%s\n' "$out" | grep -c 'already have it')"
+check "the rerun opens no System Settings" 0 "$(grep -c 'x-apple.systempreferences' "$LOG")"
+check "the rerun calls Hex for nothing" 0 "$(grep -c '^hex ' "$LOG")"
+rm -rf "$TMP/.local"
+
+echo "A Mac that had omarchy4mac before the marker existed is a finished install:"
+mkdir -p "$TMP/.config/theme-switcher"
+echo tokyo-night >"$TMP/.config/theme-switcher/current"
+out="$(harness detect 0 configure_hex)"
+check "Hex is called for nothing" 0 "$(grep -c '^hex ' "$LOG")"
+rm -rf "$TMP/.config"
 
 echo "A rerun with Hammerspoon running reloads its config and opens no window:"
 running_only AeroSpace Hammerspoon
@@ -118,6 +164,10 @@ check "the Dock is restarted" 1 "$(grep -c '^killall Dock WindowManager$' "$LOG"
 echo "The install wiring:"
 check "the Hex step runs through configure_hex" 1 "$(grep -cE '^ +configure_hex$' "$ROOT/install.sh")"
 check "Hammerspoon is started through start_hammerspoon" 2 "$(grep -cE '^ +start_hammerspoon$' "$ROOT/install.sh")"
+check "the install is marked finished once" 1 "$(grep -cE '^mark_installed$' "$ROOT/install.sh")"
+check "the mark comes after the wait for AeroSpace and Hammerspoon" 1 \
+  "$(sed -n '/^say "Waiting for AeroSpace and Hammerspoon/,$p' "$ROOT/install.sh" | grep -cE '^mark_installed$')"
+check "the snapshot no longer decides CONFIGURED" 0 "$(func snapshot | grep -c 'CONFIGURED=1')"
 check "the Chromium setup keeps the settings on a rerun" 1 \
   "$(grep -c 'omarchy-chromium-setup" --keep-settings' "$ROOT/install.sh")"
 
