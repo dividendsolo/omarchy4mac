@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+DEFAULTS="${DEFAULTS:-defaults}"
+ACTIVATE_SETTINGS="${ACTIVATE_SETTINGS:-/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings}"
+KEY=com.apple.keyboard.fnState
+DOMAIN=-g
+
+usage() {
+  cat >&2 <<'USAGE'
+usage: omarchy-device keyboard toprow          print fnkeys or media
+usage: omarchy-device keyboard toprow fnkeys   F1 to F12 on the top row
+usage: omarchy-device keyboard toprow media    the media keys on the top row
+USAGE
+  exit 1
+}
+
+read_toprow() {
+  local value
+  value="$("$DEFAULTS" read "$DOMAIN" "$KEY" 2>/dev/null || true)"
+  case "$value" in
+    1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]) echo fnkeys ;;
+    *) echo media ;;
+  esac
+}
+
+set_toprow() {
+  local value said
+  case "$1" in
+    fnkeys) value=true;  said="Top row: function keys." ;;
+    media)  value=false; said="Top row: media keys." ;;
+    *) usage ;;
+  esac
+  "$DEFAULTS" write "$DOMAIN" "$KEY" -bool "$value"
+  "$ACTIVATE_SETTINGS" -u
+  echo "$said"
+}
+
+[[ $# -ge 1 && $# -le 3 ]] || usage
+[[ "$1" == keyboard ]] || usage
+[[ "${2:-}" == toprow ]] || usage
+if [[ -n "${3:-}" ]]; then set_toprow "$3"; else read_toprow; fi

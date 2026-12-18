@@ -7,6 +7,39 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- `Menu › Remove` gains a `1Password` row that takes the app and its local data
+  off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
+  prints every path it deletes and asks first, then removes the group
+  container, containers, application support, cache, preferences plist and the
+  CLI's config, where the port used to offer an uninstall alone and leave the
+  rest on disk. A 1Password from 1password.com or the App Store, which Homebrew
+  does not hold, goes too, and a path the helper cannot delete is named as left
+  and fails the run instead of a "gone" line. A Mac without the app shows the
+  row dimmed, `Not installed`, and the row does nothing
+  (`tests/remove-1password-test.sh`).
+
+- The top row starts on the media keys, as Omarchy 4.6 does, and one command
+  puts the function keys back. `omarchy-device keyboard toprow fnkeys` writes
+  the Mac's own keyboard default and applies it without a logout; `media`
+  returns the brightness and volume keys, and a bare `keyboard toprow` prints
+  which one is in force now. Setup > Input lists both rows with a mark on the
+  active one, and still opens the macOS Keyboard settings
+  (`bin/omarchy-device`, `tests/device-test.sh`).
+
+- The bar shows a cloud drive app's own icon while the app runs, and the icon
+  goes away when the app quits: Proton Drive, Google Drive, Dropbox and
+  OneDrive each get an item, drawn only while `lsappinfo` lists the app and a
+  click opens it. OneDrive counts as running in its standalone build or its Mac
+  App Store build (`com.microsoft.OneDrive-mac`). The macOS menu bar, which used
+  to carry those icons, is
+  hidden under the bar (`sketchybar/plugins/drives.sh`,
+  `tests/sketchybar-test.sh`).
+
+- Update carries a Password row, as Omarchy 4.6's Update > Password does. The
+  row sits between macOS and Themes and opens the Mac's Touch ID & Password
+  pane, which changes the signed-in account's login password and keeps the
+  FileVault disk password in step. The row runs one `open` and never types,
+  reads or stores a password (`tests/menu-test.sh`).
 - The bar's battery shows its health beside the charge: `100% · 98%`, read from
   the Mac's own battery report (`AppleRawMaxCapacity` over `DesignCapacity`,
   rounded). Omarchy 4.6's power panel reports the same two numbers. The
@@ -20,7 +53,6 @@ maintainer's Mac runs from a clone of it, the same as yours.
   two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
   still held 4.5's tiles, accordion, floating
   (`tests/workspace-layout-test.sh`).
-
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
