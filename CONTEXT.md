@@ -362,6 +362,12 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `systemsetup -settimezone`, which needs the admin password: `osascript` asks
   for it, and a zone is accepted only when it names a file under
   `/usr/share/zoneinfo` and goes to the script as one argument.
+- `Update › Password` (Omarchy 4.6) opens the Mac's Touch ID & Password pane,
+  `x-apple.systempreferences:com.apple.Touch-ID-Settings.extension`, which
+  changes the signed-in account's password and keeps the FileVault disk
+  password in step, as Omarchy's Update > Password does. The row sits between
+  macOS and Themes, runs one `open`, and never types, reads or stores a
+  password. `tests/menu-test.sh` holds the row, its sub text and its command.
 - `Setup > Defaults > Editor` is `bin/omarchy-editor`: `--list` names the text
   editors in `/Applications`, `~/Applications` and `/System/Applications` (BBEdit,
   Cursor, Nova, Sublime Text, TextEdit, Typora, Visual Studio Code, Zed), with

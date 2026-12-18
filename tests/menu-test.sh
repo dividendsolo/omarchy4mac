@@ -520,6 +520,20 @@ check("search keeps the menu order for entries at the same depth",
   barHits == "Appearance \226\128\186 Menu Bar \226\128\186 Hide or Show | Appearance \226\128\186 Menu Bar \226\128\186 Config"
     .. " | Appearance \226\128\186 Menu Bar \226\128\186 macOS Menu Bar | Trigger \226\128\186 Toggle \226\128\186 Menu Bar", barHits)
 
+local update = descend({ "Update" })
+check("Update lists Homebrew, macOS, Password, Themes, Config",
+  texts(update.shown) == "Homebrew, macOS, Password, Themes, Config", texts(update.shown))
+local pwRow
+for _, r in ipairs(update.shown) do if r.text == "Password" then pwRow = r end end
+check("Password names the Touch ID & Password pane",
+  pwRow ~= nil and pwRow.subText == "Touch ID & Password", pwRow and pwRow.subText)
+local pwDid = pwRow and pick(update, pwRow) or "nothing"
+check("Password opens the Touch ID & Password pane",
+  pwDid == [[ran:export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH; open "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension"]], pwDid)
+check("Password types, reads and stores no password",
+  pwDid:find("osascript", 1, true) == nil and pwDid:find("security", 1, true) == nil
+    and pwDid:find("keystroke", 1, true) == nil, pwDid)
+
 local cfg = os.getenv("HOME") .. "/.hammerspoon/init.lua"
 local whole = io.open(arg[1]):read("*a")
 local function reloadWith(text)
