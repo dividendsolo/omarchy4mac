@@ -39,7 +39,8 @@ bar() {
 layout() {
   python3 - "$FIXTURE" "$TMP/log" "$1" <<'PY'
 import json, sys
-f = json.load(open(sys.argv[1])); case = sys.argv[3]; worst = f["worst"]
+f = json.load(open(sys.argv[1])); worst = dict(f["worst"]); worst.update(f.get(sys.argv[3], {}))
+fixed, overhead = f["fixed"], f["overhead"]
 items, order, default = {}, {"left": [], "right": [], "center": []}, {}
 for call in map(json.loads, open(sys.argv[2])):
     i = 0
@@ -55,12 +56,8 @@ for call in map(json.loads, open(sys.argv[2])):
         while i < len(call) and not call[i].startswith("--"):
             k, _, v = call[i].partition("="); target[k] = v; i += 1
 
-for name, label in (("standup", None), ("sunset", worst["sunset"]), ("media", worst["media"]),
-                    ("media_next", None), ("front_app", worst["front_app"]), ("vpn", None), ("tailscale", None)):
+for name in ("standup", "sunset", "media", "media_next", "front_app", "vpn", "tailscale"):
     items[name]["drawing"] = "on"
-    if label: items[name]["label"] = label
-items["battery"]["label"] = worst["battery"] + "%"
-items["volume"]["label"] = worst["volume"] + "%"
 
 def on_builtin(name):
     p = items[name]
@@ -70,20 +67,27 @@ def on_builtin(name):
 
 def width(name):
     p = items[name]
-    if name in f["fixed"]: return f["fixed"][name]
-    label = p.get("label", "") if p.get("label.drawing") != "off" else ""
-    chars = min(len(label), int(p.get("label.max_chars", 10**6)))
-    return f["overhead"][name] + chars * f["label_char_width"]
+    if name in fixed: return fixed[name]
+    if name not in worst or name not in overhead: return None
+    chars = 0 if p.get("label.drawing") == "off" else min(len(worst[name]), int(p.get("label.max_chars", 10**6)))
+    return overhead[name] + chars * f["label_char_width"]
+
+drawn = [name for name in order["left"] + order["right"] + order["center"] if on_builtin(name)]
+sizes = dict((name, width(name)) for name in drawn)
+unwidthed = [name for name in drawn if sizes[name] is None]
+if unwidthed:
+    for name in unwidthed: print("%s: no worst-case width in tests/fixtures/notch.json" % name)
+    sys.exit(1)
 
 W, pad, gap = f["screen_width"], f["bar_padding"], f["item_padding"]
 notch_left, notch_right = f["auxiliary_top_left_width"], W - f["auxiliary_top_right_width"]
 x = pad
 for name in filter(on_builtin, order["left"]):
-    start, end = x + gap, x + gap + width(name); x = end + gap
+    start, end = x + gap, x + gap + sizes[name]; x = end + gap
     if end > notch_left: print("%s: left item runs under the notch (x %.1f-%.1f, notch from %.1f)" % (name, start, end, notch_left))
 x = W - pad
 for name in filter(on_builtin, order["right"]):
-    end, start = x - gap, x - gap - width(name); x = start - gap
+    end, start = x - gap, x - gap - sizes[name]; x = start - gap
     if start < notch_right: print("%s: right item runs under the notch (x %.1f-%.1f, notch to %.1f)" % (name, start, end, notch_right))
 for name in filter(on_builtin, order["center"]):
     print("%s: centre item drawn on the notched screen" % name)
