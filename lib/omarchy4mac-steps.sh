@@ -45,6 +45,12 @@ omarchy_retire_duplicates() {
   done
 }
 
+omarchy_record_applied() {
+  local root="${1:-$DIR}" state="$HOME/.local/state/omarchy4mac"
+  mkdir -p "$state"
+  git -C "$root" rev-parse HEAD > "$state/applied-commit"
+}
+
 omarchy_load_launchd() {
   local root="${1:-$DIR}" file name dst
   run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
