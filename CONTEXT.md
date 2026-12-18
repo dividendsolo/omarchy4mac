@@ -78,6 +78,9 @@ tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --ema
                                            rewrite an identity domain out of every ref; --push
                                            force-pushes the branch heads and the tags
 for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
+tests/related-tests.sh <changed paths>                      the scripts a change can break, from the
+                                                           changed-path map; macOS-only ones are
+                                                           skipped off Darwin
 node docs-site/scripts/sync-content.mjs [--check]
 cd docs-site && npm ci && npm run check-content && npm run build && npm run check-seo
 bun tools/no-comments/check.ts --diff origin/main     the ban, on the lines a branch adds
@@ -93,6 +96,17 @@ desktop; `tests/aerospace-test.sh` also reads the live AeroSpace and takes
 `DISPLAYS_BUILTIN_IDS` (the built-in panel's DirectDisplayIDs, empty for a Mac
 with none) so the display checks run on any machine.
 A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
+
+`tests/related-tests.sh` is what a builder runs instead of the sweep: the map
+at the top of it names, for each changed path, the test scripts that check it,
+a changed `tests/<x>-test.sh` runs itself, an unmapped path takes
+`tests/no-comments-test.sh` and `tests/ci-test.sh`, and nothing ever takes the
+whole sweep. Its scope line prints first: `related: <scripts>; skipped on this
+host: <scripts>`. Off Darwin the scripts that need a macOS tool (the
+`MACOS_ONLY` list: launchd, `plutil`, BSD `date`, LaunchServices, starship) are
+skipped and named there; on Darwin nothing is skipped. `tests/related-tests-test.sh`
+holds the map to the repo: every path and glob it names must match a file, and
+every macOS-only entry must be a script that exists.
 
 ## Dangers
 
