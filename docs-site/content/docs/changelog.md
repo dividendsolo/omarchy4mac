@@ -27,6 +27,14 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-17
 
+- The middle items of the bar (clock, theme name, the awake dot) no longer jump
+  to the middle of a laptop screen after a restart, where the notch covers
+  them. A restart could read the display list before the built-in panel
+  reported in, and the bar then cached that miss for ten minutes and treated
+  the laptop screen as an external one. The built-in is now looked for among
+  every connected display, not only the active ones; a reading that still
+  cannot see it is retried and then leaves the items where they are
+  (`sketchybar/plugins/displays.sh`, `tests/displays-test.sh`).
 - The docs site counts its own visits. The tracker loads from the site's own
   address, `/_a/script.js`, instead of `analytics.dividendsolo.com`, and nginx
   forwards `/_a/` and `/a/` to the counter container over the internal Kamal

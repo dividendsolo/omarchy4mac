@@ -84,7 +84,10 @@ bun tools/no-comments/strip.ts . [paths]              remove comments; name what
 both). A stub (sketchybar, aerospace, osascript, open, defaults, curl) goes on
 PATH with a shebang and a throwaway HOME, so no test touches the running
 desktop; `tests/aerospace-test.sh` also reads the live AeroSpace and takes
-`ALLOW_ACCORDION="1 2"` for workspaces the user has switched to accordion.
+`ALLOW_ACCORDION="1 2"` for workspaces the user has switched to accordion, and
+`tests/displays-test.sh` answers the CoreGraphics question from
+`DISPLAYS_BUILTIN_IDS` (the built-in panel's DirectDisplayIDs, empty for a Mac
+with none) so the display checks run on any machine.
 A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 ## Dangers
@@ -205,6 +208,18 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   still moves the window.
 - The bar: `sketchybar/plugins/displays.sh` maps the built-in panel's
   DirectDisplayID through `sketchybar --query displays` to an arrangement id.
+  The built-in is looked for among every *online* display
+  (`CGGetOnlineDisplayList`), not only the active ones, so a panel that is
+  online but not yet drawing (login, a SketchyBar restart, asleep) still reads
+  as the built-in. A read counts only when the bar listed a display and, when
+  CoreGraphics names a built-in panel, that panel is one of them; a read that
+  fails is tried three times 0.3 s apart and then leaves `DISPLAYS_OK=0` with a
+  line in `~/.cache/sketchybar-displays.log`, so centre items keep the display
+  they have instead of moving under the notch. The cache line is
+  `builtin others panel`, where `panel` is 1 when CoreGraphics named a built-in;
+  a line without it (an older script's `- 1`) is read again, and the cache is
+  written only from a read that passed the check, so `- -` and a MacBook's
+  `- 1` never reach it.
   Centre items (clock, weather, theme name, sunset, stand-up) draw on the
   external screens only; their right-side copies cover the notched built-in
   panel. Right items lay out right-to-left in add order. The weather item and
