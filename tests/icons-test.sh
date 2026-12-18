@@ -10,6 +10,11 @@ check() {
   else echo "  FAIL  $1"$'\n'"        expected: $2"$'\n'"        got:      $3"; FAILED=$((FAILED + 1)); fi
 }
 
+under() {
+  case "$1" in "$2"/*.png) return 0 ;; esac
+  return 1
+}
+
 [ -x "$ICONS" ] || { echo "FAIL: bin/omarchy-icons is not executable"; exit 1; }
 
 TMP="$(mktemp -d)"
@@ -65,9 +70,9 @@ check "no state file before the first pick" "no" "$([ -e "$HOME/.local/state/oma
 
 echo "the palette roles:"
 DARK=$'icon_body=#111c18\nicon_contrast=#090f0d\nicon_edge=#53685B\nicon_ink=#81B8A8\nicon_main=#509475\nicon_main_end=#82ad87\nicon_mark=#E5C736\nicon_orange=#a2734b\nicon_paper=#F7E8B2\nicon_red=#FF5345\nicon_shadow=#090f0d'
-check "the roles of a dark theme" "$DARK" "$("$ICONS" palette jade | sort)"
+check "the roles of a dark theme" "$DARK" "$("$ICONS" palette jade | LC_ALL=C sort)"
 LIGHT=$'icon_body=#dce0e8\nicon_contrast=#4c4f69\nicon_edge=#acb0be\nicon_ink=#9ca0b0\nicon_main=#1e66f5\nicon_main_end=#5d90f5\nicon_mark=#8839ef\nicon_orange=#d84e2b\nicon_paper=#eff1f5\nicon_red=#d20f39\nicon_shadow=#aeb0bc'
-check "the roles of a light theme" "$LIGHT" "$("$ICONS" palette latte | sort)"
+check "the roles of a light theme" "$LIGHT" "$("$ICONS" palette latte | LC_ALL=C sort)"
 check "a theme with no colors.toml is refused" "2" \
   "$(PATH="$STUBS" "$ICONS" palette nowhere >/dev/null 2>&1; echo $?)"
 
@@ -75,7 +80,7 @@ echo "drawing an app's icon:"
 export PATH="$STUBS:$PATH"
 SLACK_PNG="$("$ICONS" render "$SLACK")"
 check "Slack draws a PNG in the cache" "yes" \
-  "$([ -f "$SLACK_PNG" ] && case "$SLACK_PNG" in "$CACHE"/jade/papercraft/*.png) echo yes;; esac || echo no)"
+  "$([ -f "$SLACK_PNG" ] && under "$SLACK_PNG" "$CACHE/jade/papercraft" && echo yes || echo no)"
 check "the icon is filled with the theme's roles" "yes" \
   "$(grep -q 'fill="#509475"' "$CACHE/jade/papercraft/slack.svg" && grep -q 'fill="#E5C736"' "$CACHE/jade/papercraft/slack.svg" && echo yes || echo no)"
 check "no role is left unfilled" "no" "$(grep -q '{{' "$CACHE/jade/papercraft/slack.svg" && echo yes || echo no)"
@@ -90,7 +95,7 @@ echo "a theme switch redraws in the new colours:"
 printf 'latte\n' > "$CONF/theme-switcher/current"
 LATTE_PNG="$("$ICONS" render "$SLACK")"
 check "the new theme draws its own PNG" "yes" \
-  "$([ -f "$LATTE_PNG" ] && case "$LATTE_PNG" in "$CACHE"/latte/papercraft/*.png) echo yes;; esac || echo no)"
+  "$([ -f "$LATTE_PNG" ] && under "$LATTE_PNG" "$CACHE/latte/papercraft" && echo yes || echo no)"
 check "the icon follows the accent of the new theme" "yes" \
   "$(grep -q 'fill="#1e66f5"' "$CACHE/latte/papercraft/slack.svg" && echo yes || echo no)"
 check "the old theme's PNG is kept" "yes" "$([ -f "$SLACK_PNG" ] && echo yes || echo no)"
