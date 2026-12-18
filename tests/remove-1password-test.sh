@@ -24,6 +24,14 @@ if [[ "$1" == list && "$*" == *1password-cli* ]]; then
   [[ "${CLI_INSTALLED:-0}" == 1 ]] && exit 0
   exit 1
 fi
+if [[ "$1" == list && "$*" == *"--cask 1password" ]]; then
+  [[ "${CASK_INSTALLED:-1}" == 1 ]] && exit 0
+  exit 1
+fi
+if [[ "$1" == uninstall && "$*" == *"--cask 1password" ]]; then
+  [[ "${CASK_INSTALLED:-1}" == 1 ]] || exit 1
+  [[ -n "${OMARCHY_APPLICATIONS:-}" ]] && /bin/rm -rf "$OMARCHY_APPLICATIONS/1Password.app"
+fi
 exit 0
 BREW
 
@@ -31,7 +39,15 @@ BREW
 printf 'osascript %s\n' "$*" >> "$STUB_LOG"
 OSA
 
-chmod +x "$STUBS/brew" "$STUBS/osascript"
+STUCK="$TMP/stuck"
+mkdir -p "$STUCK"
+cp "$STUBS/brew" "$STUBS/osascript" "$STUCK/"
+{ printf '#!/bin/bash\n'; cat; } > "$STUCK/rm" <<'RM'
+[[ "${*: -1}" == *"Group Containers/2BUA8C4S2C.com.1password" ]] && exit 1
+exec /bin/rm "$@"
+RM
+
+chmod +x "$STUBS/brew" "$STUBS/osascript" "$STUCK/brew" "$STUCK/osascript" "$STUCK/rm"
 
 DATA="Library/Group Containers/2BUA8C4S2C.com.1password
 Library/Containers/com.1password.1password-launcher
@@ -80,8 +96,9 @@ kept_count() {
 run_remover() {
   local home="$1" answer="$2"
   shift 2
-  printf '%s\n' "$answer" | HOME="$home" PATH="$STUBS:$PATH" STUB_LOG="$LOG" CLI_INSTALLED="${CLI_INSTALLED:-0}" \
-    "$REMOVER" "$@"
+  printf '%s\n' "$answer" | HOME="$home" PATH="${STUB_PATH:-$STUBS}:$PATH" STUB_LOG="$LOG" \
+    CLI_INSTALLED="${CLI_INSTALLED:-0}" CASK_INSTALLED="${CASK_INSTALLED:-1}" \
+    OMARCHY_APPLICATIONS="${OMARCHY_APPLICATIONS:-$TMP/no-apps}" "$REMOVER" "$@"
 }
 
 echo "the list, and no deletion:"
@@ -144,5 +161,31 @@ run_remover "$home" y >"$TMP/nocli.out" 2>&1
 check "the app is still uninstalled" "yes" "$(grep -qxF 'brew uninstall --cask 1password' "$LOG" && echo yes || echo no)"
 check "an absent 1password-cli is left alone" "no" \
   "$(grep -qF 'uninstall --cask 1password-cli' "$LOG" && echo yes || echo no)"
+
+echo "a 1Password Homebrew does not hold (the 1password.com download):"
+home="$TMP/home-direct"
+seed "$home"
+apps="$TMP/apps-direct"
+mkdir -p "$apps/1Password.app/Contents"
+: > "$LOG"
+CASK_INSTALLED=0 OMARCHY_APPLICATIONS="$apps" run_remover "$home" y >"$TMP/direct.out" 2>&1
+check "a direct install exits 0" "0" "$?"
+check "the app folder is gone" "no" "$([[ -e "$apps/1Password.app" ]] && echo yes || echo no)"
+check "the prompt names the app folder" "yes" "$(grep -qF "$apps/1Password.app" "$TMP/direct.out" && echo yes || echo no)"
+check "brew uninstall is not run for a cask it does not hold" "no" \
+  "$(grep -qxF 'brew uninstall --cask 1password' "$LOG" && echo yes || echo no)"
+check "the gone line prints" "yes" "$(grep -qF 'are gone' "$TMP/direct.out" && echo yes || echo no)"
+
+echo "a path that cannot be deleted:"
+home="$TMP/home-stuck"
+seed "$home"
+: > "$LOG"
+STUB_PATH="$STUCK" run_remover "$home" y >"$TMP/stuck.out" 2>&1
+status=$?
+check "a stuck path exits non-zero" "yes" "$([[ "$status" -ne 0 ]] && echo yes || echo no)"
+check "the output names the stuck path as left" "yes" \
+  "$(grep -qxF "left $home/Library/Group Containers/2BUA8C4S2C.com.1password" "$TMP/stuck.out" && echo yes || echo no)"
+check "no gone line prints" "no" "$(grep -qF 'are gone' "$TMP/stuck.out" && echo yes || echo no)"
+check "every other listed path is still deleted" "8" "$(missing "$home")"
 
 [[ "$fails" -eq 0 ]] && echo PASS || { echo "FAIL: $fails check(s)"; exit 1; }

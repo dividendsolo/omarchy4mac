@@ -295,16 +295,21 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   Hex binary, which is how `tests/install-rerun-test.sh` drives it.
 - `Menu › Remove › 1Password` (Omarchy 4.6.1) is `bin/omarchy-remove-1password`:
   it prints every path it deletes, asks `y/N`, quits 1Password, runs
-  `brew uninstall --cask 1password` (`1password-cli` too when Homebrew has it),
-  then deletes the app's group container, its three containers, application
+  `brew uninstall --cask 1password` when Homebrew holds the cask (`1password-cli`
+  too), deletes `/Applications/1Password.app` itself when it is still there (the
+  1password.com download and the App Store make no cask), then deletes the app's
+  group container, its three containers, application
   support, cache, preferences plist, and the CLI's `~/.config/op` and
   `~/.1password`. `--list` prints the same paths and deletes nothing, and the
   helper reads `HOME`, so a test points it at a stub tree. A Mac without
   `/Applications/1Password.app` shows the row dimmed, `Not installed`, and the
   row does nothing. A menu row is dimmed by its `dim` function and shows its
   `mark` while dimmed, which is how an Install row reads `✓ installed` and this
-  Remove row reads `Not installed`. `tests/remove-1password-test.sh` holds the
-  delete list.
+  Remove row reads `Not installed`. After the delete the helper checks the app
+  and every path again: each one still there prints as `left <path>` and the
+  helper exits 1, and the "gone" line prints only when nothing is left.
+  `OMARCHY_APPLICATIONS` points the helper at another Applications folder, so
+  `tests/remove-1password-test.sh` stubs it; that test holds the delete list.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.

@@ -17,8 +17,11 @@ maintainer's Mac runs from a clone of it, the same as yours.
   prints every path it deletes and asks first, then removes the group
   container, containers, application support, cache, preferences plist and the
   CLI's config, where the port used to offer an uninstall alone and leave the
-  rest on disk. A Mac without the app shows the row dimmed, `Not installed`,
-  and the row does nothing (`tests/remove-1password-test.sh`).
+  rest on disk. A 1Password from 1password.com or the App Store, which Homebrew
+  does not hold, goes too, and a path the helper cannot delete is named as left
+  and fails the run instead of a "gone" line. A Mac without the app shows the
+  row dimmed, `Not installed`, and the row does nothing
+  (`tests/remove-1password-test.sh`).
 
 - Update carries a Password row, as Omarchy 4.6's Update > Password does. The
   row sits between macOS and Themes and opens the Mac's Touch ID & Password
