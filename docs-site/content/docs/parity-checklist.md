@@ -81,6 +81,13 @@ how much of the daily feel each item buys. Tick items as they land.
   `emulate -L ksh`. On a one-week trial as the tmux replacement; the VPS
   as a saved machine (`herdr machine add dev`) comes after, and needs the
   pickup scripts to launch Hermes in herdr panes.
+- [x] **13. App icons in the launcher.** DONE 2026-12-18. v4.6 draws an icon
+  per app in its launcher, from one of three sets (Original, Papercraft,
+  Arcade) filled with the eleven roles of `omarchy-theme-icon-palette`.
+  `bin/omarchy-icons` ports the sets and the palette, pins v4.6.1 in
+  `OMARCHY_ICONS_COMMIT`, rasterises with `rsvg-convert`, and caches the PNG
+  per theme and set; Appearance › Icons picks the set, and an app the set has
+  no template for keeps its own icon.
 
 ## Not portable (do not attempt)
 

@@ -33,6 +33,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
   active one, and still opens the macOS Keyboard settings
   (`bin/omarchy-device`, `tests/device-test.sh`).
 
+- The ⌘⌥Space launcher draws an icon on every row, in the colours of the
+  current theme: the icon of the set in use, or the app's own icon when the
+  set has no template for it. `bin/omarchy-icons` ports Omarchy 4.6.1's sets,
+  Original, Papercraft and Arcade, and the palette roles they are drawn with,
+  fills each set's `{{ icon_... }}` templates from the theme's `colors.toml`,
+  and caches the PNG per theme and set, so a theme switch shows on the next
+  open with no Hammerspoon reload and no network. Appearance › Icons picks the
+  set and keeps the pick; a new app's own icon is used until the set gains a
+  template for it (`tests/icons-test.sh`). `install.sh` and
+  `omarchy4mac-update` fetch the sets, and `librsvg` is in the Brewfile.
+
 - The bar shows a cloud drive app's own icon while the app runs, and the icon
   goes away when the app quits: Proton Drive, Google Drive, Dropbox and
   OneDrive each get an item, drawn only while `lsappinfo` lists the app and a
