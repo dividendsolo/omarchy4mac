@@ -106,10 +106,17 @@ tab_buffer() {
   rm -f "$out"
   zpty -b tabpty "HOME=$HOME zsh -f -i"
   zpty -w tabpty "PS1='> '; source '$ZSH_FILE'"
-  zpty -w tabpty "dumpbuf() { print -r -- \"\$BUFFER\" > '$out'; BUFFER=; zle accept-line }; zle -N dumpbuf; bindkey '^X' dumpbuf"
-  zpty -w -n tabpty "$1"$'\t'
-  sleep 0.3
-  zpty -w -n tabpty $'\x18'
+  zpty -w tabpty "dumpbuf() { print -r -- \"\$BUFFER\" > '$out'; BUFFER=; zle accept-line }; zle -N dumpbuf; bindkey '^X' dumpbuf; print RE\"\"ADY"
+  local seen= chunk tries
+  for tries in {1..200}; do
+    if zpty -r -t tabpty chunk; then
+      seen+=$chunk
+      [[ $seen == *READY*'> '* ]] && break
+    else
+      sleep 0.05
+    fi
+  done
+  zpty -w -n tabpty "$1"$'\t'$'\x18'
   local i
   for i in {1..50}; do [[ -s $out ]] && break; sleep 0.1; done
   zpty -d tabpty
