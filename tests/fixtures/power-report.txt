@@ -1,0 +1,16 @@
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000252, registered, matched, active, busy 0 (41 ms), retain 15>
+    {
+      "CycleCount" = 79
+      "DesignCapacity" = 6249
+      "AppleRawMaxCapacity" = 6107
+      "AppleRawCurrentCapacity" = 6107
+      "MaxCapacity" = 100
+      "CurrentCapacity" = 100
+      "NominalChargeCapacity" = 6107
+      "Temperature" = 2981
+      "Voltage" = 12274
+      "IsCharging" = No
+      "FullyCharged" = Yes
+      "ExternalConnected" = Yes
+      "BatteryInstalled" = Yes
+    }

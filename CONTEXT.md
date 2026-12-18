@@ -125,6 +125,31 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - The first `install.sh` run snapshots every setting `theme` rewrites, plus
   `~/.zshrc`, into `~/.local/state/omarchy4mac/originals`. Later runs leave that
   snapshot alone; `uninstall.sh` is the only thing that puts it back.
+- `install.sh` and `omarchy4mac-update` write the clone's HEAD they applied to
+  `~/.local/state/omarchy4mac/applied-commit` at the end of a successful run.
+  `zsh/omarchy.zsh` compares that file with the clone's HEAD read from
+  `.git/HEAD`, its ref or `.git/packed-refs` (no `git` process, no network) and
+  prints `omarchy4mac is out of date, run omarchy4mac-update` once per shell
+  when it differs or is missing, when a `bin/` entry lacks its `~/.local/bin`
+  link (a `.swift` entry by its compiled name), or when the update agent's
+  plist is missing. `omarchy4mac-update` clears each of those causes even when
+  it pulls no commit: it links every `bin/` entry, and when the update plist
+  is missing it installs and loads the launchd agents.
+
+## Shell completion
+
+- `zsh/omarchy.zsh` registers `_omarchy_complete` with `compdef` for the
+  `omarchy-*` pattern and every other script in `bin/` (not the `.swift`
+  sources). It completes the
+  fixed arguments: `omarchy-network` offers `wifi ethernet bluetooth` then
+  `on off`, `omarchy-gestures` offers `on off status`, and `theme` offers the
+  installed cache folders under `~/.config/theme-switcher/cache`; each list is
+  held in `tests/completion-test.sh`. `omarchy-bg-set` offers `--login
+  --reapply --power` beside file paths (zsh's `_files`); the test proves it
+  with a real Tab press in a `zpty` shell. A command with no argument has the same
+  function but adds nothing, and a missing command has no completion.
+- When `compdef` is not loaded yet, sourcing `omarchy.zsh` runs `compinit -i`
+  first.
 
 ## Theme pipeline
 
@@ -262,10 +287,21 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
   OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
   `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
-  one that runs, and a click opens that one.
-  The weather item and the update count also run on `wifi_change`, and each
-  one draws itself again
-  at the first fetch that works, so a reconnect fills them in within seconds.
+  one that runs, and a click opens that one. The battery has two copies, as the
+  agent limits do: `battery` draws on the other screens with the charge and the
+  health (`AppleRawMaxCapacity` over `DesignCapacity`, rounded, from one
+  `ioreg -rn AppleSmartBattery` read) as `100% · 98%`, and `battery_notch`
+  draws on the built-in with the charge alone, because the built-in's right
+  side keeps 41 px clear of the notch in the worst case and the health's seven
+  characters need 55. Both copies draw the charge alone when the report holds
+  no health value, neither is drawn on a Mac whose `pmset -g batt` names no
+  battery, and a display read that failed (`DISPLAYS_OK=0`) leaves the external
+  copy on every screen with the health and the notch copy hidden. Both copies
+  subscribe to `display_change`, so a screen plugged in, unplugged or
+  re-arranged moves each copy to its screen at once. The weather
+  item and the update count also run on `wifi_change`, and each one draws
+  itself again at the first fetch that works, so a reconnect fills them in
+  within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
   after each switch.
 - Floats: every app whose windows open floating, ported from Omarchy's

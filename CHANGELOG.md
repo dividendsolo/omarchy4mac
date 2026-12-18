@@ -7,6 +7,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- Tab now completes the arguments of the `omarchy-*` commands and `theme`:
+  `omarchy-network` offers `wifi`, `ethernet`, `bluetooth` and then `on`,
+  `off`, `omarchy-gestures` offers `on`, `off`, `status`, and `theme` offers
+  the installed theme names. `zsh/omarchy.zsh` registers the completion, loads
+  zsh's completion system when it is not loaded yet, and a command with no
+  argument completes nothing (`tests/completion-test.sh`).
+
 - `Menu › Remove` gains a `1Password` row that takes the app and its local data
   off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
   prints every path it deletes and asks first, then removes the group
@@ -51,6 +58,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
   pane, which changes the signed-in account's login password and keeps the
   FileVault disk password in step. The row runs one `open` and never types,
   reads or stores a password (`tests/menu-test.sh`).
+- The bar's battery shows its health beside the charge: `100% · 98%`, read from
+  the Mac's own battery report (`AppleRawMaxCapacity` over `DesignCapacity`,
+  rounded). Omarchy 4.6's power panel reports the same two numbers. The
+  notched built-in has no room for the extra text, so its copy of the item
+  keeps the charge alone, as the agent limits already do. A report with no
+  health value draws the charge alone, a Mac with no battery still hides the
+  item, and a click still opens the battery pane (`tests/battery-test.sh`).
 
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those

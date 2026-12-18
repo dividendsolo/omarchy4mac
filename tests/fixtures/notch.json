@@ -1,5 +1,5 @@
 {
-  "_about": "The built-in screen of a MacBook Pro 16 (looks like 1512 x 982) and the bar's item widths, measured on the live bar on 2026-11-12 with Hack Nerd Font (sketchybar --query <item> bounding_rects). tests/notch-test.sh lays the bar out from these.",
+  "_about": "The built-in screen of a MacBook Pro 16 (looks like 1512 x 982) and the bar's item widths, measured on the live bar on 2026-11-12 with Hack Nerd Font (sketchybar --query <item> bounding_rects). tests/notch-test.sh lays the bar out from this file alone, so every host gives the same verdict.",
   "screen_width": 1512,
   "auxiliary_top_left_width": 663.5,
   "auxiliary_top_right_width": 663.5,
@@ -14,18 +14,24 @@
   "_overhead": "Drawn width of a labelled item minus its label (characters x label_char_width).",
   "overhead": {
     "front_app": 33.8, "media": 29.1,
-    "battery": 29.4, "theme_name_right": 32.3, "clock_right": 34.3, "volume": 34.3, "sunset": 33.8,
+    "battery": 29.4, "battery_notch": 29.4, "theme_name_right": 32.3, "clock_right": 34.3, "volume": 34.3, "sunset": 33.8,
     "agents.claude": 71.0, "agents.codex": 64.1, "agents.grok": 56.1,
     "agents_notch.claude": 71.0, "agents_notch.codex": 64.1, "agents_notch.grok": 56.1
   },
-  "_worst": "The widest a day can draw them: the longest theme name, a Friday with the stand-up timer on, a long app and track name, the Claude 7-day limit at 100%.",
+  "_worst": "The widest a day draws each item that can reach the built-in screen: the longest theme name, a Friday with the stand-up timer on, a long app and track name, a two-digit hour on the clock, the limits at 100%, and the notch's short form of the Claude limits. Every item the bar draws on the built-in screen has an entry here or a width in fixed; an item with neither fails tests/notch-test.sh by name.",
   "worst": {
     "theme": "catppuccin-latte",
     "front_app": "Microsoft Teams (work or school)",
     "media": "A very long track title that scrolls",
     "sunset": "8:59 PM",
-    "battery": "100",
-    "volume": "100",
-    "claude": "7d ▰▰▰▰▰ 100% Thu"
+    "clock_right": "Wed  12:59 PM",
+    "battery_notch": "100%",
+    "volume": "100%",
+    "claude": "7d ▰▰▰▰▰ 100% Thu",
+    "agents_notch.claude": "100%"
+  },
+  "_seconds": "The clock's label while the clock's seconds are on, the one value that differs between the test's cases.",
+  "seconds": {
+    "clock_right": "Wed  12:59:59 PM"
   }
 }

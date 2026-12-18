@@ -170,3 +170,119 @@ hsl() {
   done
 }
 
+_omarchy_complete() {
+  _compskip=all
+  local cmd=$words[1]
+  local pos=$(( CURRENT - 1 ))
+  local -a list
+  local item dir
+  case "$cmd:$pos" in
+    omarchy-network:1) list=(wifi ethernet bluetooth) ;;
+    omarchy-network:2) list=(on off) ;;
+    omarchy-gestures:1) list=(on off status) ;;
+    omarchy-workspace-layout:1) list=(cycle back restore) ;;
+    omarchy-notice:1) list=(time weather battery) ;;
+    omarchy-appearance:1) list=(transparency corners) ;;
+    omarchy-appearance:2)
+      case "$words[2]" in
+        transparency) list=(opaque transparent glassy) ;;
+        corners) list=(theme sharp rounded) ;;
+      esac ;;
+    omarchy-region:1) list=(timezone timezones measurement weekday date) ;;
+    omarchy-region:2)
+      case "$words[2]" in
+        measurement) list=(metric us) ;;
+        weekday) list=(sunday monday tuesday wednesday thursday friday saturday) ;;
+        date) list=(iso us day-first region) ;;
+      esac ;;
+    omarchy-agent:1) list=(claude codex grok hermes openclaw) ;;
+    omarchy-agent-usage:1) list=(claude codex grok) ;;
+    omarchy-agent-usage:2) list=(--force) ;;
+    omarchy-default-agent:1) list=(--list --install claude codex grok hermes openclaw) ;;
+    omarchy-editor:1) list=(--list) ;;
+    omarchy-ollama:1) list=(--list --pulled --install --run --serve) ;;
+    omarchy-chromium-setup:1) list=(--keep-settings) ;;
+    omarchy-bg-set:1)
+      compadd -- --login --reapply --power
+      _files
+      return 0
+      ;;
+    theme:1)
+      dir="$HOME/.config/theme-switcher/cache"
+      [[ -d $dir ]] || return 0
+      for item in "$dir"/*(N); do
+        [[ -d $item ]] && list+=("${item:t}")
+      done
+      ;;
+  esac
+  (( ${#list[@]} )) || return 0
+  compadd -- "${list[@]}"
+}
+
+_omarchy_bin_dir=${${(%):-%x}:A:h:h}/bin
+_omarchy_register_completions() {
+  local f
+  local -a cmds
+  for f in "$_omarchy_bin_dir"/*(N); do
+    [[ -f $f && $f != *.swift ]] || continue
+    [[ ${f:t} == omarchy-* ]] && continue
+    cmds+=("${f:t}")
+  done
+  compdef _omarchy_complete -p 'omarchy-*'
+  compdef _omarchy_complete "${cmds[@]}"
+}
+
+if ! (( $+functions[compdef] )); then
+  autoload -Uz compinit && compinit -i
+fi
+if (( $+functions[compdef] )); then
+  _omarchy_register_completions
+fi
+
+omarchy_up_to_date() {
+  local dir="${OMARCHY4MAC_DIR:-${${(%):-%x}:A:h:h}}"
+  local state="$HOME/.local/state/omarchy4mac"
+  local head ref applied file name line
+  [[ -f "$state/applied-commit" ]] || return 1
+  [[ -f "$dir/.git/HEAD" ]] || return 1
+  head="$(<"$dir/.git/HEAD")"
+  if [[ "$head" == ref:\ * ]]; then
+    ref="${head#ref: }"
+    if [[ -f "$dir/.git/$ref" ]]; then
+      head="$(<"$dir/.git/$ref")"
+    else
+      head=""
+      if [[ -f "$dir/.git/packed-refs" ]]; then
+        while IFS= read -r line; do
+          if [[ "$line" == *" $ref" ]]; then head="${line%% *}"; break; fi
+        done < "$dir/.git/packed-refs"
+      fi
+      [[ -n "$head" ]] || return 1
+    fi
+  fi
+  applied="$(<"$state/applied-commit")"
+  [[ "${head//[[:space:]]/}" == "${applied//[[:space:]]/}" ]] || return 1
+  [[ -f "$HOME/Library/LaunchAgents/com.omarchy-mac.update.plist" ]] || return 1
+  for file in "$dir"/bin/*; do
+    [[ -e "$file" ]] || continue
+    name="${file##*/}"
+    case "$name" in
+      *.swift)
+        name="${name%.swift}"
+        [[ -e "$HOME/.local/bin/$name" ]] || return 1
+        ;;
+      *)
+        [[ -L "$HOME/.local/bin/$name" ]] || return 1
+        ;;
+    esac
+  done
+  return 0
+}
+
+if [[ -z ${_omarchy4mac_out_of_date_checked:-} ]]; then
+  _omarchy4mac_out_of_date_checked=1
+  if ! omarchy_up_to_date; then
+    print -r -- "omarchy4mac is out of date, run omarchy4mac-update"
+  fi
+fi
+
