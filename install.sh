@@ -8,8 +8,11 @@ DIR="${OMARCHY4MAC_DIR:-$HOME/code/omarchy4mac}"
 REPO="https://github.com/dividendsolo/omarchy4mac.git"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 STAMP="$(date +%Y%m%d-%H%M%S)"
-ORIG="$HOME/.local/state/omarchy4mac/originals"
+STATE="$HOME/.local/state/omarchy4mac"
+ORIG="$STATE/originals"
+INSTALLED="$STATE/installed"
 FRESH=0
+CONFIGURED=0
 
 say()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m  !\033[0m %s\n' "$*"; WARNINGS=$((WARNINGS+1)); }
@@ -37,6 +40,47 @@ wait_app() {
   done
   return 1
 }
+
+accessibility_granted() {
+  [ "$CONFIGURED" = 1 ] || return 1
+  pgrep -x Hammerspoon >/dev/null 2>&1 || return 1
+  command -v hs >/dev/null 2>&1 || return 1
+  [ "$(hs -t 3 -c 'print(hs.accessibilityState())' 2>/dev/null)" = true ]
+}
+
+install_finished() {
+  [ -f "$INSTALLED" ] || [ -f "$HOME/.config/theme-switcher/current" ]
+}
+
+mark_installed() {
+  mkdir -p "$STATE"
+  date '+%Y-%m-%d %H:%M:%S' >"$INSTALLED"
+}
+
+start_hammerspoon() {
+  if ! pgrep -x Hammerspoon >/dev/null 2>&1; then
+    open -a Hammerspoon
+    return 0
+  fi
+  command -v hs >/dev/null 2>&1 || return 0
+  hs -t 2 -c 'hs.reload()' >/dev/null 2>&1 ||
+    warn "Hammerspoon did not answer; it keeps its current config until its next reload"
+}
+
+configure_hex() {
+  say "Dictation: hold Right Option in Hex, ⌥Space toggles"
+  if [ "$CONFIGURED" = 1 ]; then
+    echo "    Hex keeps the shortcut you chose; an update sets no app setting"
+  elif [ "$DRY" = 1 ]; then
+    echo "    would: start Hex and set its shortcut to hold Right Option"
+  else
+    { "$HEX" start >/dev/null &&
+      "$HEX" settings set dictation_hotkey right-option >/dev/null &&
+      "$HEX" settings set shortcut_mode hold >/dev/null; } ||
+      warn "Hex did not take its shortcut; set it in Hex > Settings: hold Right Option"
+  fi
+}
+
 SRC="$DIR"
 if [ "$DRY" = 1 ]; then
   printf '\033[1;33m==> DRY RUN: reporting only, nothing on this Mac will change\033[0m\n'
@@ -130,6 +174,7 @@ v["wallpaper"] = os.environ.get("PIC") or None
 json.dump(v, open(os.path.join(orig, "values.json"), "w"), indent=2)
 PY
 }
+if install_finished; then CONFIGURED=1; fi
 snapshot
 
 if [ -d "$DIR/.git" ]; then
@@ -248,14 +293,17 @@ if command -v swiftc >/dev/null 2>&1; then
 else
   say "swiftc not found; skipping the light/dark listener, its launchd agent, and video backgrounds"
 fi
-say "One manual step: Accessibility for AeroSpace and Hammerspoon"
-if [ "$DRY" = 1 ]; then
+if accessibility_granted; then
+  say "Accessibility: AeroSpace and Hammerspoon already have it; no switch to turn on"
+elif [ "$DRY" = 1 ]; then
+  say "One manual step: Accessibility for AeroSpace and Hammerspoon"
   echo "    would: open System Settings on Accessibility, wait for both switches,"
   echo "    would: then start Hammerspoon and the AeroSpace agent"
 else
+  say "One manual step: Accessibility for AeroSpace and Hammerspoon"
   echo "    System Settings opens on Privacy & Security > Accessibility."
-  echo "    Turn on AeroSpace and Hammerspoon. Neither has run yet, so if a"
-  echo "    switch is not in the list, add the app with + from /Applications:"
+  echo "    Turn on AeroSpace and Hammerspoon. A switch appears only after its app"
+  echo "    has run once, so add a missing app with + from /Applications:"
   echo "    /Applications/AeroSpace.app and /Applications/Hammerspoon.app."
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" || true
   if [ -r /dev/tty ]; then
@@ -265,7 +313,7 @@ else
     say "Starting Hammerspoon with its new permission"
     stop_app AeroSpace
     stop_app Hammerspoon
-    open -a Hammerspoon
+    start_hammerspoon
   else
     echo "    No terminal to wait on: switch both on, then open AeroSpace and Hammerspoon again."
   fi
@@ -332,26 +380,35 @@ else
 fi
 
 say "Hiding the Dock, the menu bar and the desktop widgets"
-run defaults write com.apple.dock autohide -bool true
-run defaults write NSGlobalDomain _HIHideMenuBar -bool true
-run defaults write com.apple.controlcenter AutoHideMenuBarOption -int 0
-run defaults write com.apple.WindowManager StandardHideWidgets -bool true
-run defaults write com.apple.WindowManager StageManagerHideWidgets -bool true
-if [ "$DRY" != 1 ]; then
-  killall Dock WindowManager 2>/dev/null || true
-  osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' >/dev/null 2>&1 || true
+if [ "$CONFIGURED" = 1 ]; then
+  echo "    already done on this Mac; an update leaves the Dock, the menu bar and the widgets as you set them"
+else
+  run defaults write com.apple.dock autohide -bool true
+  run defaults write NSGlobalDomain _HIHideMenuBar -bool true
+  run defaults write com.apple.controlcenter AutoHideMenuBarOption -int 0
+  run defaults write com.apple.WindowManager StandardHideWidgets -bool true
+  run defaults write com.apple.WindowManager StageManagerHideWidgets -bool true
+  if [ "$DRY" != 1 ]; then
+    killall Dock WindowManager 2>/dev/null || true
+    osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' >/dev/null 2>&1 || true
+  fi
 fi
 
 say "Setting up the Chromium browsers (password managers, overlay scrollbars)"
-run "$SRC/bin/omarchy-chromium-setup"
+if [ "$CONFIGURED" = 1 ]; then
+  run "$SRC/bin/omarchy-chromium-setup" --keep-settings
+else
+  run "$SRC/bin/omarchy-chromium-setup"
+fi
 
 say "Starting services"
 run brew services restart sketchybar
 run brew services restart borders
-run open -a Hammerspoon
 if [ "$DRY" = 1 ]; then
+  echo "    would: reload Hammerspoon if it is running, otherwise launch it"
   echo "    would: reload AeroSpace if it is running, otherwise launch it"
 else
+  start_hammerspoon
   if ! pgrep -x AeroSpace >/dev/null; then
     open -a AeroSpace
   elif aerospace list-workspaces --focused >/dev/null 2>&1; then
@@ -359,17 +416,9 @@ else
   fi
 fi
 
-HEX="/Applications/Hex.app/Contents/MacOS/hex"
+HEX="${OMARCHY_HEX:-/Applications/Hex.app/Contents/MacOS/hex}"
 if [ -x "$HEX" ] || { [ "$DRY" = 1 ] && [ -z "${SKIP_APPS:-}" ]; }; then
-  say "Dictation: hold Right Option in Hex, ⌥Space toggles"
-  if [ "$DRY" = 1 ]; then
-    echo "    would: start Hex and set its shortcut to hold Right Option"
-  else
-    { "$HEX" start >/dev/null &&
-      "$HEX" settings set dictation_hotkey right-option >/dev/null &&
-      "$HEX" settings set shortcut_mode hold >/dev/null; } ||
-      warn "Hex did not take its shortcut; set it in Hex > Settings: hold Right Option"
-  fi
+  configure_hex
 fi
 
 if [ "$DRY" = 1 ]; then
@@ -390,6 +439,7 @@ if command -v hs >/dev/null 2>&1; then
 else
   warn "hs is not on PATH, so the install cannot tell whether Hammerspoon is ready"
 fi
+mark_installed
 
 say "Done. ⌥Return opens Ghostty. ⌥T switches to a random theme."
 say "⌥K shows every keybinding. ⌘⇧Space opens the menu. Rerun this script to update."

@@ -10,8 +10,32 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-18
+
+- Rerunning `install.sh` no longer changes a setting you chose, and no longer
+  opens a window. The installer sets Hex's dictation shortcut, the Dock and
+  menu-bar defaults and the Chromium scrollbar preference on a first install
+  only; a Mac where an install has finished keeps what it has, and a first
+  install that stopped early sets them on the next run. A running Hammerspoon
+  reloads its config instead of being opened, and the Accessibility step is
+  skipped while Hammerspoon's switch is still on
+  (`tests/install-rerun-test.sh`).
+- The ⌘⌥Space launcher lists every installed app again on a Mac whose app
+  folder holds a bundle with a broken `Info.plist`, such as a Steam shortcut.
+  `bin/omarchy-apps` skips a bundle whose plist does not parse, for any parse
+  error, instead of stopping before it prints a row
+  (`tests/apps-test.sh`).
+
 ## 2026-12-17
 
+- The middle items of the bar (clock, theme name, the awake dot) no longer jump
+  to the middle of a laptop screen after a restart, where the notch covers
+  them. A restart could read the display list before the built-in panel
+  reported in, and the bar then cached that miss for ten minutes and treated
+  the laptop screen as an external one. The built-in is now looked for among
+  every connected display, not only the active ones; a reading that still
+  cannot see it is retried and then leaves the items where they are
+  (`sketchybar/plugins/displays.sh`, `tests/displays-test.sh`).
 - The docs site counts its own visits. The tracker loads from the site's own
   address, `/_a/script.js`, instead of `analytics.dividendsolo.com`, and nginx
   forwards `/_a/` and `/a/` to the counter container over the internal Kamal
