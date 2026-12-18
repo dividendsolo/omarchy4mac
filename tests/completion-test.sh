@@ -96,4 +96,42 @@ check "omarchy commands are registered by pattern with the completion" \
 [[ "$fails" -eq 0 ]] && print -r -- PASS || { print -r -- "FAIL: $fails check(s)"; exit 1 }
 ZSH
 STATUS=${PIPESTATUS[0]}
-exit "$STATUS"
+
+mkdir -p "$TMP/pics"
+: > "$TMP/pics/wallpaper.jpg"
+HOME="$TMP/home" ZSH_FILE="$ZSH_FILE" TMP="$TMP" zsh -f <<'ZSH'
+zmodload zsh/zpty
+tab_buffer() {
+  local out="$TMP/buffer.txt"
+  rm -f "$out"
+  zpty -b tabpty "HOME=$HOME zsh -f -i"
+  zpty -w tabpty "PS1='> '; source '$ZSH_FILE'"
+  zpty -w tabpty "dumpbuf() { print -r -- \"\$BUFFER\" > '$out'; BUFFER=; zle accept-line }; zle -N dumpbuf; bindkey '^X' dumpbuf"
+  zpty -w -n tabpty "$1"$'\t'
+  sleep 0.3
+  zpty -w -n tabpty $'\x18'
+  local i
+  for i in {1..50}; do [[ -s $out ]] && break; sleep 0.1; done
+  zpty -d tabpty
+  [[ -s $out ]] && print -r -- "$(<$out)"
+}
+fails=0
+check() {
+  if [[ "$3" == "$2" ]]; then
+    print -r -- "  ok    $1"
+  else
+    print -r -- "  FAIL  $1 (expected '$2', got '$3')"
+    fails=$((fails + 1))
+  fi
+}
+print -r -- "tab in a live shell:"
+check "omarchy-bg-set completes a file path" \
+  "omarchy-bg-set $TMP/pics/wallpaper.jpg " "$(tab_buffer "omarchy-bg-set $TMP/pics/wa")"
+check "omarchy-bg-set completes its --reapply flag" \
+  "omarchy-bg-set --reapply " "$(tab_buffer "omarchy-bg-set --rea")"
+check "omarchy-network still completes its subcommand" \
+  "omarchy-network ethernet " "$(tab_buffer "omarchy-network eth")"
+[[ "$fails" -eq 0 ]] && print -r -- PASS || { print -r -- "FAIL: $fails check(s)"; exit 1 }
+ZSH
+LIVE=$?
+[[ "$STATUS" -eq 0 && "$LIVE" -eq 0 ]]

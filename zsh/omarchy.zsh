@@ -202,6 +202,11 @@ _omarchy_complete() {
     omarchy-editor:1) list=(--list) ;;
     omarchy-ollama:1) list=(--list --pulled --install --run --serve) ;;
     omarchy-chromium-setup:1) list=(--keep-settings) ;;
+    omarchy-bg-set:1)
+      compadd -- --login --reapply --power
+      _files
+      return 0
+      ;;
     theme:1)
       dir="$HOME/.config/theme-switcher/cache"
       [[ -d $dir ]] || return 0

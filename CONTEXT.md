@@ -131,7 +131,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   fixed arguments: `omarchy-network` offers `wifi ethernet bluetooth` then
   `on off`, `omarchy-gestures` offers `on off status`, and `theme` offers the
   installed cache folders under `~/.config/theme-switcher/cache`; each list is
-  held in `tests/completion-test.sh`. A command with no argument has the same
+  held in `tests/completion-test.sh`. `omarchy-bg-set` offers `--login
+  --reapply --power` beside file paths (zsh's `_files`); the test proves it
+  with a real Tab press in a `zpty` shell. A command with no argument has the same
   function but adds nothing, and a missing command has no completion.
 - When `compdef` is not loaded yet, sourcing `omarchy.zsh` runs `compinit -i`
   first.
