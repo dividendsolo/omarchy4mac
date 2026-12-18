@@ -12,6 +12,12 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- Update carries a Password row, as Omarchy 4.6's Update > Password does. The
+  row sits between macOS and Themes and opens the Mac's Touch ID & Password
+  pane, which changes the signed-in account's login password and keeps the
+  FileVault disk password in step. The row runs one `open` and never types,
+  reads or stores a password (`tests/menu-test.sh`).
+
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those
   two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
