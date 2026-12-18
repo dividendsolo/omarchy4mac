@@ -290,6 +290,10 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - `hammerspoon/init.lua` owns the keys AeroSpace leaves unbound, and the
   testable units are named functions the tests slice out: `consoleFrame`,
   `toggleConsole`, `bindDictation`.
+- The Omarchy menu search (⌘⇧Space) lists a top level match above a nested
+  match, and keeps the menu's own order for entries at the same depth. Each
+  flattened leaf carries its depth from the shown level, and the hits sort by
+  depth then leaf index. `tests/menu-test.sh` holds both orders.
 - `⌥↩` opens Ghostty in the focused terminal's shell folder, and in Finder's
   front window folder when Finder is front: `bin/omarchy-terminal` reads the
   front app's bundle id with its pid in one AeroSpace call, so `osascript` (and

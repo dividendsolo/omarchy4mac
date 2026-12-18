@@ -504,6 +504,22 @@ hotkeys["alt+k"](); hotkeys["alt+k"]()
 check("⌥K runs no command and starts no task", (#ran) == nRan and (#tasks) == nTasks)
 check("⌥K reuses one chooser", (#choosers) == before)
 
+local function searchPaths(query)
+  omarchyMenu()
+  local c = choosers[#choosers]
+  c.query(query)
+  local t = {}
+  for _, r in ipairs(c.shown) do t[#t + 1] = r.subText end
+  return table.concat(t, " | ")
+end
+local aboutHits = searchPaths("about")
+check("search puts the top level About before the nested one",
+  aboutHits == "About | Appearance \226\128\186 Branding \226\128\186 About", aboutHits)
+local barHits = searchPaths("menu bar")
+check("search keeps the menu order for entries at the same depth",
+  barHits == "Appearance \226\128\186 Menu Bar \226\128\186 Hide or Show | Appearance \226\128\186 Menu Bar \226\128\186 Config"
+    .. " | Appearance \226\128\186 Menu Bar \226\128\186 macOS Menu Bar | Trigger \226\128\186 Toggle \226\128\186 Menu Bar", barHits)
+
 local cfg = os.getenv("HOME") .. "/.hammerspoon/init.lua"
 local whole = io.open(arg[1]):read("*a")
 local function reloadWith(text)
