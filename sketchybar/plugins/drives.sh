@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
 
-drive_id() {
+drive_ids() {
   case "$1" in
     drive_proton) echo ch.protonmail.drive ;;
     drive_google) echo com.google.drivefs ;;
     drive_dropbox) echo com.getdropbox.dropbox ;;
-    drive_onedrive) echo com.microsoft.OneDrive ;;
+    drive_onedrive) echo com.microsoft.OneDrive com.microsoft.OneDrive-mac ;;
     *) return 1 ;;
   esac
+}
+
+running_id() {
+  local running id
+  running="$(lsappinfo list 2>/dev/null)"
+  for id in "$@"; do
+    if grep -qF "bundleID=\"$id\"" <<<"$running"; then
+      echo "$id"
+      return 0
+    fi
+  done
+  return 1
 }
 
 case "${1:-}" in
@@ -16,14 +28,17 @@ case "${1:-}" in
     exit 0
     ;;
   --open)
-    id="$(drive_id "${2:-}")" || exit 1
+    ids="$(drive_ids "${2:-}")" || exit 1
+    read -r -a candidates <<<"$ids"
+    id="$(running_id "${candidates[@]}")" || id="${candidates[0]}"
     exec open -b "$id"
     ;;
 esac
 
-id="$(drive_id "${NAME:-}")" || exit 0
+ids="$(drive_ids "${NAME:-}")" || exit 0
+read -r -a candidates <<<"$ids"
 
-if lsappinfo list 2>/dev/null | grep -qF "bundleID=\"$id\""; then
+if id="$(running_id "${candidates[@]}")"; then
   sketchybar --set "$NAME" \
     drawing=on \
     icon.drawing=off \

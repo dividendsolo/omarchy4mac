@@ -233,6 +233,9 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   the app's own icon while `lsappinfo list` names its bundle id and hides when
   the app quits; `sketchybar/plugins/drives.sh` holds the ids, lists the items
   for `sketchybarrc` with `--list`, and opens the app with `--open` on a click.
+  OneDrive has two ids, `com.microsoft.OneDrive` (standalone) and
+  `com.microsoft.OneDrive-mac` (Mac App Store): the item draws the icon of the
+  one that runs, and a click opens that one.
   The weather item and the update count also run on `wifi_change`, and each
   one draws itself again
   at the first fetch that works, so a reconnect fills them in within seconds.

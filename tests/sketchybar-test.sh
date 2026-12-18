@@ -62,6 +62,16 @@ check "a running drive app is drawn" 1 "$(grep -c 'drawing=on' <<<"$proton")"
 check "a running drive app shows its own icon" 1 "$(grep -c 'background.image=app.ch.protonmail.drive' <<<"$proton")"
 check "a drive app that is not running is hidden" 1 "$(grep -c 'drawing=off' <<<"$(drive drive_dropbox)")"
 
+printf 'bundleID="com.microsoft.OneDrive-mac"\n' > "$DRIVE_RUNNING"
+onedrive="$(drive drive_onedrive)"
+check "the App Store OneDrive is drawn" 1 "$(grep -c 'drawing=on' <<<"$onedrive")"
+check "the App Store OneDrive shows its own icon" 1 "$(grep -c 'background.image=app.com.microsoft.OneDrive-mac' <<<"$onedrive")"
+check "a click opens the App Store OneDrive that runs" "open -b com.microsoft.OneDrive-mac" "$(click drive_onedrive)"
+
+printf 'bundleID="com.microsoft.OneDrive"\n' > "$DRIVE_RUNNING"
+check "the standalone OneDrive shows its own icon" 1 "$(grep -c 'background.image=app.com.microsoft.OneDrive ' <<<"$(drive drive_onedrive)")"
+check "a click opens the standalone OneDrive that runs" "open -b com.microsoft.OneDrive" "$(click drive_onedrive)"
+
 printf 'bundleID="com.apple.finder"\n' > "$DRIVE_RUNNING"
 check "no drive app running leaves the item hidden" 1 "$(grep -c 'drawing=off' <<<"$(drive drive_proton)")"
 

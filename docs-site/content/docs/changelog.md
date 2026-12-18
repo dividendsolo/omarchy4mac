@@ -34,7 +34,9 @@ maintainer's Mac runs from a clone of it, the same as yours.
 - The bar shows a cloud drive app's own icon while the app runs, and the icon
   goes away when the app quits: Proton Drive, Google Drive, Dropbox and
   OneDrive each get an item, drawn only while `lsappinfo` lists the app and a
-  click opens it. The macOS menu bar, which used to carry those icons, is
+  click opens it. OneDrive counts as running in its standalone build or its Mac
+  App Store build (`com.microsoft.OneDrive-mac`). The macOS menu bar, which used
+  to carry those icons, is
   hidden under the bar (`sketchybar/plugins/drives.sh`,
   `tests/sketchybar-test.sh`).
 
