@@ -14,10 +14,11 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 - The bar's battery shows its health beside the charge: `100% · 98%`, read from
   the Mac's own battery report (`AppleRawMaxCapacity` over `DesignCapacity`,
-  rounded). Omarchy 4.6's power panel reports the same two numbers. A report
-  with no health value draws the charge alone, a Mac with no battery still
-  hides the item, and a click still opens the battery pane
-  (`tests/battery-test.sh`).
+  rounded). Omarchy 4.6's power panel reports the same two numbers. The
+  notched built-in has no room for the extra text, so its copy of the item
+  keeps the charge alone, as the agent limits already do. A report with no
+  health value draws the charge alone, a Mac with no battery still hides the
+  item, and a click still opens the battery pane (`tests/battery-test.sh`).
 
 - The ⌥L layout key follows Omarchy 4.6: one press goes tiles, then floating,
   then accordion, and ⌘⌥L walks that ring backwards. Omarchy 4.6 swapped those

@@ -4,8 +4,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$HERE/.."
 fails=0
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/bin" "$TMP/config" "$TMP/home"
+mkdir -p "$TMP/bin" "$TMP/config/plugins" "$TMP/home"
 printf 'export FG="0xfffffff0"\nexport GREEN="0xff00ff00"\nexport YELLOW="0xffffff00"\nexport ORANGE="0xffff6a3d"\nexport RED="0xffff0000"\n' > "$TMP/config/colors.sh"
+printf 'BUILTIN="${TEST_BUILTIN:-3}"; OTHERS="${TEST_OTHERS:-1,2}"; DISPLAYS_OK="${TEST_DISPLAYS_OK:-1}"\n' > "$TMP/config/plugins/displays.sh"
 export CONFIG_DIR="$TMP/config" HOME="$TMP/home" LOG="$TMP/log" IOREG_LOG="$TMP/ioreg.log"
 
 printf '#!/bin/bash\necho "sketchybar $*" >> "$LOG"\n' > "$TMP/bin/sketchybar"
@@ -36,37 +37,63 @@ same() {
   if [[ "$3" == "$2" ]]; then echo "  ok    $1"
   else echo "  FAIL  $1 (expected '$2', got '$3')"; fails=$((fails + 1)); fi
 }
+quiet() {
+  if [[ ! -s "$2" ]]; then echo "  ok    $1"
+  else echo "  FAIL  $1: $(cat "$2")"; fails=$((fails + 1)); fi
+}
 batt() {
   : > "$LOG"; : > "$IOREG_LOG"
-  NAME=battery bash "$ROOT/sketchybar/plugins/battery.sh" 2> "$TMP/err"
+  NAME="$1" bash "$ROOT/sketchybar/plugins/battery.sh" 2> "$TMP/err"
 }
-label() { sed -n 's/.*label=//p' "$LOG" | head -1; }
+label() { sed -n 's/.*label=//p' "$LOG" | tail -1; }
 
-echo "a Mac with a battery:"
-PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt
+echo "the external copy:"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery
 same "charged on AC: the charge and the health" "100% · 98%" "$(label)"
 check "charged on AC: the charging icon, in green" "icon.color=0xff00ff00" "$(cat "$LOG")"
+check "it draws on the screens beside the built-in" "associated_display=1,2" "$(cat "$LOG")"
 same "the report is read once" "1" "$(grep -c . "$IOREG_LOG")"
-[[ ! -s "$TMP/err" ]] && echo "  ok    no stderr" || { echo "  FAIL  stderr: $(cat "$TMP/err")"; fails=$((fails + 1)); }
+quiet "no stderr" "$TMP/err"
 
-PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt
+PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery
 same "on battery: the charge and the health" "42% · 98%" "$(label)"
 check "on battery at 42%: the mid icon, in yellow" "icon.color=0xffffff00" "$(cat "$LOG")"
 
+echo "the notch copy:"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery_notch
+same "charged on AC: the charge alone" "100%" "$(label)"
+check "it draws on the built-in panel" "associated_display=3" "$(cat "$LOG")"
+quiet "the notch copy reads no report" "$IOREG_LOG"
+
 echo "a report with no health value:"
-PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$TMP/no-health.txt" batt
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$TMP/no-health.txt" batt battery
 same "no health in the report: the charge only" "100%" "$(label)"
-PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT="$TMP/no-design.txt" batt
+PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT="$TMP/no-design.txt" batt battery
 same "no design capacity: the charge only" "42%" "$(label)"
-PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT=/dev/null batt
+PMSET_REPORT="$TMP/battery.txt" IOREG_REPORT=/dev/null batt battery
 same "an empty report: the charge only" "42%" "$(label)"
 
+echo "a Mac whose only screen is the built-in:"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" TEST_OTHERS=- batt battery
+check "no screen beside the built-in: the external copy is hidden" "drawing=off" "$(cat "$LOG")"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery_notch
+same "the notch copy still draws the charge" "100%" "$(label)"
+
+echo "a display read that failed:"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" TEST_DISPLAYS_OK=0 batt battery
+same "the external copy keeps the health" "100% · 98%" "$(label)"
+check "it draws on every screen" "drawing=on" "$(cat "$LOG")"
+PMSET_REPORT="$TMP/ac.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" TEST_DISPLAYS_OK=0 batt battery_notch
+check "the notch copy stays hidden" "drawing=off" "$(cat "$LOG")"
+
 echo "a Mac with no battery:"
-PMSET_REPORT="$TMP/none.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt
-[[ ! -s "$LOG" ]] && echo "  ok    no battery: the item is not touched" || { echo "  FAIL  no battery: sketchybar called: $(cat "$LOG")"; fails=$((fails + 1)); }
-[[ ! -s "$IOREG_LOG" ]] && echo "  ok    no battery: the report is not read" || { echo "  FAIL  no battery: ioreg called"; fails=$((fails + 1)); }
+PMSET_REPORT="$TMP/none.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery
+quiet "no battery: the external copy is not touched" "$LOG"
+quiet "no battery: the report is not read" "$IOREG_LOG"
+PMSET_REPORT="$TMP/none.txt" IOREG_REPORT="$HERE/fixtures/power-report.txt" batt battery_notch
+quiet "no battery: the notch copy is not touched" "$LOG"
 
 echo "the click:"
-check "the battery item opens the battery pane" 'click_script='"'"'open "x-apple.systempreferences:com.apple.Battery-Settings.extension"'"'"'' "$(cat "$ROOT/sketchybar/sketchybarrc")"
+same "both battery items open the battery pane" "2" "$(grep -c 'com.apple.Battery-Settings.extension' "$ROOT/sketchybar/sketchybarrc")"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

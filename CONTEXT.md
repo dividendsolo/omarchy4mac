@@ -227,11 +227,17 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
   `- 1` never reach it.
   Centre items (clock, weather, theme name, sunset, stand-up) draw on the
   external screens only; their right-side copies cover the notched built-in
-  panel. Right items lay out right-to-left in add order. The battery item draws
-  the charge and the health (`AppleRawMaxCapacity` over `DesignCapacity`,
-  rounded, from one `ioreg -rn AppleSmartBattery` read) as `100% · 98%`, the
-  charge alone when the report holds no health value, and nothing at all on a
-  Mac whose `pmset -g batt` names no battery. The weather item and
+  panel. Right items lay out right-to-left in add order. The battery has two
+  copies, as the agent limits do: `battery` draws on the other screens with the
+  charge and the health (`AppleRawMaxCapacity` over `DesignCapacity`, rounded,
+  from one `ioreg -rn AppleSmartBattery` read) as `100% · 98%`, and
+  `battery_notch` draws on the built-in with the charge alone, because the
+  built-in's right side keeps 41 px clear of the notch in the worst case and
+  the health's seven characters need 55. Both copies draw the charge alone when
+  the report holds no health value, neither is drawn on a Mac whose
+  `pmset -g batt` names no battery, and a display read that failed
+  (`DISPLAYS_OK=0`) leaves the external copy on every screen with the health
+  and the notch copy hidden. The weather item and
   the update count also run on `wifi_change`, and each one draws itself again
   at the first fetch that works, so a reconnect fills them in within seconds.
 - `theme_name` re-reads on every `sketchybar --reload`, which `theme` fires
