@@ -574,6 +574,33 @@ check("reload runs on a whole init.lua", reloadWith(whole))
 check("reload is refused on a half-written init.lua", not reloadWith(whole:sub(1, math.floor(#whole / 2))))
 check("reload is refused on an empty init.lua", not reloadWith(""))
 
+local function findRow(items, name)
+  for _, r in ipairs(items) do if r.text == name then return r end end
+end
+local ONE_PASSWORD = "com.1password.1password"
+local onePasswordPath = "/Applications/1Password.app"
+local plainBundlePath = hs.application.pathForBundleID
+hs.application.pathForBundleID = function(id) return id == ONE_PASSWORD and onePasswordPath or nil end
+styled = {}
+local remove = descend({ "Remove" })
+check("Remove lists 1Password then Package", texts(remove.shown) == "1Password, Package", texts(remove.shown))
+local op = findRow(remove.shown, "1Password")
+check("an installed 1Password is not dimmed", op ~= nil and not dimmed("1Password"), op and op.subText)
+check("Remove › 1Password names what it deletes", op ~= nil and op.subText == "app, vault cache, settings", op and op.subText)
+local opRan = (#ran)
+local opDid = op and pick(remove, op) or "nothing"
+check("Remove › 1Password runs the helper", opDid:find("~/.local/bin/omarchy-remove-1password", 1, true) ~= nil, opDid)
+onePasswordPath = nil
+styled = {}
+remove = descend({ "Remove" })
+op = findRow(remove.shown, "1Password")
+check("an absent 1Password is dimmed", op ~= nil and dimmed("1Password"), op and op.subText)
+check("an absent 1Password reads Not installed", op ~= nil and op.subText == "Not installed", op and op.subText)
+opRan = (#ran)
+opDid = op and pick(remove, op) or "nothing"
+check("an absent 1Password does nothing", (#ran) == opRan, opDid)
+hs.application.pathForBundleID = plainBundlePath
+
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all passed")
 LUAEOF

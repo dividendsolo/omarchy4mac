@@ -12,6 +12,17 @@ maintainer's Mac runs from a clone of it, the same as yours.
 
 ## 2026-12-18
 
+- `Menu › Remove` gains a `1Password` row that takes the app and its local data
+  off the Mac, the way Omarchy 4.6.1 does. `bin/omarchy-remove-1password`
+  prints every path it deletes and asks first, then removes the group
+  container, containers, application support, cache, preferences plist and the
+  CLI's config, where the port used to offer an uninstall alone and leave the
+  rest on disk. A 1Password from 1password.com or the App Store, which Homebrew
+  does not hold, goes too, and a path the helper cannot delete is named as left
+  and fails the run instead of a "gone" line. A Mac without the app shows the
+  row dimmed, `Not installed`, and the row does nothing
+  (`tests/remove-1password-test.sh`).
+
 - The top row starts on the media keys, as Omarchy 4.6 does, and one command
   puts the function keys back. `omarchy-device keyboard toprow fnkeys` writes
   the Mac's own keyboard default and applies it without a logout; `media`

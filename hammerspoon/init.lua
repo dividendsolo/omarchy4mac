@@ -344,11 +344,19 @@ local function caskApp(name, cask, bundle)
   return {
     text = name,
     sub = "brew install --cask " .. cask,
-    present = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    dim = function() return hs.application.pathForBundleID(bundle) ~= nil end,
+    mark = "✓ installed",
     action = function()
       if not hs.application.launchOrFocus(name) then ghostty("brew install --cask " .. cask .. " && open -a " .. name)() end
     end,
   }
+end
+local function appMissing(bundle)
+  return function() return hs.application.pathForBundleID(bundle) == nil end
+end
+local function remove1Password()
+  if hs.application.pathForBundleID("com.1password.1password") == nil then return end
+  ghostty("~/.local/bin/omarchy-remove-1password")()
 end
 local MICROSOFT = {
   { text = "Outlook",    sub = "Microsoft 365 web app", action = webapp("https://outlook.cloud.microsoft/mail/") },
@@ -574,7 +582,7 @@ local MENU = {
     { text = "Bluetooth", sub = "Devices", action = settings("com.apple.BluetoothSettings") },
     { text = "Audio", sub = "Sound", action = settings("com.apple.Sound-Settings.extension") },
     { text = "Security", sub = "Privacy & Security", action = settings("com.apple.settings.PrivacySecurity.extension") },
-    { text = "Git", sub = "Sign in to GitHub", present = ghSignedIn, presentText = "✓ signed in", action = gitSignIn },
+    { text = "Git", sub = "Sign in to GitHub", dim = ghSignedIn, mark = "✓ signed in", action = gitSignIn },
     { text = "Sharing", sub = "Sharing settings", action = settings("com.apple.preferences.sharing") },
     { text = "Config", sub = "Edit a config file", children = {
       { text = "AeroSpace", sub = "aerospace.toml", action = nvimEdit(D .. "/aerospace/aerospace.toml") },
@@ -600,6 +608,8 @@ local MENU = {
     }},
   }},
   { text = "Remove", sub = "Remove software", children = {
+    { text = "1Password", sub = "app, vault cache, settings", dim = appMissing("com.1password.1password"),
+      mark = "Not installed", action = remove1Password },
     { text = "Package", sub = "brew uninstall in Ghostty", action = ghostty("brew list --cask; brew list --formula | column; read -p \"brew uninstall: \" q && brew uninstall \"$q\"") },
   }},
   { text = "Update", sub = "Update software and configs", children = {
@@ -636,8 +646,8 @@ local function flatten(items, path, out, depth)
 end
 
 local function rowText(item, colors)
-  local installed = item.present and item.present()
-  return hs.styledtext.new(item.text, { color = installed and colors.comment or colors.accent, font = { size = 20 } }), installed
+  local dimmed = item.dim and item.dim()
+  return hs.styledtext.new(item.text, { color = dimmed and colors.comment or colors.accent, font = { size = 20 } }), dimmed
 end
 
 local menuChooser
@@ -647,9 +657,9 @@ local function showMenuLevel(items, parents)
   local level = {}
   if #parents > 0 then table.insert(level, { text = (rowText({ text = "‹ Back" }, colors)), subText = parents[#parents].text, back = true }) end
   for i, item in ipairs(items) do
-    local text, installed = rowText(item, colors)
+    local text, dimmed = rowText(item, colors)
     local sub = type(item.sub) == "function" and item.sub() or item.sub
-    table.insert(level, { text = text, subText = installed and (item.presentText or "✓ installed") or sub or "", idx = i })
+    table.insert(level, { text = text, subText = dimmed and (item.mark or "") or sub or "", idx = i })
   end
   local leaves = flatten(items, nil, {})
   local leafRows = {}
