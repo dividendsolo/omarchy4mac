@@ -122,6 +122,16 @@ A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 - The first `install.sh` run snapshots every setting `theme` rewrites, plus
   `~/.zshrc`, into `~/.local/state/omarchy4mac/originals`. Later runs leave that
   snapshot alone; `uninstall.sh` is the only thing that puts it back.
+- `install.sh` and `omarchy4mac-update` write the clone's HEAD they applied to
+  `~/.local/state/omarchy4mac/applied-commit` at the end of a successful run.
+  `zsh/omarchy.zsh` compares that file with the clone's HEAD read from
+  `.git/HEAD`, its ref or `.git/packed-refs` (no `git` process, no network) and
+  prints `omarchy4mac is out of date, run omarchy4mac-update` once per shell
+  when it differs or is missing, when a `bin/` entry lacks its `~/.local/bin`
+  link (a `.swift` entry by its compiled name), or when the update agent's
+  plist is missing. `omarchy4mac-update` clears each of those causes even when
+  it pulls no commit: it links every `bin/` entry, and when the update plist
+  is missing it installs and loads the launchd agents.
 
 ## Theme pipeline
 

@@ -170,3 +170,50 @@ hsl() {
   done
 }
 
+omarchy_up_to_date() {
+  local dir="${OMARCHY4MAC_DIR:-${${(%):-%x}:A:h:h}}"
+  local state="$HOME/.local/state/omarchy4mac"
+  local head ref applied file name line
+  [[ -f "$state/applied-commit" ]] || return 1
+  [[ -f "$dir/.git/HEAD" ]] || return 1
+  head="$(<"$dir/.git/HEAD")"
+  if [[ "$head" == ref:\ * ]]; then
+    ref="${head#ref: }"
+    if [[ -f "$dir/.git/$ref" ]]; then
+      head="$(<"$dir/.git/$ref")"
+    else
+      head=""
+      if [[ -f "$dir/.git/packed-refs" ]]; then
+        while IFS= read -r line; do
+          if [[ "$line" == *" $ref" ]]; then head="${line%% *}"; break; fi
+        done < "$dir/.git/packed-refs"
+      fi
+      [[ -n "$head" ]] || return 1
+    fi
+  fi
+  applied="$(<"$state/applied-commit")"
+  [[ "${head//[[:space:]]/}" == "${applied//[[:space:]]/}" ]] || return 1
+  [[ -f "$HOME/Library/LaunchAgents/com.omarchy-mac.update.plist" ]] || return 1
+  for file in "$dir"/bin/*; do
+    [[ -e "$file" ]] || continue
+    name="${file##*/}"
+    case "$name" in
+      *.swift)
+        name="${name%.swift}"
+        [[ -e "$HOME/.local/bin/$name" ]] || return 1
+        ;;
+      *)
+        [[ -L "$HOME/.local/bin/$name" ]] || return 1
+        ;;
+    esac
+  done
+  return 0
+}
+
+if [[ -z ${_omarchy4mac_out_of_date_checked:-} ]]; then
+  _omarchy4mac_out_of_date_checked=1
+  if ! omarchy_up_to_date; then
+    print -r -- "omarchy4mac is out of date, run omarchy4mac-update"
+  fi
+fi
+
