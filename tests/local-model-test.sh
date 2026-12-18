@@ -126,6 +126,8 @@ check "a 4 GB Mac fits no model, so the list is empty" "" \
   "$(OMARCHY_TEST_MEMORY=4294967296 "$OLLAMA" --list)"
 check "the catalogue this repo ships has a model, a label and a size on every line" "" \
   "$(awk -F'\t' 'NF != 3 || $1 == "" || $2 == "" || $3 !~ /^[0-9]+(\.[0-9]+)?$/ { print NR }' "$BIN_DIR/../omarchy/local-models.tsv")"
+check "an 8 GB Mac gets a model from the shipped catalogue" "ollama:qwen3:8b" \
+  "$(OMARCHY_MODEL_LIST="$BIN_DIR/../omarchy/local-models.tsv" OMARCHY_TEST_MEMORY=8589934592 "$OLLAMA" --list | cut -f1)"
 check "the shipped catalogue names its models to Ollama" "" \
   "$(awk -F'\t' '$1 !~ /^[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$/ { print $1 }' "$BIN_DIR/../omarchy/local-models.tsv")"
 
