@@ -18,6 +18,13 @@ maintainer's Mac runs from a clone of it, the same as yours.
   row dimmed, `Not installed`, and the row does nothing
   (`tests/remove-1password-test.sh`).
 
+- The top row starts on the media keys, as Omarchy 4.6 does, and one command
+  puts the function keys back. `omarchy-device keyboard toprow fnkeys` writes
+  the Mac's own keyboard default and applies it without a logout; `media`
+  returns the brightness and volume keys, and a bare `keyboard toprow` prints
+  which one is in force now. Setup > Input lists both rows with a mark on the
+  active one, and still opens the macOS Keyboard settings
+  (`bin/omarchy-device`, `tests/device-test.sh`).
 - Update carries a Password row, as Omarchy 4.6's Update > Password does. The
   row sits between macOS and Themes and opens the Mac's Touch ID & Password
   pane, which changes the signed-in account's login password and keeps the
@@ -29,7 +36,6 @@ maintainer's Mac runs from a clone of it, the same as yours.
   two layouts in `bin/omarchy-hyprland-workspace-layout-toggle`, and the port
   still held 4.5's tiles, accordion, floating
   (`tests/workspace-layout-test.sh`).
-
 - Rerunning `install.sh` no longer changes a setting you chose, and no longer
   opens a window. The installer sets Hex's dictation shortcut, the Dock and
   menu-bar defaults and the Chromium scrollbar preference on a first install
