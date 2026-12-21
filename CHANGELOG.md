@@ -5,6 +5,14 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-21
+
+- With both external monitors plugged in, workspace 3 (Claude, VS Code,
+  Cursor and the other AI and code apps) now shares a monitor with workspace 1
+  instead of workspace 2. The terminals on 2 and the code apps on 3 are on
+  screen side by side. Unplugging a monitor still leaves every workspace on a
+  display that is present.
+
 ## 2026-12-18
 
 - Tab now completes the arguments of the `omarchy-*` commands and `theme`:
