@@ -51,7 +51,8 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
 
 echo "hammerspoon/init.lua:"
-HOME="$TMP" luajit - "$LUA" <<'LUAEOF' || fails=$((fails + 1))
+BREW_PATH="$(sed -n 's/^local BREW_PATH = "\(.*\)"$/\1/p' "$LUA")"
+HOME="$TMP" BREW="export PATH=$BREW_PATH:\$PATH; " luajit - "$LUA" <<'LUAEOF' || fails=$((fails + 1))
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)
@@ -114,7 +115,7 @@ check("⌘⇧Space opens the Omarchy menu", press("cmd+shift+space") == "chooser
 check("⌘⌃Q is not bound (Calculator moved to ⌘⇧Q)", binds["cmd+ctrl+q"] == nil)
 check("⌘⌃X opens the agents panel", binds["cmd+ctrl+x"] ~= nil)
 local rec = press("alt+cmd+ctrl+shift+c")
-check("⌘⇧⌃⌥C runs the screen recording toggle", rec == "ran:~/.local/bin/omarchy-screen-record", rec)
+check("⌘⇧⌃⌥C runs the screen recording toggle", rec == "ran:" .. os.getenv("BREW") .. "~/.local/bin/omarchy-screen-record", rec)
 for _, said in ipairs({ "Recording to /p.mov", "Saved to /p.mov", "screen recording is not permitted" }) do
   local before = table.maxn(notes)
   local done = rec:find("omarchy-screen-record", 1, true) and taskDone[#ran]

@@ -19,7 +19,8 @@ mkdir -p "$TMP/.local/bin"
 printf '#!/bin/bash\ncase "$1" in\n  list) printf "Arcade\\nOriginal\\nPapercraft\\n" ;;\n  current) printf "Papercraft\\n" ;;\n  set) printf "%%s\\n" "$2" ;;\nesac\n' > "$TMP/.local/bin/omarchy-icons"
 chmod +x "$TMP/.local/bin/omarchy-icons"
 
-HOME="$TMP" CLONE="$CLONE" luajit - "$LUA" <<'LUAEOF'
+BREW_PATH="$(sed -n 's/^local BREW_PATH = "\(.*\)"$/\1/p' "$LUA")"
+HOME="$TMP" CLONE="$CLONE" BREW="export PATH=$BREW_PATH:\$PATH; " luajit - "$LUA" <<'LUAEOF'
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)
@@ -27,6 +28,7 @@ local function check(desc, ok, detail)
 end
 
 local ran, choosers = {}, {}
+local BREW = os.getenv("BREW")
 local function stub()
   return setmetatable({}, { __index = function() return stub() end, __call = function() return stub() end })
 end
@@ -37,7 +39,7 @@ local ghAuthToken = 1
 local REGION_SAVED = { measurement = "metric", weekday = "monday", date = "iso", timezone = "America/New_York" }
 local DEVICE_SAVED = "fnkeys"
 hs.execute = function(cmd)
-  if cmd:find("^readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
+  if cmd:find("readlink ") then return os.getenv("CLONE") .. "/hammerspoon/init.lua\n" end
   if cmd:find("omarchy%-apps") then
     appsCommand = cmd
     local shell = io.popen(cmd .. " 2>/dev/null"); local out = shell:read("*a"); shell:close(); return out
@@ -107,7 +109,7 @@ local EXPECT = {
       { "Arcade",         "omarchy-icons set 'Arcade'" },
       { "Original",       "omarchy-icons set 'Original'" },
       { "Papercraft",     "omarchy-icons set 'Papercraft'" } } },
-  { "Background",       "ran:~/.local/bin/omarchy-cycle-wallpaper" },
+{ "Background",       "ran:" .. BREW .. "~/.local/bin/omarchy-cycle-wallpaper" },
   { "Font",             "com.mitchellh.ghostty/config" },
   { "Menu Bar",         "chooser:Appearance › Menu Bar › ", {
       { "Hide or Show",   "sketchybar --bar hidden=toggle" },
@@ -242,14 +244,14 @@ tz.cb({ zone = "Asia/Tokyo" })
 local t = tasks[#tasks]
 check("the timezone chooser runs in a login shell", t.path == "/bin/bash" and t.args[1] == "-lc", t.path .. " " .. tostring(t.args[1]))
 check("the timezone chooser keeps the zone out of the script",
-  t.args[2] == os.getenv("HOME") .. '/code/omarchy4mac/bin/omarchy-region timezone "$1"', tostring(t.args[2]))
+  t.args[2] == BREW .. os.getenv("HOME") .. '/code/omarchy4mac/bin/omarchy-region timezone "$1"', tostring(t.args[2]))
 check("the timezone chooser passes the zone as one argument",
   (#t.args) == 4 and t.args[4] == "Asia/Tokyo", table.concat(t.args, " | "))
 
 local m = descend({ "Setup", "Region", "Measurement" })
 check("Measurement lists Metric and US", texts(m.shown) == "Metric, US", texts(m.shown))
 local picked = pick(m, row(m, "Metric"))
-check("Metric runs the region tool", picked == "ran:" .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-region measurement metric", picked)
+check("Metric runs the region tool", picked == "ran:" .. BREW .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-region measurement metric", picked)
 check("Measurement checks only Metric", marked({ "Setup", "Region", "Measurement" }) == "Metric", marked({ "Setup", "Region", "Measurement" }))
 check("First Day of Week checks only Monday", marked({ "Setup", "Region", "First Day of Week" }) == "Monday",
   marked({ "Setup", "Region", "First Day of Week" }))
@@ -277,7 +279,7 @@ check("a top row row names what it puts there",
 searchAll({ { "Top row: media keys", "omarchy-device keyboard toprow media" } }, "Setup \226\128\186 Input")
 local pickedTop = pick(input, row(input, "Top row: media keys"))
 check("a top row row runs the device tool",
-  pickedTop == "ran:" .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-device keyboard toprow media", pickedTop)
+  pickedTop == "ran:" .. BREW .. os.getenv("HOME") .. "/code/omarchy4mac/bin/omarchy-device keyboard toprow media", pickedTop)
 local paneInput = pick(input, row(input, "Keyboard settings"))
 check("Keyboard settings opens the macOS pane",
   paneInput:find("x-apple.systempreferences:com.apple.Keyboard-Settings.extension", 1, true) ~= nil, paneInput)
@@ -302,7 +304,7 @@ local edTask = tasks[#tasks]
 check("the editor chooser runs in a login shell",
   edTask.path == "/bin/bash" and edTask.args[1] == "-lc", edTask.path .. " " .. tostring(edTask.args[1]))
 check("the editor chooser keeps the bundle id out of the script",
-  edTask.args[2] == os.getenv("HOME") .. '/code/omarchy4mac/bin/omarchy-editor "$1"', tostring(edTask.args[2]))
+  edTask.args[2] == BREW .. os.getenv("HOME") .. '/code/omarchy4mac/bin/omarchy-editor "$1"', tostring(edTask.args[2]))
 check("the editor chooser passes the bundle id as one argument",
   (#edTask.args) == 4 and edTask.args[4] == "com.apple.TextEdit", table.concat(edTask.args, " | "))
 
@@ -344,7 +346,7 @@ local t = tasks[#tasks]
 check("theme chooser runs in a login shell",
   t.path == "/bin/bash" and t.args[1] == "-lc", t.path .. " " .. tostring(t.args[1]))
 check("theme chooser script holds no theme name",
-  t.args[2] == '~/.local/bin/theme "$1"', tostring(t.args[2]))
+  t.args[2] == BREW .. '~/.local/bin/theme "$1"', tostring(t.args[2]))
 check("theme chooser passes the name as one argument ($1)",
   (#t.args) == 4 and t.args[4] == evil, table.concat(t.args, " | "))
 
@@ -419,7 +421,7 @@ hs.application.launchOrFocus = plainLaunch
 omarchyMenu()
 for _, r in ipairs(choosers[#choosers].shown) do if r.text == "Apps" then pick(choosers[#choosers], r); break end end
 local appsChooser = choosers[#choosers]
-check("Apps launcher runs the lister as one shell word", appsCommand == "'" .. os.getenv("CLONE") .. "/bin/omarchy-apps'", appsCommand)
+check("Apps launcher runs the lister as one shell word", appsCommand == BREW .. "'" .. os.getenv("CLONE") .. "/bin/omarchy-apps'", appsCommand)
 local INSTALLED_ROWS = {
   { "Amazon Music", "9.4.1",   "/Applications/Amazon Music.app" },
   { "Youtube",      "23.1",    "/Applications/YouTube.app" },
@@ -565,7 +567,7 @@ check("Password names the Touch ID & Password pane",
   pwRow ~= nil and pwRow.subText == "Touch ID & Password", pwRow and pwRow.subText)
 local pwDid = pwRow and pick(update, pwRow) or "nothing"
 check("Password opens the Touch ID & Password pane",
-  pwDid == [[ran:export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH; open "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension"]], pwDid)
+  pwDid == "ran:" .. BREW .. [[open "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension"]], pwDid)
 check("Password types, reads and stores no password",
   pwDid:find("osascript", 1, true) == nil and pwDid:find("security", 1, true) == nil
     and pwDid:find("keystroke", 1, true) == nil, pwDid)

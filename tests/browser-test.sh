@@ -68,6 +68,7 @@ out=$(URL="" "$BIN_DIR/omarchy-copy-url" com.brave.Browser); status=$?
 check "no window: exits 1 and copies nothing" "1|" "$status|$(cat "$TMP/clipboard" 2>/dev/null)"
 
 echo "hammerspoon ⌥⇧L:"
+BREW_PATH="$(sed -n 's/^local BREW_PATH = "\(.*\)"$/\1/p' "$LUA")"
 bound=$([[ -n $LUAJIT ]] || { echo "luajit is not installed (brew install luajit)"; exit 0; }; HOME="$TMP" "$LUAJIT" - "$LUA" <<'LUAEOF'
 local function stub()
   return setmetatable({}, { __index = function() return stub() end, __call = function() return stub() end })
@@ -87,7 +88,7 @@ if fn then fn() end
 print(ran[#ran] or "unbound")
 LUAEOF
 )
-check "⌥⇧L runs omarchy-copy-url for the front app" "~/.local/bin/omarchy-copy-url 'com.brave.Browser'" "$bound"
+check "⌥⇧L runs omarchy-copy-url for the front app" "export PATH=$BREW_PATH:\$PATH; ~/.local/bin/omarchy-copy-url 'com.brave.Browser'" "$bound"
 
 echo "omarchy-chromium-setup:"
 AS="$HOME/Library/Application Support"

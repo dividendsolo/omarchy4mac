@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 self="$0"
 while [[ -L "$self" ]]; do
   link="$(readlink "$self")"

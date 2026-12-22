@@ -1,5 +1,5 @@
 #!/bin/zsh
-export PATH="$HOME/.bun/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 print -P "%F{blue}▸%f $*"
 "$@"
 echo

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 set -euo pipefail
-PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 LIST="$HOME/.config/omarchy/bar-removed"
 
 if [ "${1:-}" = --reset ]; then

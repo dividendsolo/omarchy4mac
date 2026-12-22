@@ -1,5 +1,5 @@
 #!/bin/bash
-export PATH="$PATH:/usr/bin:/bin:/usr/sbin"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 STATE="$HOME/.local/state/omarchy"
 VIDEO_STATE="$STATE/background-video"
 IMAGE_STATE="$STATE/background"

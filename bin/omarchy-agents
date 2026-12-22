@@ -1,4 +1,5 @@
 #!/bin/bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 set -u
 self="$0"
 while [[ -L "$self" ]]; do
@@ -6,7 +7,6 @@ while [[ -L "$self" ]]; do
   [[ "$link" == /* ]] && self="$link" || self="$(dirname "$self")/$link"
 done
 REPO="$(cd "$(dirname "$self")/.." && pwd)"
-export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
 
 "$REPO/bin/omarchy-default-agent" --list | while IFS=$'\t' read -r id name; do
   case "$id" in ollama:*) continue ;; esac

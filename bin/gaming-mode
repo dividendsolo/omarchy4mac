@@ -1,5 +1,5 @@
 #!/bin/bash
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 
 osascript <<'EOF'
 set keepList to {"com.apple.finder", "com.valvesoftware.steam"}

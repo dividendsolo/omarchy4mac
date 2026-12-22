@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 
 set -euo pipefail
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 usage() {
   cat <<'USAGE'

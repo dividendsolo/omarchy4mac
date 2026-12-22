@@ -182,7 +182,7 @@ local function notifyFromScript(script)
     if title then
       hs.notify.new({ title = title, informativeText = body, withdrawAfter = 5 }):send()
     end
-  end, { "-lc", script }):start()
+  end, { "-lc", withBrew(script) }):start()
 end
 
 hs.hotkey.bind({"cmd", "ctrl", "alt"}, "t", function() notifyFromScript("~/.local/bin/omarchy-notice time")    end)
@@ -199,7 +199,7 @@ hs.hotkey.bind({"alt", "shift"}, "l", function()
 end)
 hs.hotkey.bind({"cmd", "ctrl", "shift"}, "q", function()
   hs.alert.show("Quitting all apps")
-  hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/quit-all" }):start()
+  hs.task.new("/bin/bash", nil, { "-lc", withBrew("~/.local/bin/quit-all") }):start()
 end)
 
 local function bindDictation()
@@ -251,12 +251,12 @@ local function stopScreensaver()
   if screensaverTap then screensaverTap:stop(); screensaverTap = nil end
   if not screensaverRunning then return end
   screensaverRunning = false
-  hs.execute("pkill -f '[o]marchy-screensaver$'; pkill -x ttfx", true)
+  hs.execute(withBrew("pkill -f '[o]marchy-screensaver$'; pkill -x ttfx"), true)
 end
 
 local function startScreensaver(force)
   if screensaverRunning then return end
-  local ok = os.execute("~/.local/bin/omarchy-launch-screensaver " .. (force and "force" or ""))
+  local ok = os.execute(withBrew("~/.local/bin/omarchy-launch-screensaver " .. (force and "force" or "")))
   if not ok then return end
   screensaverRunning = true
   hs.timer.doAfter(1.5, function()
@@ -273,13 +273,13 @@ launchScreensaver = startScreensaver
 
 hs.timer.doEvery(15, function()
   if screensaverRunning then
-    if hs.execute("pgrep -f '[o]marchy-screensaver$'", true) == "" then stopScreensaver() end
+    if hs.execute(withBrew("pgrep -f '[o]marchy-screensaver$'"), true) == "" then stopScreensaver() end
     return
   end
   if hs.host.idleTime() >= SCREENSAVER_IDLE then startScreensaver(false) end
 end)
 
-hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --login " .. tostring(hs.processInfo.processID) }):start()
+hs.task.new("/bin/bash", nil, { "-lc", withBrew("~/.local/bin/omarchy-bg-set --login " .. tostring(hs.processInfo.processID)) }):start()
 
 local FOCUS_MARK = os.getenv("HOME") .. "/.local/state/omarchy4mac/fullscreen-focus"
 
@@ -307,7 +307,7 @@ end
 local fullscreenFocus = newFullscreenFocus(runShortcut, {
   held = function() return hs.fs.attributes(FOCUS_MARK) ~= nil end,
   hold = function()
-    os.execute("mkdir -p " .. shellQuote(FOCUS_MARK:match("^(.*)/")))
+    os.execute(withBrew("mkdir -p " .. shellQuote(FOCUS_MARK:match("^(.*)/"))))
     local f = io.open(FOCUS_MARK, "w")
     if f then f:close() end
   end,
@@ -333,9 +333,9 @@ local function keystroke(code, mods)
 end
 local function toast(scriptName) return function() notifyFromScript("~/.local/bin/" .. scriptName) end end
 local APPEARANCE = os.getenv("HOME") .. "/.local/bin/omarchy-appearance"
-local function current(tool, what) return (hs.execute(tool .. " " .. what):gsub("%s+$", "")) end
+local function current(tool, what) return (hs.execute(withBrew(tool .. " " .. what)):gsub("%s+$", "")) end
 local function preference(tool, what, value, text, sub)
-  return { text = text, action = function() hs.alert.show((hs.execute(tool .. " " .. what .. " " .. value):gsub("%s+$", "")), 4) end,
+  return { text = text, action = function() hs.alert.show((hs.execute(withBrew(tool .. " " .. what .. " " .. value)):gsub("%s+$", "")), 4) end,
     sub = function() return (current(tool, what) == value and "✓ " or "") .. sub end }
 end
 local function look(what, value, text, sub) return preference(APPEARANCE, what, value, text, sub) end
@@ -348,11 +348,11 @@ local ICON_COPY = {
 local function iconSet(name)
   return { text = name,
     sub = function() return (current(ICONS, "current") == name and "✓ " or "") .. (ICON_COPY[name] or "Icon set") end,
-    action = function() hs.alert.show((hs.execute(ICONS .. " set " .. shellQuote(name)):gsub("%s+$", "")), 4) end }
+    action = function() hs.alert.show((hs.execute(withBrew(ICONS .. " set " .. shellQuote(name))):gsub("%s+$", "")), 4) end }
 end
 local function iconSetRows()
   local rows = {}
-  for line in (hs.execute(ICONS .. " list") or ""):gmatch("[^\r\n]+") do table.insert(rows, iconSet(line)) end
+  for line in (hs.execute(withBrew(ICONS .. " list")) or ""):gmatch("[^\r\n]+") do table.insert(rows, iconSet(line)) end
   if #rows == 0 then rows[1] = { text = "Icons", sub = "Run install.sh to link omarchy-icons" } end
   return rows
 end
@@ -398,7 +398,7 @@ local function gitSignIn()
   ghostty("command -v gh >/dev/null || brew install gh; gh auth login --hostname github.com --git-protocol https && gh auth setup-git --hostname github.com")()
 end
 local D = (function()
-  local target = hs.execute("readlink " .. os.getenv("HOME") .. "/.hammerspoon/init.lua"):gsub("%s+$", "")
+  local target = hs.execute(withBrew("readlink " .. os.getenv("HOME") .. "/.hammerspoon/init.lua")):gsub("%s+$", "")
   if target == "" then target = os.getenv("HOME") .. "/.hammerspoon/init.lua" end
   return target:match("^(.*)/hammerspoon/[^/]+$") or (os.getenv("HOME") .. "/code/omarchy4mac")
 end)()
@@ -445,7 +445,7 @@ local function showEditorChooser()
     hs.task.new("/bin/bash", function(code, out, err)
       local said = ((code == 0 and out or err) or ""):gsub("%s+$", "")
       if said ~= "" then hs.alert.show(said, 4) end
-    end, { "-lc", EDITOR .. ' "$1"', "editor", choice.bundle }):start()
+    end, { "-lc", withBrew(EDITOR .. ' "$1"'), "editor", choice.bundle }):start()
   end)
   editorChooser:choices(choices)
   editorChooser:width(30)
@@ -460,8 +460,8 @@ local screenTimer = nil
 screenWatcher = hs.screen.watcher.new(function()
   if screenTimer then screenTimer:stop() end
   screenTimer = hs.timer.doAfter(2, function()
-    hs.task.new("/bin/bash", nil, { "-lc", "~/.local/bin/omarchy-bg-set --reapply" }):start()
-    hs.task.new("/bin/bash", nil, { "-lc", shellQuote(D .. "/bin/omarchy-settle-displays") }):start()
+    hs.task.new("/bin/bash", nil, { "-lc", withBrew("~/.local/bin/omarchy-bg-set --reapply") }):start()
+    hs.task.new("/bin/bash", nil, { "-lc", withBrew(shellQuote(D .. "/bin/omarchy-settle-displays")) }):start()
   end)
 end):start()
 
@@ -539,7 +539,7 @@ local MENU = {
       { text = "Screensaver", sub = "Enable or disable the idle screensaver", action = toast("omarchy-toggle-screensaver") },
       { text = "Herdr Theme Sync", action = function()
           local on = hs.fs.attributes(os.getenv("HOME") .. "/.config/theme-switcher/herdr-sync")
-          hs.alert.show((hs.execute("~/.local/bin/theme --herdr-sync " .. (on and "off" or "on")):gsub("%s+$", "")), 3)
+          hs.alert.show((hs.execute(withBrew("~/.local/bin/theme --herdr-sync " .. (on and "off" or "on"))):gsub("%s+$", "")), 3)
         end,
         sub = function()
           return (hs.fs.attributes(os.getenv("HOME") .. "/.config/theme-switcher/herdr-sync") and "✓ " or "")
@@ -788,7 +788,7 @@ showThemeChooser = function(selectRow)
     if choice then
       hs.task.new("/bin/bash", function()
         hs.notify.new({title="Theme", informativeText="Switched to " .. choice.themeName, withdrawAfter=3}):send()
-      end, { "-lc", '~/.local/bin/theme "$1"', "theme", choice.themeName }):start()
+      end, { "-lc", withBrew('~/.local/bin/theme "$1"'), "theme", choice.themeName }):start()
     end
   end)
 
@@ -851,7 +851,7 @@ showTimezoneChooser = function()
     hs.task.new("/bin/bash", function(code, out, err)
       local said = ((code == 0 and out or err) or ""):gsub("%s+$", "")
       if said ~= "" then hs.alert.show(said, 4) end
-    end, { "-lc", REGION .. " timezone \"$1\"", "region", choice.zone }):start()
+    end, { "-lc", withBrew(REGION .. " timezone \"$1\""), "region", choice.zone }):start()
   end)
   timezoneChooser:choices(choices)
   timezoneChooser:width(34)
@@ -863,25 +863,25 @@ showTimezoneChooser = function()
 end
 
 local shortcuts = {
-  { name = "Basecamp",         sub = "Web",               action = function() hs.execute("open https://3.basecamp.com") end },
-  { name = "Bluetooth",        sub = "Settings",          action = function() hs.execute([[open "x-apple.systempreferences:com.apple.BluetoothSettings"]]) end },
-  { name = "Figma",            sub = "Web · figma.com",   action = function() hs.execute("open https://figma.com") end },
+  { name = "Basecamp",         sub = "Web",               action = function() hs.execute(withBrew("open https://3.basecamp.com")) end },
+  { name = "Bluetooth",        sub = "Settings",          action = function() hs.execute(withBrew([[open "x-apple.systempreferences:com.apple.BluetoothSettings"]])) end },
+  { name = "Figma",            sub = "Web · figma.com",   action = function() hs.execute(withBrew("open https://figma.com")) end },
   { name = "Finder",           sub = "Files",             action = function() hs.application.launchOrFocus("Finder") end },
-  { name = "Ghostty + nvim",   sub = "Editor",            action = function() hs.execute("open -na Ghostty --args -e nvim") end },
-  { name = "GitHub",           sub = "Web · github.com",  action = function() hs.execute("open https://github.com") end },
-  { name = "Google Contacts",  sub = "Web",               action = function() hs.execute("open https://contacts.google.com") end },
+  { name = "Ghostty + nvim",   sub = "Editor",            action = function() hs.execute(withBrew("open -na Ghostty --args -e nvim")) end },
+  { name = "GitHub",           sub = "Web · github.com",  action = function() hs.execute(withBrew("open https://github.com")) end },
+  { name = "Google Contacts",  sub = "Web",               action = function() hs.execute(withBrew("open https://contacts.google.com")) end },
   { name = "Google Messages",  sub = "Brave web app",     action = function() hs.application.launchOrFocusByBundleID("com.brave.Browser.app.hpfldicfbfomlpcikngkocigghgafkph") end },
-  { name = "Google Photos",    sub = "Web",               action = function() hs.execute("open https://photos.google.com") end },
-  { name = "HEY (mail)",       sub = "Web",               action = function() hs.execute("open https://app.hey.com") end },
-  { name = "HEY Calendar",     sub = "Web",               action = function() hs.execute("open https://app.hey.com/calendar") end },
-  { name = "Lazygit",          sub = "Ghostty + lazygit", action = function() hs.execute("open -na Ghostty --args -e lazygit") end },
+  { name = "Google Photos",    sub = "Web",               action = function() hs.execute(withBrew("open https://photos.google.com")) end },
+  { name = "HEY (mail)",       sub = "Web",               action = function() hs.execute(withBrew("open https://app.hey.com")) end },
+  { name = "HEY Calendar",     sub = "Web",               action = function() hs.execute(withBrew("open https://app.hey.com/calendar")) end },
+  { name = "Lazygit",          sub = "Ghostty + lazygit", action = function() hs.execute(withBrew("open -na Ghostty --args -e lazygit")) end },
   { name = "X (Twitter)",      sub = "Brave web app",     action = function() hs.application.launchOrFocusByBundleID("com.brave.Browser.app.lodlkdfmihgonocnmddehnfgiljnadcf") end },
   { name = "YouTube",          sub = "Brave web app",     action = function() hs.application.launchOrFocusByBundleID("com.brave.Browser.app.agimnkijcaahngcdmfeangaknmldooml") end },
 }
 
 local function installedApps()
   local found = {}
-  local list = hs.execute(shellQuote(D .. "/bin/omarchy-apps"))
+  local list = hs.execute(withBrew(shellQuote(D .. "/bin/omarchy-apps")))
   for line in (list or ""):gmatch("[^\r\n]+") do
     local name, version, path = line:match("^(.-)\t(.-)\t(.+)$")
     if name and path then
@@ -963,7 +963,7 @@ end
 
 local function launchAgent(id)
   local command = "open -na Ghostty --args -e " .. shellQuote(D .. "/bin/omarchy-agent") .. " " .. shellQuote(id)
-  hs.task.new("/bin/bash", nil, { "-lc", command }):start()
+  hs.task.new("/bin/bash", nil, { "-lc", withBrew(command) }):start()
 end
 
 showAgents = function()
@@ -1026,7 +1026,7 @@ local function consoleFrame(screen)
 end
 
 local GHOSTTY = "com.mitchellh.ghostty"
-local BOOT = hs.execute("/usr/sbin/sysctl -n kern.boottime")
+local BOOT = hs.execute(withBrew("/usr/sbin/sysctl -n kern.boottime"))
 local consoles = { {}, {} }
 local showConsole
 
@@ -1040,7 +1040,7 @@ end
 local function launchConsole(n)
   local c, before = consoles[n], {}
   for _, a in ipairs(hs.application.applicationsForBundleID(GHOSTTY)) do before[a:pid()] = true end
-  hs.execute("open -na Ghostty --args -e $HOME/.local/bin/omarchy-agent")
+  hs.execute(withBrew("open -na Ghostty --args -e $HOME/.local/bin/omarchy-agent"))
   local tries = 0
   if c.timer then c.timer:stop() end
   c.launching = true
@@ -1070,9 +1070,9 @@ end
 
 local function place(n, app, win)
   local c, id = consoles[n], win:id()
-  hs.execute(string.format(
+  hs.execute(withBrew(string.format(
     'A=aerospace; $A layout --window-id %d floating; $A move-node-to-workspace --window-id %d "$($A list-workspaces --focused)"',
-    id, id))
+    id, id)))
   local screen = hs.screen.mainScreen()
   if c.dim then c.dim:delete() end
   c.dim = hs.canvas.new(screen:fullFrame())

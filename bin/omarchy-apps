@@ -19,6 +19,10 @@ import os
 import plistlib
 import sys
 import xml.parsers.expat
+HOMEBREW_PREFIX = os.environ.get("HOMEBREW_PREFIX", "/opt/homebrew")
+os.environ["PATH"] = os.pathsep.join([os.path.join(HOMEBREW_PREFIX, "bin"), "/opt/homebrew/bin",
+                                      "/usr/local/bin", "/usr/local/sbin",
+                                      os.path.expanduser("~/.local/bin"), os.environ.get("PATH", "")])
 
 HOME = os.path.expanduser("~")
 DEFAULT_ROOTS = [

@@ -1,5 +1,5 @@
 #!/bin/zsh
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 
 handler() {
   plutil -convert json -o - "$HOME/Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist" 2>/dev/null |

@@ -1,5 +1,5 @@
 #!/bin/bash
-export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 OFF_FLAG="$HOME/.local/state/omarchy/toggles/screensaver-off"
 
 pgrep -f '[o]marchy-screensaver$' >/dev/null && exit 0

@@ -1,4 +1,5 @@
 #!/bin/bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 set -u
 AS="${AEROSPACE:-aerospace}"
 HS="${HS:-hs}"

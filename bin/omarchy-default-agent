@@ -1,5 +1,5 @@
 #!/bin/zsh
-export PATH="$HOME/.local/bin:$HOME/.bun/bin:${HOMEBREW_PREFIX:-/opt/homebrew}/bin:/usr/local/bin:$PATH"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 REPO="${0:A:h:h}"
 TAB=$'\t'
 agent_file="$HOME/.config/omarchy/defaults/agent"

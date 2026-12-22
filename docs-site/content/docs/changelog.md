@@ -10,6 +10,17 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-22
+
+- Every command the desktop starts now finds Homebrew's tools. A script that
+  Hammerspoon, a launchd job or a menu key starts inherited macOS's own `PATH`,
+  which carries no Homebrew folder, so the theme's rasteriser could come up
+  missing and draw none of the launcher's icons, and a bare `aerospace` call
+  could not be found at all. `lib/omarchy4mac-env.sh` now sets the path for
+  every script in `bin/`, and every command `hammerspoon/init.lua` starts goes
+  through the one wrapper that exports both Homebrew prefixes
+  (`tests/homebrew-prefix-test.sh`).
+
 ## 2026-12-18
 
 - Tab now completes the arguments of the `omarchy-*` commands and `theme`:

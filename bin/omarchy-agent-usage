@@ -35,6 +35,10 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+HOMEBREW_PREFIX = os.environ.get("HOMEBREW_PREFIX", "/opt/homebrew")
+os.environ["PATH"] = os.pathsep.join([os.path.join(HOMEBREW_PREFIX, "bin"), "/opt/homebrew/bin",
+                                      "/usr/local/bin", "/usr/local/sbin",
+                                      os.path.expanduser("~/.local/bin"), os.environ.get("PATH", "")])
 
 CACHE_DIR = Path.home() / ".cache" / "omarchy" / "agent-usage"
 MAX_AGE = 900

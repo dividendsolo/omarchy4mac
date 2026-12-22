@@ -1,6 +1,6 @@
 #!/bin/bash
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 set -u
-export PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
 
 USAGE="usage: omarchy-network [wifi|ethernet|bluetooth] [on|off]"
 FAILED=0

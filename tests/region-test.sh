@@ -49,7 +49,10 @@ esac
 STUB
 
 { printf '#!/bin/bash\n'; cat; } > "$STUBS/readlink" <<'STUB'
-printf '/var/db/timezone/zoneinfo/%s\n' "$(cat "${REGION_STATE:?}/zone")"
+case "$*" in
+  *localtime*) printf '/var/db/timezone/zoneinfo/%s\n' "$(cat "${REGION_STATE:?}/zone")" ;;
+  *) exec /usr/bin/readlink "$@" ;;
+esac
 STUB
 
 { printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<'STUB'
