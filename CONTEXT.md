@@ -113,23 +113,29 @@ every macOS-only entry must be a script that exists.
 A script a launcher starts — Hammerspoon, a launchd agent, a hotkey — gets
 macOS's own PATH, with no Homebrew folder on it: `rsvg-convert` in
 `/opt/homebrew/bin` was not found (omarchy4mac#264), and neither was a bare
-`aerospace` (#200). So one file writes it: `lib/omarchy4mac-env.sh` puts
+`aerospace` (#200). So one file writes it: `lib/omarchy4mac-env.sh` appends
 `~/.local/bin`, `~/.bun/bin`, `~/.cargo/bin`, both Homebrew prefixes and both of
-their `sbin` folders ahead of `$PATH`, and every script in `bin/` sources it as
-its second line (the three Python ones set the same folders on
-`os.environ["PATH"]`, since Python cannot source a shell file). In
+their `sbin` folders to `$PATH`, each folder once, and every script in `bin/`
+sources it as its second line (the three Python ones set the same folders on
+`os.environ["PATH"]`, since Python cannot source a shell file). The folders go
+after the PATH the caller already has, never in front of it: a launcher's PATH
+has none of them, so appending is enough to find the tool, while a test's stub
+or a folder of your own keeps the tool it names (`tests/appearance-test.sh`
+stubs `brew`, and the real `/opt/homebrew/bin/brew` must not win over it). In
 `hammerspoon/init.lua` every shell command — `hs.execute`, `os.execute`, and the
-`-c`/`-lc` text of every `hs.task` — goes through `withBrew(`, which exports
-both prefixes in front of the command; `hs.task.new`'s program form takes a
+`-c`/`-lc` text of every `hs.task` — goes through `withBrew(`, which appends
+both prefixes to the command's PATH; `hs.task.new`'s program form takes a
 path, so the script it starts fixes its own PATH from the env file.
 
 `tests/homebrew-prefix-test.sh` holds all of it: it sources the env file under
 `env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin` with a stub `rsvg-convert` reachable
-only through `$HOMEBREW_PREFIX/bin` and draws an icon through it, fails on any
-`bin/` script that does not take its PATH from that file or any shell-out in
-`init.lua` outside `withBrew(` (`bin/X calls Homebrew tools without the Homebrew
-PATH: source lib/<env>.sh / wrap in withBrew`), and puts both past mistakes back
-as mutants the check has to catch.
+only through `$HOMEBREW_PREFIX/bin` and draws an icon through it, keeps the tool
+a caller's own PATH names ahead of the same name in the prefix, sources the file
+twice and finds PATH unchanged, fails on any `bin/` script that does not take
+its PATH from that file or any shell-out in `init.lua` outside `withBrew(`
+(`bin/X calls Homebrew tools without the Homebrew PATH: source lib/<env>.sh /
+wrap in withBrew`), and puts both past mistakes back as mutants the check has to
+catch.
 
 ## Dangers
 

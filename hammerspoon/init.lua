@@ -1,7 +1,7 @@
 require("hs.ipc")
 
 local BREW_PATH = "/opt/homebrew/bin:/usr/local/bin"
-local function withBrew(cmd) return "export PATH=" .. BREW_PATH .. ":$PATH; " .. cmd end
+local function withBrew(cmd) return "export PATH=$PATH:" .. BREW_PATH .. "; " .. cmd end
 
 local bindings = {
   { "SUPER + SPACE",            "Raycast" },

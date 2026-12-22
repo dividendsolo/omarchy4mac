@@ -20,7 +20,7 @@ printf '#!/bin/bash\ncase "$1" in\n  list) printf "Arcade\\nOriginal\\nPapercraf
 chmod +x "$TMP/.local/bin/omarchy-icons"
 
 BREW_PATH="$(sed -n 's/^local BREW_PATH = "\(.*\)"$/\1/p' "$LUA")"
-HOME="$TMP" CLONE="$CLONE" BREW="export PATH=$BREW_PATH:\$PATH; " luajit - "$LUA" <<'LUAEOF'
+HOME="$TMP" CLONE="$CLONE" BREW="export PATH=\$PATH:$BREW_PATH; " luajit - "$LUA" <<'LUAEOF'
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)

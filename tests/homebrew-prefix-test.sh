@@ -34,6 +34,17 @@ found="$(env -i "$LAUNCHD" HOME="$TMP/home" HOMEBREW_PREFIX="$BREW" /bin/bash -c
   '. "$1"; command -v rsvg-convert 2>/dev/null' omarchy "$ROOT/lib/omarchy4mac-env.sh")"
 check "lib/omarchy4mac-env.sh finds a Homebrew tool a launcher cannot" "$BREW/bin/rsvg-convert" "$found"
 
+mkdir -p "$TMP/caller"
+printf '%s\n' '#!/bin/bash' 'echo caller' > "$TMP/caller/rsvg-convert"
+chmod +x "$TMP/caller/rsvg-convert"
+kept="$(env -i PATH="$TMP/caller:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$TMP/home" HOMEBREW_PREFIX="$BREW" \
+  /bin/bash -c '. "$1"; command -v rsvg-convert 2>/dev/null' omarchy "$ROOT/lib/omarchy4mac-env.sh")"
+check "the PATH a caller already has keeps the tool it names" "$TMP/caller/rsvg-convert" "$kept"
+
+twice="$(env -i "PATH=/usr/bin:/bin:/usr/sbin:/sbin" HOME="$TMP/home" HOMEBREW_PREFIX="$BREW" \
+  /bin/bash -c '. "$1"; first="$PATH"; . "$1"; [ "$PATH" = "$first" ] && echo same || echo "$PATH"' omarchy "$ROOT/lib/omarchy4mac-env.sh")"
+check "sourcing it twice leaves PATH alone" "same" "$twice"
+
 env_state() {
   if head -1 "$1" | grep -q python; then
     grep -q 'HOMEBREW_PREFIX' "$1" && echo has || echo missing
