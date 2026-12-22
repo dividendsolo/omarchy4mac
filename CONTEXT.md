@@ -108,6 +108,16 @@ skipped and named there; on Darwin nothing is skipped. `tests/related-tests-test
 holds the map to the repo: every path and glob it names must match a file, and
 every macOS-only entry must be a script that exists.
 
+## Rules and what enforces them
+
+| Rule | Enforced by |
+|---|---|
+| A `bin/` script or a Hammerspoon shell-out finds Homebrew's tools, never a bare name | `tests/homebrew-prefix-test.sh`, in the whole check |
+| A caller's own PATH keeps the tool it names; Homebrew's folders come after it | `tests/homebrew-prefix-test.sh`, in the whole check |
+| No comments, anywhere | `bin/no-comments` and `bun tools/no-comments/check.ts --diff origin/main` |
+| Every action in `.github/workflows` is pinned to a commit | `gh actions-lock --verify`, in `.github/workflows/ci.yml` |
+| Every path and glob in the related-tests map matches a file, and every macOS-only entry is a script that exists | `tests/related-tests-test.sh` |
+
 ## The Homebrew PATH
 
 A script a launcher starts — Hammerspoon, a launchd agent, a hotkey — gets
@@ -135,7 +145,10 @@ twice and finds PATH unchanged, fails on any `bin/` script that does not take
 its PATH from that file or any shell-out in `init.lua` outside `withBrew(`
 (`bin/X calls Homebrew tools without the Homebrew PATH: source lib/<env>.sh /
 wrap in withBrew`), and puts both past mistakes back as mutants the check has to
-catch.
+catch. It also holds `withBrew`'s shape — the caller's PATH first, both Homebrew
+prefixes after it — which `tests/browser-test.sh` and `tests/keys-test.sh`
+restate in the command they expect a key to run, so a change of order fails on
+a Linux builder instead of only in the macOS CI job.
 
 ## Dangers
 

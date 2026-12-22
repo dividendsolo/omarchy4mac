@@ -52,7 +52,7 @@ mkdir -p "$TMP/.config/theme-switcher/cache/tokyo-night"
 
 echo "hammerspoon/init.lua:"
 BREW_PATH="$(sed -n 's/^local BREW_PATH = "\(.*\)"$/\1/p' "$LUA")"
-HOME="$TMP" BREW="export PATH=$BREW_PATH:\$PATH; " luajit - "$LUA" <<'LUAEOF' || fails=$((fails + 1))
+HOME="$TMP" BREW="export PATH=\$PATH:$BREW_PATH; " luajit - "$LUA" <<'LUAEOF' || fails=$((fails + 1))
 local fails = 0
 local function check(desc, ok, detail)
   if ok then print("  ok    " .. desc)

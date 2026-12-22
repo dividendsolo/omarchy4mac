@@ -41,6 +41,17 @@ kept="$(env -i PATH="$TMP/caller:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$TMP/home"
   /bin/bash -c '. "$1"; command -v rsvg-convert 2>/dev/null' omarchy "$ROOT/lib/omarchy4mac-env.sh")"
 check "the PATH a caller already has keeps the tool it names" "$TMP/caller/rsvg-convert" "$kept"
 
+wrapper="$(python3 - "$ROOT/hammerspoon/init.lua" <<'PY'
+import re, sys
+source = open(sys.argv[1]).read()
+brew = re.search(r'^local BREW_PATH = "(.*)"$', source, re.M).group(1)
+head, tail = re.search(r'^local function withBrew\(cmd\) return "([^"]*)" \.\. BREW_PATH \.\. "([^"]*)"', source, re.M).groups()
+print(head + brew + tail)
+PY
+)"
+check "withBrew keeps the caller's PATH first and Homebrew's folders after it (the shape tests/browser-test.sh and tests/keys-test.sh expect)" \
+  'export PATH=$PATH:/opt/homebrew/bin:/usr/local/bin; ' "$wrapper"
+
 twice="$(env -i "PATH=/usr/bin:/bin:/usr/sbin:/sbin" HOME="$TMP/home" HOMEBREW_PREFIX="$BREW" \
   /bin/bash -c '. "$1"; first="$PATH"; . "$1"; [ "$PATH" = "$first" ] && echo same || echo "$PATH"' omarchy "$ROOT/lib/omarchy4mac-env.sh")"
 check "sourcing it twice leaves PATH alone" "same" "$twice"

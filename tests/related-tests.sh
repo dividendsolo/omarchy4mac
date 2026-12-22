@@ -9,7 +9,7 @@ MAP=(
   "lib/omarchy4mac-env.sh|tests/homebrew-prefix-test.sh"
   "bin/omarchy-icons|tests/homebrew-prefix-test.sh tests/icons-test.sh tests/menu-test.sh"
   "OMARCHY_ICONS_COMMIT|tests/icons-test.sh tests/menu-test.sh"
-  "hammerspoon/init.lua|tests/homebrew-prefix-test.sh tests/icons-test.sh tests/menu-test.sh"
+  "hammerspoon/init.lua|tests/homebrew-prefix-test.sh tests/browser-test.sh tests/icons-test.sh tests/keys-test.sh tests/menu-test.sh"
   "tests/fixtures/icons/*|tests/icons-test.sh tests/menu-test.sh"
   "tests/related-tests.sh|tests/related-tests-test.sh"
   "install.sh|tests/install-*-test.sh"

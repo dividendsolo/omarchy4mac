@@ -88,7 +88,7 @@ if fn then fn() end
 print(ran[#ran] or "unbound")
 LUAEOF
 )
-check "⌥⇧L runs omarchy-copy-url for the front app" "export PATH=$BREW_PATH:\$PATH; ~/.local/bin/omarchy-copy-url 'com.brave.Browser'" "$bound"
+check "⌥⇧L runs omarchy-copy-url for the front app" "export PATH=\$PATH:$BREW_PATH; ~/.local/bin/omarchy-copy-url 'com.brave.Browser'" "$bound"
 
 echo "omarchy-chromium-setup:"
 AS="$HOME/Library/Application Support"
