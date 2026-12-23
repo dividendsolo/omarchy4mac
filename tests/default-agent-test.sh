@@ -9,8 +9,10 @@ check() {
 }
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-export HOME="$TMP/home" HOMEBREW_PREFIX="$TMP/brew" PATH="/usr/bin:/bin"
-BIN="$HOME/.local/bin" LOG="$TMP/log" FILE="$HOME/.config/omarchy/defaults/agent"
+export HOME="$TMP/home" HOMEBREW_PREFIX="$TMP/brew"
+BIN="$HOME/.local/bin"
+export PATH="$BIN:/usr/bin:/bin"
+LOG="$TMP/log" FILE="$HOME/.config/omarchy/defaults/agent"
 mkdir -p "$BIN" "$HOMEBREW_PREFIX/bin" "${FILE%/*}"
 for tool in open brew npm; do
   printf '#!/bin/bash\necho "%s $*" >>"%s"\nexit ${INSTALL_EXIT:-0}\n' "$tool" "$LOG" >"$BIN/$tool"
