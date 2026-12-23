@@ -5,6 +5,15 @@ dotfiles repo; entries before that date are those exports. Since then this
 repo is the only source: every change lands here by pull request, and the
 maintainer's Mac runs from a clone of it, the same as yours.
 
+## 2026-12-23
+
+- The wallpaper now follows the theme when macOS blocks the Automation
+  permission for System Events. An automatic light or dark switch changed the
+  theme but kept the old wallpaper, because the wallpaper was read and set
+  through System Events. It now goes through macOS's own wallpaper call, which
+  needs no permission, and a wallpaper macOS refuses is reported instead of
+  hidden.
+
 ## 2026-12-22
 
 - Every command the desktop starts now finds Homebrew's tools. A script that

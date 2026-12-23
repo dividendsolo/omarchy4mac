@@ -22,7 +22,7 @@ setup() {
 echo "osascript \$*" >> "$LOG"
 while [[ \$# -gt 0 ]]; do
   if [[ "\$1" == -e ]]; then echo "\$2" >> "$T/script.log"
-    [[ "\$2" == *"get picture"* ]] && cat "$T/desktop" 2>/dev/null
+    [[ "\$2" == *"desktopImageURLForScreen("* ]] && cat "$T/desktop" 2>/dev/null
     shift 2
   else echo "\$1" >> "$T/argv.log"; shift; fi
 done
@@ -55,7 +55,7 @@ check "exits 0" test "$CODE" -eq 0
 check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
 check "writes the state file" grep -qx nowall "$H/.config/theme-switcher/current"
 check "points Ghostty at the theme" grep -qx 'theme = omarchy-nowall' "$H/.config/ghostty/config"
-check "does not set a desktop picture" bash -c "! grep -q 'set picture' '$LOG'"
+check "does not set a desktop picture" bash -c "! grep -q 'setDesktopImageURL' '$LOG'"
 check "shows one alert with the wallpaper message" \
   grep -qF 'hs -c hs.alert.show([[Switched to nowall. No wallpaper for this theme in ~/Pictures/Wallpapers, so the previous wallpaper stays.]], 5)' "$LOG"
 rm -rf "$T"
@@ -65,7 +65,7 @@ setup; run withwall
 check "exits 0" test "$CODE" -eq 0
 check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
 check "writes the state file" grep -qx withwall "$H/.config/theme-switcher/current"
-check "sets the wallpaper" grep -q 'set picture of every desktop to item 1 of argv' "$T/script.log"
+check "sets the wallpaper" grep -q 'fileURLWithPath(argv\[0\])' "$T/script.log"
 check "passes the wallpaper path as an argument" grep -qx "$H/Pictures/Wallpapers/withwall_1.jpg" "$T/argv.log"
 check "shows no alert" bash -c "! grep -q 'hs.alert' '$LOG'"
 check "sends no macOS notification" bash -c "! grep -q 'display notification' '$LOG'"
@@ -307,7 +307,7 @@ mkdir -p "$H/.local/bin"; ln -s "$(cd "$(dirname "$THEME_BIN")" && pwd)/$(basena
 THEME_BIN_SAVED="$THEME_BIN"; THEME_BIN="$H/.local/bin/theme"; run withwall; THEME_BIN="$THEME_BIN_SAVED"
 check "exits 0" test "$CODE" -eq 0
 check "no missing helper" bash -c "! grep -q 'No such file' '$OUT'"
-check "sets the wallpaper" grep -q 'set picture of every desktop to item 1 of argv' "$T/script.log"
+check "sets the wallpaper" grep -q 'fileURLWithPath(argv\[0\])' "$T/script.log"
 rm -rf "$T"
 
 echo "hermes skin: one write for every profile, no hermes per profile (2026-11-12):"
@@ -353,26 +353,44 @@ run random
 check "a press during a switch picks nothing" bash -c "! grep -q 'random pick' '$OUT'"
 rm -rf "$T"
 
-echo "theme keeps the wallpaper when System Events is denied (#110):"
+echo "a theme switch changes the wallpaper when System Events is denied:"
 setup
 { printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
-echo "osascript \$*" >> "$LOG"
-[[ "\$*" == *"get picture"* ]] && exit 1
-while [[ \$# -gt 0 ]]; do
-  if [[ "\$1" == -e ]]; then echo "\$2" >> "$T/script.log"
-    [[ "\$2" == *"get picture"* ]] && cat "$T/desktop" 2>/dev/null
-    shift 2
-  else echo "\$1" >> "$T/argv.log"; shift; fi
-done
+[[ "\$*" == *"System Events"* ]] && exit 1
+[[ "\$*" == *"desktopImageURLForScreen("* ]] && { cat "$T/desktop"; exit 0; }
+[[ "\$*" == *"setDesktopImageURL"* ]] && echo "\${@: -1}" > "$T/desktop"
 exit 0
 EOF
 chmod +x "$STUBS/osascript"
-echo "$H/Pictures/Wallpapers/withwall_1.jpg" > "$T/desktop"
+echo "$H/Pictures/Wallpapers/other_1.jpg" > "$T/desktop"
 run withwall
 check "exits 0" test "$CODE" -eq 0
 check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
-check "warns that System Events is denied" grep -q 'System Events permission denied' "$OUT"
-check "keeps the current wallpaper" bash -c "! grep -q 'set picture' '$LOG'"
+check "the desktop shows the new theme's wallpaper" grep -qxF "$H/Pictures/Wallpapers/withwall_1.jpg" "$T/desktop"
+rm -rf "$T"
+
+echo "a wallpaper that cannot be read is still changed:"
+setup
+{ printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
+[[ "\$*" == *"desktopImageURLForScreen("* ]] && exit 1
+[[ "\$*" == *"setDesktopImageURL"* ]] && echo "\${@: -1}" > "$T/desktop"
+exit 0
+EOF
+chmod +x "$STUBS/osascript"
+run withwall
+check "the desktop shows the new theme's wallpaper" grep -qxF "$H/Pictures/Wallpapers/withwall_1.jpg" "$T/desktop"
+rm -rf "$T"
+
+echo "a wallpaper macOS refuses is said, not claimed:"
+setup
+{ printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
+[[ "\$*" == *"setDesktopImageURL"* ]] && exit 1
+exit 0
+EOF
+chmod +x "$STUBS/osascript"
+run withwall
+check "the switch still finishes" grep -q '^done\.' "$OUT"
+check "says the wallpaper did not change" grep -q 'could not switch to withwall_1.jpg' "$OUT"
 rm -rf "$T"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
