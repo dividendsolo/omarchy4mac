@@ -33,12 +33,12 @@ def place(monitors):
     return out
 L, R, B = "VA2446 (1)", "VA2446 (2)", "Built-in Retina Display"
 full = place([L, R, B])
-check("all plugged in: 1 left, 2-3 right, 4-5 laptop", {"1": L, "2": R, "3": R, "4": B, "5": B}, full)
+check("all plugged in: 1 and 3 left, 2 right, 4-5 laptop", {"1": L, "2": R, "3": L, "4": B, "5": B}, full)
 check("left unplugged: 2-3 stay on the right, 4-5 on the laptop",
       ("VA2446", "VA2446", B, B), tuple(place(["VA2446", B])[w] for w in "2345"))
 check("right unplugged: 1 stays on the left, 4-5 on the laptop",
       ("VA2446", B, B), tuple(place(["VA2446", B])[w] for w in "145"))
-check("laptop closed: 1 left, 2-3 right", (L, R, R), tuple(place([L, R])[w] for w in "123"))
+check("laptop closed: 1 and 3 left, 2 right", (L, R, L), tuple(place([L, R])[w] for w in "123"))
 sys.exit(1 if bad else 0)
 PY
 

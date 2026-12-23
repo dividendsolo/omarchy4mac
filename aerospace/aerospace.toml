@@ -29,7 +29,7 @@ PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:${PA
 [workspace-to-monitor-force-assignment]
 1 = ['\(1\)$', '\(2\)$', 'VA2446', 'built-in']
 2 = ['\(2\)$', '\(1\)$', 'VA2446', 'built-in']
-3 = ['\(2\)$', '\(1\)$', 'VA2446', 'built-in']
+3 = ['\(1\)$', '\(2\)$', 'VA2446', 'built-in']
 4 = ['built-in', '\(2\)$', '\(1\)$', 'VA2446']
 5 = ['built-in', '\(2\)$', '\(1\)$', 'VA2446']
 

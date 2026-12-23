@@ -90,7 +90,7 @@ def home(ws, present):
     return next((m for p in pats for m in present if re.search(p, m, re.I)), None)
 
 cases = [
-    ("both external monitors: 1 left, 2-3 right, 4-5 laptop", [L, R, B], {"1": L, "2": R, "3": R, "4": B, "5": B}),
+    ("both external monitors: 1 and 3 on (1), 2 on (2), 4-5 laptop", [L, R, B], {"1": L, "2": R, "3": L, "4": B, "5": B}),
     ("the right display gone: every workspace has a present home", [L, B], {"1": L, "2": L, "3": L, "4": B, "5": B}),
     ("the left display gone: every workspace has a present home", [R, B], {"1": R, "2": R, "3": R, "4": B, "5": B}),
     ("the laptop alone: every workspace has a present home", [B], {"1": B, "2": B, "3": B, "4": B, "5": B}),

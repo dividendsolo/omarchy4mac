@@ -21,6 +21,16 @@ maintainer's Mac runs from a clone of it, the same as yours.
   through the one wrapper that exports both Homebrew prefixes
   (`tests/homebrew-prefix-test.sh`).
 
+## 2026-12-21
+
+- With both external monitors plugged in, workspace 3 (Claude, VS Code,
+  Cursor and the other AI and code apps) now shares a monitor with workspace 1
+  instead of workspace 2. The terminals on 2 and the code apps on 3 are on
+  screen side by side. Unplugging a monitor still leaves every workspace on a
+  display that is present.
+- The stand-up reminder in the bar switches between stand and sit every hour
+  instead of every 30 minutes, and keeps its place when the timer restarts.
+
 ## 2026-12-18
 
 - Tab now completes the arguments of the `omarchy-*` commands and `theme`:

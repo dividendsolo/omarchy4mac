@@ -3,7 +3,8 @@ source "$CONFIG_DIR/colors.sh"
 source "$CONFIG_DIR/plugins/displays.sh"
 
 PIDFILE="$HOME/.hermes/.standup_timer.pid"
-PERIOD=1800
+PERIOD=3600
+ANCHORFILE="$HOME/.hermes/.standup_anchor"
 
 if [ "$NAME" = "standup_center" ]; then
   TARGET="$OTHERS"
@@ -17,11 +18,16 @@ if [ -z "$TARGET" ] || [ "$TARGET" = "-" ] || [ -z "$PID" ] || ! kill -0 "$PID" 
   exit 0
 fi
 
-ELAPSED="$(ps -p "$PID" -o etime= 2>/dev/null | awk -F'[-:]' '
-  { gsub(/ /,"") }
-  NF==4 { print $1*86400+$2*3600+$3*60+$4; next }
-  NF==3 { print $1*3600+$2*60+$3; next }
-  NF==2 { print $1*60+$2 }')"
+ANCHOR="$(cat "$ANCHORFILE" 2>/dev/null)"
+if [ -n "$ANCHOR" ]; then
+  ELAPSED=$(( $(date +%s) - ANCHOR ))
+else
+  ELAPSED="$(ps -p "$PID" -o etime= 2>/dev/null | awk -F'[-:]' '
+    { gsub(/ /,"") }
+    NF==4 { print $1*86400+$2*3600+$3*60+$4; next }
+    NF==3 { print $1*3600+$2*60+$3; next }
+    NF==2 { print $1*60+$2 }')"
+fi
 [ -n "$ELAPSED" ] || { sketchybar --set "$NAME" drawing=off; exit 0; }
 
 if [ $(( (ELAPSED / PERIOD) % 2 )) -eq 0 ]; then
