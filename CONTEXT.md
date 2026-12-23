@@ -82,6 +82,7 @@ tests/related-tests.sh <changed paths>                      the scripts a change
                                                            changed-path map; macOS-only ones are
                                                            skipped off Darwin
 node docs-site/scripts/sync-content.mjs [--check]
+                                           build CHANGELOG.md from changes/ fragments, then sync the docs pages
 cd docs-site && npm ci && npm run check-content && npm run build && npm run check-seo
 bun tools/no-comments/check.ts --diff origin/main     the ban, on the lines a branch adds
 bun tools/no-comments/strip.ts . [paths]              remove comments; name what it cannot
@@ -117,6 +118,7 @@ every macOS-only entry must be a script that exists.
 | No comments, anywhere | `bin/no-comments` and `bun tools/no-comments/check.ts --diff origin/main` |
 | Every action in `.github/workflows` is pinned to a commit | `gh actions-lock --verify`, in `.github/workflows/ci.yml` |
 | Every path and glob in the related-tests map matches a file, and every macOS-only entry is a script that exists | `tests/related-tests-test.sh` |
+| A pull request adds a changelog fragment under `changes/`, never an edit to `CHANGELOG.md`, which `sync-content.mjs` builds from the fragments | `tests/changelog-fragment-test.sh`, in the whole check |
 
 ## The Homebrew PATH
 
@@ -539,11 +541,18 @@ a Linux builder instead of only in the macOS CI job.
 
 ## Generated files and CI
 
-- `docs-site/content/docs/changelog.md` and `parity-checklist.md` are generated
-  from CHANGELOG.md and `docs/parity-v4.md`. Edit the source, then run
-  `sync-content.mjs`; `--check` (in `tests/docs-content-test.sh`) fails a stale
-  page. The first `#` of the source becomes the page title, so the body must not
-  repeat it.
+- `CHANGELOG.md` is built by `docs-site/scripts/sync-content.mjs` from one
+  fragment per card under `changes/` (`changes/<card>.md`, frontmatter with
+  `date: YYYY-MM-DD` and the entry body; an old dated section may also carry
+  `heading:`). A pull request adds a fragment and never edits `CHANGELOG.md`
+  directly: `tests/changelog-fragment-test.sh` fails a branch that does, with
+  "write changes/<card>.md; CHANGELOG.md is built", and proves the check on
+  the #198 direct edit put back on a branch. `sync-content.mjs` (run on `main`)
+  rebuilds `CHANGELOG.md` from the fragments and then the docs pages.
+  `docs-site/content/docs/changelog.md` and `parity-checklist.md` are generated
+  from CHANGELOG.md and `docs/parity-v4.md`. `--check` (in
+  `tests/docs-content-test.sh`) fails a stale page. The first `#` of the source
+  becomes the page title, so the body must not repeat it.
 - `.github/workflows/ci.yml` runs by hand (`workflow_dispatch`) on the PR
   branch. The shell tests need a Mac (BSD date, `brew`), so that job runs on a
   GitHub macOS runner: this repo is public, and the Jog runners take private

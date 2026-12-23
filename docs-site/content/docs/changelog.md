@@ -3,7 +3,7 @@ title: "Changelog"
 description: "Every change to omarchy4mac, newest first, from the install script to the theme pipeline."
 ---
 
-_This page is generated from [CHANGELOG.md](https://github.com/dividendsolo/omarchy4mac/blob/main/CHANGELOG.md). Edit that file, then run `npm run sync-content`._
+_This page is generated from [CHANGELOG.md](https://github.com/dividendsolo/omarchy4mac/blob/main/CHANGELOG.md), which is built from the fragments in `changes/`. Add a `changes/<card>.md` fragment, then run `npm run sync-content` on main._
 
 Newest first. Until 2026-11-11 this repo was exported from a private
 dotfiles repo; entries before that date are those exports. Since then this

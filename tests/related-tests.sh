@@ -18,8 +18,11 @@ MAP=(
   "OMARCHY_VERSION|tests/pins-test.sh"
   "OMARCHY_INTROS_COMMIT|tests/pins-test.sh"
   "OMARCHY_LOOPS_COMMIT|tests/pins-test.sh"
-  "CONTEXT.md|tests/docs-*-test.sh tests/ci-test.sh"
-  "CHANGELOG.md|tests/docs-*-test.sh tests/ci-test.sh"
+  "CONTEXT.md|tests/docs-*-test.sh tests/ci-test.sh tests/changelog-fragment-test.sh"
+  "CHANGELOG.md|tests/docs-*-test.sh tests/ci-test.sh tests/changelog-fragment-test.sh"
+  "changes/*|tests/changelog-fragment-test.sh tests/docs-content-test.sh"
+  "docs-site/scripts/sync-content.mjs|tests/changelog-fragment-test.sh tests/docs-*-test.sh tests/ci-test.sh"
+  "tests/fixtures/changelog-198-entry.md|tests/changelog-fragment-test.sh"
   "docs/*|tests/docs-*-test.sh tests/ci-test.sh"
   "docs-site/*|tests/docs-*-test.sh tests/ci-test.sh"
 )

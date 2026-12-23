@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5.1.0
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2.2.0
       - name: The comment ban (tools/no-comments)
         run: bin/no-comments
