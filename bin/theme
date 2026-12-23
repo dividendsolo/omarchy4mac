@@ -207,7 +207,7 @@ current_theme() { [[ -f "$STATE" ]] && cat "$STATE" || echo "(none)"; }
 
 system_appearance() {
   local dm
-  dm="$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode' 2>/dev/null)"
+  dm="$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode' 2>/dev/null || true)"
   case "$dm" in
     true)  echo dark ;;
     false) echo light ;;
