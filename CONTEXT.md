@@ -383,7 +383,9 @@ a Linux builder instead of only in the macOS CI job.
   5 s throttle stops a crash loop), after writing the
   `NSStatusItem VisibleCC Item-0` default that guards AeroSpace's
   terminate-on-launch bug when its menu-bar icon is hidden;
-  `com.omarchy-mac.theme-appearance` runs the light/dark listener;
+  `com.omarchy-mac.theme-appearance` runs the light/dark listener,
+  which watches the `AppleInterfaceStyle` setting because the theme notification
+  does not reach it on macOS's automatic switch;
   `com.omarchy-mac.background-power` runs `omarchy-bg-set --power` every ten
   seconds, and `install.sh` loads it only when `omarchy-video-wallpaper`
   compiled; `com.omarchy-mac.update` runs `omarchy4mac-update` at 04:00 every

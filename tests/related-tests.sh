@@ -12,6 +12,7 @@ MAP=(
   "hammerspoon/init.lua|tests/homebrew-prefix-test.sh tests/browser-test.sh tests/icons-test.sh tests/keys-test.sh tests/menu-test.sh"
   "tests/fixtures/icons/*|tests/icons-test.sh tests/menu-test.sh"
   "tests/related-tests.sh|tests/related-tests-test.sh"
+  "bin/theme-appearance-listener.swift|tests/homebrew-prefix-test.sh tests/theme-listener-test.sh"
   "tests/sweep.sh|tests/sweep-test.sh"
   "tests/sweep-test.sh|tests/sweep-test.sh"
   "install.sh|tests/install-*-test.sh"
@@ -45,6 +46,7 @@ MACOS_ONLY=(
   tests/sketchybar-test.sh
   tests/starship-test.sh
   tests/sunset-test.sh
+  tests/theme-listener-test.sh
   tests/theme-picker-test.sh
   tests/update-test.sh
 )
