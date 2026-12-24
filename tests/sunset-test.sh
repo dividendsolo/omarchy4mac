@@ -9,7 +9,7 @@ printf 'export RED="0xffff5f4a"\nexport ORANGE="0xffff6a3d"\n' > "$TMP/config/co
 cp "$HERE/../sketchybar/plugins/displays.sh" "$TMP/config/plugins/"
 CONFIG_DIR="$TMP/config"
 { printf '#!/bin/bash\n'; cat; } > "$TMP/bin/sketchybar" <<'STUB'
-[[ "$1" == "--query" ]] && { echo '[{"arrangement-id": 1, "DirectDisplayID": 0}]'; exit 0; }
+[[ "$1" == "--query" ]] && { echo '[{"arrangement-id": 1, "DirectDisplayID": 0}, {"arrangement-id": 2, "DirectDisplayID": 7}]'; exit 0; }
 echo "$*" >> "$SUNSET_TEST_LOG"
 STUB
 { printf '#!/bin/bash\n'; cat; } > "$TMP/bin/curl" <<'STUB'
@@ -25,7 +25,7 @@ check() {
 
 run() {
   : > "$TMP/log"; rm -f "$TMP/cache"
-  PATH="$TMP/bin:$PATH" CONFIG_DIR="$CONFIG_DIR" NAME="$1" SUNSET_NOW="$2" \
+  PATH="$TMP/bin:$PATH" CONFIG_DIR="$CONFIG_DIR" NAME="$1" SUNSET_NOW="$2" DISPLAYS_BUILTIN_IDS=7 \
     SUNSET_CACHE="$TMP/cache" SUNSET_TEST_WTTR="$3" SUNSET_TEST_LOG="$TMP/log" bash "$PLUGIN"
   cat "$TMP/log"
 }
@@ -49,7 +49,7 @@ check "Friday, wttr.in down: hidden" "drawing=off" "$out"
 echo "wttr.in over https (#45):"
 for cmd in "$PLUGIN" "$HERE/../sketchybar/plugins/weather.sh" "$HERE/../bin/omarchy-notice weather"; do
   : > "$TMP/curl.log"; rm -f "$TMP/cache"
-  PATH="$TMP/bin:$PATH" CONFIG_DIR="$CONFIG_DIR" NAME=sunset_center SUNSET_NOW="2026-11-06 14:00" SUNSET_CACHE="$TMP/cache" \
+  PATH="$TMP/bin:$PATH" CONFIG_DIR="$CONFIG_DIR" NAME=sunset_center SUNSET_NOW="2026-11-06 14:00" DISPLAYS_BUILTIN_IDS=7 SUNSET_CACHE="$TMP/cache" \
     SUNSET_TEST_LOG="$TMP/log" CURL_TEST_LOG="$TMP/curl.log" bash $cmd >/dev/null 2>&1
   url="$(grep -o '[^ ]*wttr.in[^ ]*' "$TMP/curl.log")"
   check "${cmd##*/} fetches https://wttr.in" "https://wttr.in/" "$url"

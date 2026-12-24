@@ -16,6 +16,7 @@ stub=${DISPLAYS_STUB-}
 [[ "$1 $2" == "--query displays" ]] && echo "$stub"
 STUB
 printf '#!/bin/bash\necho read >> "$LOG"\nexec "%s" "$@"\n' "$REAL_PY" > "$TMP/bin/python3"
+printf '#!/bin/bash\nexit 0\n' > "$TMP/bin/sleep"
 chmod +x "$TMP/bin/"*
 export PATH="$TMP/bin:$PATH"
 export DISPLAYS_BUILTIN_IDS=""

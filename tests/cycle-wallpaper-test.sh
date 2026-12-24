@@ -18,6 +18,12 @@ while [[ \$# -gt 0 ]]; do
 done
 EOF
 chmod +x "$STUBS/osascript"
+wait_for_line() {
+  local i; for ((i=0; i<100; i++)); do grep -qxF -- "$2" "$1" 2>/dev/null && return 0; sleep 0.01; done; return 1
+}
+wait_gone() {
+  local i; for ((i=0; i<100; i++)); do kill -0 "$1" 2>/dev/null || return 0; sleep 0.01; done; return 1
+}
 
 echo "wallpaper file name with a quote reaches osascript as an argument (#50):"
 BAD="$H/Pictures/Wallpapers/jade_x\" & (do shell script \"id\") & \".jpg"
@@ -34,10 +40,10 @@ rm -f "$BAD" "$T/argv.log"; : > "$H/Pictures/Wallpapers/jade_clip.mp4"
 printf '#!/bin/bash\necho still > "$5/${6##*/}.png"\n' > "$STUBS/qlmanage"
 printf '#!/bin/bash\necho "$*" > "%s/player.log"\n' "$T" > "$H/player"; mkdir -p "$H/.local/bin"
 mv "$H/player" "$H/.local/bin/omarchy-video-wallpaper"; chmod +x "$STUBS/qlmanage" "$H/.local/bin/omarchy-video-wallpaper"
-OUT="$(env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" /bin/bash "$BIN" 2>&1)"; sleep 0.3
+OUT="$(env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" /bin/bash "$BIN" 2>&1)"
 check "prints the video name" test "$OUT" = "Wallpaper|||jade_clip.mp4"
 check "its still frame is the desktop picture" grep -qxF "$H/.cache/omarchy/background-stills/jade_clip.mp4.png" "$T/argv.log"
-check "the player loops the video" grep -qxF "$H/Pictures/Wallpapers/jade_clip.mp4" "$T/player.log"
+check "the player loops the video" wait_for_line "$T/player.log" "$H/Pictures/Wallpapers/jade_clip.mp4"
 
 echo "run through its ~/.local/bin link, it finds omarchy-bg-set in the repo (2026-11-12):"
 rm -f "$T/argv.log" "$H/Pictures/Wallpapers/jade_clip.mp4"; : > "$H/Pictures/Wallpapers/jade_a.jpg"
@@ -70,22 +76,23 @@ for pair in catppuccin:1-totoro catppuccin-latte:1-color-fade hackerman:1-synth-
 
   echo "Now drawing from 'AC Power'" > "$P/power"
   : > "$P/player.log"; : > "$P/picture.log"
-  env -i HOME="$PH" PATH="$PS:/usr/bin:/bin" /bin/bash "$BIN" >/dev/null 2>&1; sleep 0.3
-  check "$theme: the loop plays on AC" grep -qxF "$PW/loops/${theme}_$stem.mp4" "$P/player.log"
+  env -i HOME="$PH" PATH="$PS:/usr/bin:/bin" /bin/bash "$BIN" >/dev/null 2>&1
+  check "$theme: the loop plays on AC" wait_for_line "$P/player.log" "$PW/loops/${theme}_$stem.mp4"
   check "$theme: the still is the desktop picture" grep -qxF "$PW/${theme}_$stem.webp" "$P/picture.log"
   pid="$(cat "$PH/.local/state/omarchy/background-video.pid" 2>/dev/null)"
 
   echo "Now drawing from 'Battery Power'" > "$P/power"
   : > "$P/player.log"; : > "$P/picture.log"
   env -i HOME="$PH" PATH="$PS:/usr/bin:/bin" /bin/bash "$BG" --power
-  check "$theme: one poll on battery stops the loop" bash -c "! kill -0 $pid 2>/dev/null"
+  check "$theme: one poll on battery stops the loop" wait_gone "$pid"
   check "$theme: one poll on battery sets the still" grep -qxF "$PW/${theme}_$stem.webp" "$P/picture.log"
 
   echo "Now drawing from 'AC Power'" > "$P/power"
   : > "$P/player.log"
-  env -i HOME="$PH" PATH="$PS:/usr/bin:/bin" /bin/bash "$BG" --power; sleep 0.3
-  check "$theme: one poll back on AC plays the loop" grep -qxF "$PW/loops/${theme}_$stem.mp4" "$P/player.log"
+  env -i HOME="$PH" PATH="$PS:/usr/bin:/bin" /bin/bash "$BG" --power
+  check "$theme: one poll back on AC plays the loop" wait_for_line "$P/player.log" "$PW/loops/${theme}_$stem.mp4"
   pkill -f "$PLAYER" 2>/dev/null
+  wait_gone "$pid"
 done
 pkill -f "$PLAYER" 2>/dev/null; rm -rf "$P"
 

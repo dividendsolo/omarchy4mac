@@ -31,6 +31,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$T/stubs" "$T/home"
+printf '#!/bin/bash\nexec /bin/sleep 0.02\n' > "$T/stubs/sleep"
 : > "$CALLS"
 { printf '#!/bin/bash\n'; cat; } > "$T/stubs/screencapture" <<'STUB'
 printf 'start %s\n' "$*" >> "$CALLS_LOG"
@@ -44,7 +45,7 @@ if IFS= read -r -n1 _; then
 fi
 printf 'eof\n' >> "$CALLS_LOG"
 STUB
-chmod +x "$T/stubs/screencapture"
+chmod +x "$T/stubs/screencapture" "$T/stubs/sleep"
 
 run() {
   env -i HOME="$T/home" PATH="$T/stubs:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
@@ -52,10 +53,10 @@ run() {
 }
 
 wait_for() {
-  local _
+  local _;
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     grep -q "$1" "$CALLS" && return 0
-    sleep 0.2
+    sleep 0.02
   done
 }
 
@@ -92,7 +93,7 @@ before="$(grep -c '^start' "$CALLS")"
 out="$(run)"
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   test "$(grep -c '^start' "$CALLS")" -gt "$before" && break
-  sleep 0.2
+  sleep 0.02
 done
 check "starts a new one instead of failing" "$((before + 1))" "$(grep -c '^start' "$CALLS")"
 check "the new pid is live" "alive" \
@@ -113,8 +114,9 @@ echo "a screencapture that refuses:"
 kill "$(sed -n 1p "$STATE" 2>/dev/null)" 2>/dev/null
 rm -f "$STATE"
 mkdir -p "$T/refuse"
+printf '#!/bin/bash\nexec /bin/sleep 0.02\n' > "$T/refuse/sleep"
 { printf '#!/bin/bash\n'; printf 'echo "screencapture: screen recording is not permitted" >&2\n'; printf 'exit 1\n'; } > "$T/refuse/screencapture"
-chmod +x "$T/refuse/screencapture"
+chmod +x "$T/refuse/screencapture" "$T/refuse/sleep"
 out="$(env -i HOME="$T/home" PATH="$T/refuse:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
   /bin/bash "$SCRIPT" 2>&1)"
 check "reports why it could not start" "yes" "$(contains "$out" "not permitted")"
@@ -124,8 +126,9 @@ check "keeps no state for a movie that never started" "gone" "$([[ -e "$STATE" ]
 echo "a recording that does not stop:"
 rm -f "$STATE"
 mkdir -p "$T/hang"
-{ printf '#!/bin/bash\n'; printf 'IFS= read -r -n1 _\n'; printf 'while :; do sleep 0.2; done\n'; } > "$T/hang/screencapture"
-chmod +x "$T/hang/screencapture"
+printf '#!/bin/bash\nexit 0\n' > "$T/hang/sleep"
+{ printf '#!/bin/bash\n'; printf 'IFS= read -r -n1 _\n'; printf 'while :; do /bin/sleep 0.05; done\n'; } > "$T/hang/screencapture"
+chmod +x "$T/hang/screencapture" "$T/hang/sleep"
 hang_run() {
   env -i HOME="$T/home" PATH="$T/hang:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
     /bin/bash "$SCRIPT" 2>/dev/null </dev/null

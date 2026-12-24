@@ -40,8 +40,25 @@ run() {
       XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" ${SYNC_FROM:+THEME_SYNC_FROM="$SYNC_FROM"} \
       /bin/bash "$THEME_BIN" "$@" > "$OUT" 2>&1 < /dev/null
   CODE=$?
-  sleep 0.3
   LC_ALL=C sed $'s/\033\\[[0-9;]*m//g' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+}
+
+wait_for_text() {
+  local i; for ((i=0; i<100; i++)); do grep -qF -- "$2" "$1" 2>/dev/null && return 0; sleep 0.01; done; return 1
+}
+wait_for_line() {
+  local i; for ((i=0; i<100; i++)); do grep -qxF -- "$2" "$1" 2>/dev/null && return 0; sleep 0.01; done; return 1
+}
+wait_hs_gone() {
+  local i; for ((i=0; i<200; i++)); do pgrep -f "$STUBS/hs " >/dev/null || break; sleep 0.01; done; sleep 0.05
+  ! pgrep -f "$STUBS/hs " >/dev/null
+}
+no_alert() { wait_hs_gone && ! grep -q 'hs.alert' "$LOG"; }
+no_notification() { wait_hs_gone && ! grep -q 'display notification' "$LOG"; }
+no_calls() { wait_hs_gone && ! grep -qE 'hs -c|osascript' "$LOG"; }
+no_push() {
+  local i; for ((i=0; i<200; i++)); do pgrep -f "$THEME_BIN --herdr-push" >/dev/null || break; sleep 0.01; done; sleep 0.05
+  ! pgrep -f "$THEME_BIN --herdr-push" >/dev/null && ! grep -q '^ssh' "$1"
 }
 
 check() {
@@ -57,7 +74,7 @@ check "writes the state file" grep -qx nowall "$H/.config/theme-switcher/current
 check "points Ghostty at the theme" grep -qx 'theme = omarchy-nowall' "$H/.config/ghostty/config"
 check "does not set a desktop picture" bash -c "! grep -q 'setDesktopImageURL' '$LOG'"
 check "shows one alert with the wallpaper message" \
-  grep -qF 'hs -c hs.alert.show([[Switched to nowall. No wallpaper for this theme in ~/Pictures/Wallpapers, so the previous wallpaper stays.]], 5)' "$LOG"
+  wait_for_text "$LOG" 'hs -c hs.alert.show([[Switched to nowall. No wallpaper for this theme in ~/Pictures/Wallpapers, so the previous wallpaper stays.]], 5)'
 rm -rf "$T"
 
 echo "theme with a wallpaper (bash 3.2, hotkey):"
@@ -67,8 +84,8 @@ check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
 check "writes the state file" grep -qx withwall "$H/.config/theme-switcher/current"
 check "sets the wallpaper" grep -q 'fileURLWithPath(argv\[0\])' "$T/script.log"
 check "passes the wallpaper path as an argument" grep -qx "$H/Pictures/Wallpapers/withwall_1.jpg" "$T/argv.log"
-check "shows no alert" bash -c "! grep -q 'hs.alert' '$LOG'"
-check "sends no macOS notification" bash -c "! grep -q 'display notification' '$LOG'"
+check "shows no alert" no_alert
+check "sends no macOS notification" no_notification
 rm -rf "$T"
 
 echo "terminal output:"
@@ -83,7 +100,7 @@ for bad in 'bad]]os.exit()--' 'bad"name' 'bad;id' 'bad$(id)'; do
   setup; mkdir -p "$H/.config/theme-switcher/cache/$bad"; run "$bad"
   check "refuses '$bad'" test "$CODE" -ne 0
   check "'$bad': says the name is invalid" grep -q 'invalid theme name' "$OUT"
-  check "'$bad': no alert or notification" bash -c "! grep -qE 'hs -c|osascript' '$LOG'"
+  check "'$bad': no alert or notification" no_calls
   check "'$bad': state file untouched" bash -c "! grep -q bad '$H/.config/theme-switcher/current' 2>/dev/null"
   rm -rf "$T"
 done
@@ -153,7 +170,7 @@ HOME="$R" /bin/bash -s
 EOF
   chmod +x "$STUBS"/* "$R/.local/bin/theme"
 }
-wait_for() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$1" ]] && grep -q "$2" "$1" && return 0; sleep 0.3; done; return 1; }
+wait_for() { local i; for ((i=0; i<100; i++)); do grep -qF -- "$2" "$1" 2>/dev/null && return 0; sleep 0.02; done; return 1; }
 herdr_setup; touch "$R/.config/theme-switcher/herdr-sync"
 run --herdr-sync on
 check "the toggle turns on" test -f "$H/.config/theme-switcher/herdr-sync"
@@ -168,12 +185,12 @@ rm -f "$R/.config/theme-switcher/herdr-sync"; run nowall
 wait_for "$H/.local/state/omarchy4mac/theme-herdr.log" "sync is off"
 check "a remote with sync off stays put" bash -c "! grep -q 'remote-theme nowall' '$T/remote.log'"
 check "logs that the remote's sync is off" grep -q 'me@box: theme sync is off' "$H/.local/state/omarchy4mac/theme-herdr.log"
-: > "$LOG"; SYNC_FROM=otherhost run withwall; sleep 1
-check "a theme from another machine is not echoed back" bash -c "! grep -q '^ssh' '$LOG'"
+: > "$LOG"; SYNC_FROM=otherhost run withwall
+check "a theme from another machine is not echoed back" no_push "$LOG"
 run --herdr-sync off
 check "the toggle turns off" test ! -e "$H/.config/theme-switcher/herdr-sync"
-: > "$LOG"; run nowall; sleep 1
-check "sync off: no push" bash -c "! grep -q '^ssh' '$LOG'"
+: > "$LOG"; run nowall
+check "sync off: no push" no_push "$LOG"
 rm -rf "$T"
 herdr_setup; touch "$R/.config/theme-switcher/herdr-sync"
 printf '#!/bin/bash\n[[ "$*" == "machine list" ]] && printf "1\\tdown\\tme@down\\tmain\\tenabled\\n2\\tbox\\tme@box\\tmain\\tenabled\\n"\nexit 0\n' > "$STUBS/herdr"
@@ -287,9 +304,8 @@ check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
 check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '$H/.config/theme-switcher/cache/catppuccin/neovim.lua'"
 [[ "$CODE" -eq 0 ]] || cat "$T/sync.txt"
 run gruvbox
-for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -s "$T/player.log" ]] && break; sleep 0.2; done
 check "a switch to Gruvbox plays the intro it synced" \
-  grep -qxF -- "--once $H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4" "$T/player.log"
+  wait_for_line "$T/player.log" "--once $H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4"
 rm "$T/repo/OMARCHY_INTROS_COMMIT"
 env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null
