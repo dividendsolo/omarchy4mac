@@ -77,7 +77,9 @@ bin/no-comments                            the comment ban over every tracked fi
 tools/scrub-history/scrub-history --repo <dir|url> --domain <d> --name <n> --email <e>
                                            rewrite an identity domain out of every ref; --push
                                            force-pushes the branch heads and the tags
-for t in tests/*-test.sh; do bash "$t" || exit 1; done     the repo's whole check
+tests/sweep.sh                                             the repo's whole check; the
+                                                           MACOS_ONLY scripts are skipped
+                                                           off Darwin
 tests/related-tests.sh <changed paths>                      the scripts a change can break, from the
                                                            changed-path map; macOS-only ones are
                                                            skipped off Darwin
