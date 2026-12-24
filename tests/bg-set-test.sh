@@ -12,7 +12,7 @@ setup() {
   T="$(mktemp -d)"; H="$T/home"; STUBS="$T/stubs"; W="$H/Pictures/Wallpapers"
   mkdir -p "$W/intros" "$H/.local/bin" "$STUBS"
   { printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
-if [[ "\$*" == *"get picture"* ]]; then cat "$T/current" 2>/dev/null; exit 0; fi
+if [[ "\$*" == *"desktopImageURLForScreen("* ]]; then cat "$T/current" 2>/dev/null; exit 0; fi
 echo "\${@: -1}" >> "$T/picture.log"
 mkdir -p "$T/shown"
 for desktop in 1 2; do echo "\${@: -1}" > "$T/shown/desktop\$desktop"; done
@@ -45,6 +45,17 @@ screens_show() {
 }
 player_alive() { kill -0 "$(cat "$H/.local/state/omarchy/background-video.pid" 2>/dev/null)" 2>/dev/null; }
 teardown() { pkill -f "$T/" 2>/dev/null; rm -rf "$T"; }
+
+echo "the wallpaper needs no Automation permission:"
+check "no script reads or sets it through System Events" \
+  bash -c "! grep -rnE 'System Events.*(get|set) picture' '$HERE/../bin' '$HERE/../lib'"
+setup
+printf '#!/bin/bash\nexit 1\n' > "$STUBS/osascript"
+: > "$W/still.jpg"
+ERR="$(run "$W/still.jpg" 2>&1)"
+check "a picture macOS refuses is said, not hidden" grep -qF "could not set the wallpaper: $W/still.jpg" <<< "$ERR"
+check "a refused picture is not recorded as the background" test ! -e "$H/.local/state/omarchy/background"
+teardown
 
 echo "a video background:"
 setup

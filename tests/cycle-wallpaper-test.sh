@@ -25,7 +25,7 @@ BAD="$H/Pictures/Wallpapers/jade_x\" & (do shell script \"id\") & \".jpg"
 OUT="$(env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" /bin/bash "$BIN" 2>&1)"
 check "exits 0" test "$?" -eq 0
 check "prints the picture name" bash -c '[[ "$1" == "Wallpaper|||jade_x"* ]]' _ "$OUT"
-check "script sets the picture from argv" grep -q 'set picture of every desktop to item 1 of argv' "$T/script.log"
+check "script sets the picture from argv" grep -q 'fileURLWithPath(argv\[0\])' "$T/script.log"
 check "no wallpaper path in the script text" bash -c "[[ -s '$T/script.log' ]] && ! grep -q Wallpapers '$T/script.log'"
 check "passes the path as an argument" grep -qxF "$BAD" "$T/argv.log"
 

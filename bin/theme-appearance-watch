@@ -10,6 +10,7 @@ log() { echo "$(date '+%H:%M:%S') $*"; }
 [[ -s "$STATE" ]] || exit 0
 
 want="$("$THEME" --mode)"
+[[ -n "$want" ]] || exit 0
 have="$("$THEME" --appearance 2>/dev/null)" || exit 0
 [[ "$want" == "$have" ]] && exit 0
 

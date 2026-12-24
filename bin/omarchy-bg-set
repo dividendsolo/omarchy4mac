@@ -1,5 +1,6 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-wallpaper.sh"
 STATE="$HOME/.local/state/omarchy"
 VIDEO_STATE="$STATE/background-video"
 IMAGE_STATE="$STATE/background"
@@ -12,7 +13,7 @@ PLAYER="$HOME/.local/bin/omarchy-video-wallpaper"
 is_video() { case "$(tr '[:upper:]' '[:lower:]' <<< "${1##*.}")" in mp4|mov|m4v) return 0 ;; esac; return 1; }
 
 set_picture() {
-  osascript -e 'on run argv' -e 'tell application "System Events" to set picture of every desktop to item 1 of argv' -e 'end run' "$1" >/dev/null 2>&1
+  set_desktop_picture "$1" || { echo "could not set the wallpaper: $1" >&2; return 1; }
 }
 
 power_source() {
@@ -96,7 +97,7 @@ set_background() {
     echo "$file" > "$VIDEO_STATE"
     start_video "$file"
   else
-    set_picture "$file"
+    set_picture "$file" || return 1
     stop_video
     rm -f "$VIDEO_STATE"
     echo "$file" > "$IMAGE_STATE"
@@ -115,7 +116,7 @@ login() {
   fi
   [[ "$(cat "$marker" 2>/dev/null)" == "$1" ]] && return 0
   mkdir -p "$STATE"; echo "$1" > "$marker"
-  file="$(osascript -e 'tell application "System Events" to tell current desktop to get picture' 2>/dev/null)"
+  file="$(desktop_picture)"
   [[ -n "$file" ]] && intro="$(intro_for "$file")" && play_intro "$intro"
   apply_loop
   return 0

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+. "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-wallpaper.sh"
 
 set -euo pipefail
 
@@ -207,7 +208,7 @@ current_theme() { [[ -f "$STATE" ]] && cat "$STATE" || echo "(none)"; }
 
 system_appearance() {
   local dm
-  dm="$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode' 2>/dev/null)"
+  dm="$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode' 2>/dev/null || true)"
   case "$dm" in
     true)  echo dark ;;
     false) echo light ;;
@@ -660,12 +661,7 @@ remember_wallpaper() {
 apply_wallpaper() {
   local name="$1" dir="$HOME/Pictures/Wallpapers"
   local current; current="$(cat "$HOME/.local/state/omarchy/background-video" 2>/dev/null)" || current=""
-  if [[ -z "$current" ]]; then
-    current="$(osascript -e 'tell application "System Events" to tell current desktop to get picture' 2>/dev/null)" || {
-      echo "  ${c_yel}wallpaper${c_rst} ! System Events permission denied — cannot read the current wallpaper; keeping it"
-      return 0
-    }
-  fi
+  [[ -n "$current" ]] || current="$(desktop_picture)" || current=""
   remember_wallpaper "$(current_theme)" "$current" "$name"
   local remembered; remembered="$(cat "$BG_MEMORY/$name" 2>/dev/null)" || remembered=""
   [[ -f "$remembered" ]] || remembered=""
@@ -685,7 +681,11 @@ apply_wallpaper() {
 
   local pick="$remembered"
   [[ -n "$pick" ]] || pick="${files[$((RANDOM % ${#files[@]}))]}"
-  "$BIN_DIR/omarchy-bg-set" "$pick" || true
+  if ! "$BIN_DIR/omarchy-bg-set" "$pick"; then
+    echo "  ${c_yel}wallpaper${c_rst} ! could not switch to $(basename "$pick")"
+    WALLPAPER_NOTE=" The wallpaper could not be changed."
+    return 0
+  fi
   local idx=0 i=0
   for f in "${files[@]-}"; do [[ "$f" == "$pick" ]] && idx=$i; i=$((i+1)); done
   mkdir -p "$HOME/.cache"; echo "$idx" > "$HOME/.cache/omarchy-wallpaper-index-$name"
