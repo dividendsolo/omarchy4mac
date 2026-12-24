@@ -93,11 +93,15 @@ bun tools/no-comments/strip.ts . [paths]              remove comments; name what
 `tests/*-test.sh` needs `starship` and `luajit` on PATH (the CI job installs
 both). A stub (sketchybar, aerospace, osascript, open, defaults, curl) goes on
 PATH with a shebang and a throwaway HOME, so no test touches the running
-desktop; `tests/aerospace-test.sh` also reads the live AeroSpace and takes
-`ALLOW_ACCORDION="1 2"` for workspaces the user has switched to accordion, and
+desktop; `tests/aerospace-test.sh` also reads the key bindings the live AeroSpace
+has loaded, never a workspace's layout, and
 `tests/displays-test.sh` answers the CoreGraphics question from
 `DISPLAYS_BUILTIN_IDS` (the built-in panel's DirectDisplayIDs, empty for a Mac
 with none) so the display checks run on any machine.
+A test for a missing tool sets `OMARCHY_PATH_ONLY=1`: the Homebrew folders are
+then not appended, so it cannot find the real tool on a Mac that has it.
+`tests/editor-test.sh` runs nothing when it can reach the real `duti`, which
+would change the Mac's default apps.
 A skipped test is a failure: the checker's `vitest.no-skip.ts` fails the run.
 
 `tests/related-tests.sh` is what a builder runs instead of the sweep: the map

@@ -34,10 +34,11 @@ import subprocess
 import sys
 import tempfile
 HOMEBREW_PREFIX = os.environ.get("HOMEBREW_PREFIX", "/opt/homebrew")
-os.environ["PATH"] = os.pathsep.join(filter(None, [
-  os.environ.get("PATH", ""), os.path.expanduser("~/.local/bin"), os.path.expanduser("~/.bun/bin"),
-  os.path.expanduser("~/.cargo/bin"), os.path.join(HOMEBREW_PREFIX, "bin"), "/opt/homebrew/bin",
-  "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]))
+if not os.environ.get("OMARCHY_PATH_ONLY"):
+  os.environ["PATH"] = os.pathsep.join(filter(None, [
+    os.environ.get("PATH", ""), os.path.expanduser("~/.local/bin"), os.path.expanduser("~/.bun/bin"),
+    os.path.expanduser("~/.cargo/bin"), os.path.join(HOMEBREW_PREFIX, "bin"), "/opt/homebrew/bin",
+    "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]))
 
 HOME = os.path.expanduser("~")
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))

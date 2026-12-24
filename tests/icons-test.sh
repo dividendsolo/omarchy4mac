@@ -104,7 +104,7 @@ echo "no rasteriser:"
 mkdir -p "$CONF/theme-switcher/cache/bare"
 cp "$CONF/theme-switcher/cache/latte/colors.toml" "$CONF/theme-switcher/cache/bare/colors.toml"
 printf 'bare\n' > "$CONF/theme-switcher/current"
-check "an app falls back to its own icon" "-" "$(PATH="$TMP/empty" "$ICONS" render "$SLACK")"
+check "an app falls back to its own icon" "-" "$(OMARCHY_PATH_ONLY=1 PATH="$TMP/empty" "$ICONS" render "$SLACK")"
 printf 'jade\n' > "$CONF/theme-switcher/current"
 
 echo "picking a set:"

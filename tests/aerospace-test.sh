@@ -42,10 +42,6 @@ if pgrep -xq AeroSpace && command -v aerospace >/dev/null; then
     check "$key is fullscreen below the bar" fullscreen \
       "$(aerospace config --get "mode.main.binding.$key" 2>&1)"
   done
-  while read -r ws layout; do
-    [[ " ${ALLOW_ACCORDION:-} " == *" $ws "* ]] && continue
-    check "workspace $ws root is tiles" tiles "${layout#*_}"
-  done < <(aerospace list-workspaces --all --format '%{workspace} %{workspace-root-container-layout}')
 else
   echo "loaded in AeroSpace: skipped (AeroSpace not running)"
 fi

@@ -51,7 +51,7 @@ mkdir -p "$TMP/brew/bin"
 cp "$TMP/bin/aerospace" "$TMP/brew/bin/aerospace"
 : >"$TMP/log"
 env -i HOME="$TMP/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" XDG_STATE_HOME="$TMP/state" \
-  FAKE="$TMP" HOMEBREW_PREFIX="$TMP/brew" /bin/bash -l "$BIN"
+  FAKE="$TMP" HOMEBREW_PREFIX="$TMP/brew" /bin/bash "$BIN"
 check "it finds aerospace in the Homebrew folder" 2 "$(calls)"
 
 echo "a display set that keeps changing:"

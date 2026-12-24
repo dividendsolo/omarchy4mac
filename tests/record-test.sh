@@ -114,8 +114,14 @@ echo "a screencapture that refuses:"
 kill "$(sed -n 1p "$STATE" 2>/dev/null)" 2>/dev/null
 rm -f "$STATE"
 mkdir -p "$T/refuse"
-printf '#!/bin/bash\nexec /bin/sleep 0.02\n' > "$T/refuse/sleep"
-{ printf '#!/bin/bash\n'; printf 'echo "screencapture: screen recording is not permitted" >&2\n'; printf 'exit 1\n'; } > "$T/refuse/screencapture"
+{ printf '#!/bin/bash\n'; cat; } > "$T/refuse/sleep" <<'STUB'
+for _ in $(seq 200); do
+  pid="$(cat "$HOME/refused.pid" 2>/dev/null)"
+  [ -n "$pid" ] && [[ ! "$(ps -p "$pid" -o stat=)" =~ ^[^Z] ]] && exit 0
+  /bin/sleep 0.02
+done
+STUB
+{ printf '#!/bin/bash\n'; printf 'echo "screencapture: screen recording is not permitted" >&2\n'; printf 'echo $$ > "$HOME/refused.pid"\n'; printf 'exit 1\n'; } > "$T/refuse/screencapture"
 chmod +x "$T/refuse/screencapture" "$T/refuse/sleep"
 out="$(env -i HOME="$T/home" PATH="$T/refuse:/usr/bin:/bin:/usr/sbin" CALLS_LOG="$CALLS" \
   /bin/bash "$SCRIPT" 2>&1)"

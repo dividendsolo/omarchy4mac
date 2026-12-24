@@ -24,7 +24,7 @@ STUB
 chmod +x "$STUBS/duti"
 
 editor() {
-  env -i HOME="$T/home" PATH="${EDITOR_PATH:-$STUBS:/usr/bin:/bin}" EDITOR_STATE="$S" \
+  env -i HOME="$T/home" PATH="${EDITOR_PATH:-$STUBS:/usr/bin:/bin}" OMARCHY_PATH_ONLY=1 EDITOR_STATE="$S" \
     OMARCHY_APP_DIRS="${EDITOR_APPS:-$APPS:$HOME_APPS}" DUTI_WRITES="${DUTI_WRITES:-}" \
     /bin/bash "$EDITOR" "$@" 2>&1
 }
@@ -35,6 +35,13 @@ check() {
 }
 calls() { cat "$S/calls" 2>/dev/null || true; }
 reset() { : > "$S/calls"; rm -f "$S"/type-*; }
+
+real="$(env -i HOME="$T/home" PATH="/usr/bin:/bin" OMARCHY_PATH_ONLY=1 \
+  /bin/bash -c '. "$1"; command -v duti' omarchy "$(dirname "$EDITOR")/../lib/omarchy4mac-env.sh")"
+if [ -n "$real" ]; then
+  echo "FAIL: the test can reach the real duti ($real) and would change this Mac's default apps; nothing was run"
+  exit 1
+fi
 
 echo "the installed editors:"
 reset

@@ -180,7 +180,7 @@ check "bluetooth on reports the connected devices" 'Bluetooth ok    on, 2 connec
 out="$(BT_POWER=0 "$BIN_DIR/omarchy-network" bluetooth off)"
 check "bluetooth off sets the power to 0" "blueutil --power 0" "$(sed -n '/^blueutil --power 0$/p' "$LOG")"
 check "bluetooth off reports off" "Bluetooth skip  off" "$out"
-out="$(PATH="$NOBLUE:/usr/bin:/bin" "$BIN_DIR/omarchy-network" bluetooth)"; status=$?
+out="$(OMARCHY_PATH_ONLY=1 PATH="$NOBLUE:/usr/bin:/bin" "$BIN_DIR/omarchy-network" bluetooth)"; status=$?
 check "blueutil missing is a fail with the fix" \
   "Bluetooth fail  blueutil is not installed; brew install blueutil" "$out"
 check "blueutil missing exits 1" 1 "$status"
@@ -206,7 +206,7 @@ check "a machine with everything working exits 0" 0 "$status"
 out="$(CAMERA_FIX="$FIX/no-camera.txt" "$BIN_DIR/omarchy-rollcall")"
 check "a Mac with no camera is a skip" "Camera    skip  no camera" \
   "$(printf '%s\n' "$out" | sed -n '/^Camera /p')"
-out="$(PATH="$NOBLUE:/usr/bin:/bin" "$BIN_DIR/omarchy-rollcall")"; status=$?
+out="$(OMARCHY_PATH_ONLY=1 PATH="$NOBLUE:/usr/bin:/bin" "$BIN_DIR/omarchy-rollcall")"; status=$?
 check "rollcall still prints every subsystem when one fails" 6 "$(printf '%s\n' "$out" | grep -c .)"
 check "a failed line makes rollcall exit 1" 1 "$status"
 
