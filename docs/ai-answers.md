@@ -187,12 +187,17 @@ installs and who it is for. Its title and description carry "omarchy on a Mac" a
 prints its description. Questions 1 and 2 now name it as the page that should
 be cited; the next re-ask records whether any engine does.
 
-### Tier A, three weeks: not met, and not readable yet
+### Tier A, three weeks from 2026-12-01: not met
 
 "Our own analytics" numbers for `omarchy4mac.dividendsolo.com`, the one surface
 that measures this product's answers (`bot_traffic`, `ai_referrals` and
-`/api/stats`). The proxy log for the host starts at `2026-12-01T18:57Z`, so the
-two weeks before it have no requests to count at all:
+`/api/stats`), read from analytics.dividendsolo.com on 2026-12-28. The bar
+([omarchy4mac#136](https://github.com/dividendsolo/omarchy4mac/issues/136),
+from #131): verified answer fetches and visitors from AI answers both grow week
+over week for 3 weeks running. The rows below 2026-12-01 are the 2026-12-09
+reading; the four rows from 2026-12-01 are the reading
+[omarchy4mac#221](https://github.com/dividendsolo/omarchy4mac/issues/221)
+holds:
 
 | Week | Answer-engine fetches (verified / all) | Visitors from AI answers |
 |---|---|---|
@@ -200,25 +205,24 @@ two weeks before it have no requests to count at all:
 | 2026-11-23 to 11-29 | no proxy log for the host | 0 visitors |
 | 2026-11-30 to 12-06 | 0 / 343 (`oai-searchbot` 328, `chatgpt-user` 15) | 0 of 12 visitors |
 | 2026-12-07 to 12-08 | 0 / 16 (`claude-user` 7, `chatgpt-user` 4, `oai-searchbot` 5) | 1 of 7 visitors (14.3%, from `chatgpt`) |
+| 2026-12-01 to 12-07 | 0 / 354 (`oai-searchbot` 330, `chatgpt-user` 17, `claude-user` 7; every fetch judged `fake`) | 0 of 16 visitors (0%) |
+| 2026-12-08 to 12-14 | 194 / 199 (`oai-searchbot` 171 verified / 3 fake, `chatgpt-user` 23 / 2) | 6 of 20 visitors (30.0%, from `chatgpt`) |
+| 2026-12-15 to 12-21 | 126 / 129 (`oai-searchbot` 87, `chatgpt-user` 39, `claude-user` 0 / 3 fake) | 4 of 19 visitors (21.1%, from `chatgpt`) |
+| 2026-12-22 to 12-27 | 75 / 82 (`oai-searchbot` 55, `chatgpt-user` 20, `claude-user` 0 / 7 fake) | 2 of 6 visitors (33.3%, from `chatgpt`) |
 
-Two facts stop the reading, and neither is about this product:
+**Not met.** The bar wants both halves to grow on three consecutive weekly
+steps, and each half rose only on the first step and then fell for two:
+visitors 0 → 6 → 4 → 2, and verified answer fetches 0 → 194 → 126 → 75. No
+three-week run of growth in either half.
 
-- **`verified` is 0 on every host in the service.** Since 2026-11-23 the log
-  holds 8700 lines for this host and 0 carry a Cloudflare-vouched address, and
-  the same is true of all nine hosts (over 400,000 lines). The verdict rule
-  turns every answer-engine fetch into `fake` when no vouched address is stored,
-  so the column reads 0 because the ingest loses the address, not because a
-  scanner sent the request. Filed as `analytics#142` in that repo's card store.
-- **Three weeks of growth needs three weeks of data.** The earliest three full
-  weeks that can be compared start 2026-12-01, and the third week ends
-  2026-12-27. The reading is
-  [omarchy4mac#221](https://github.com/dividendsolo/omarchy4mac/issues/221),
-  scheduled for 2026-12-28; it carries the bar and the `analytics#142`
-  dependency.
-
-The visitors half did move: 0 AI-answer visitors in the week to 12-06, and 1 of
-7 in the two days after, from `chatgpt`. That is one visitor on a count of
-seven — noise, and not a trend.
+`analytics#142` no longer blocks the fetches half: the loader stored its first
+Cloudflare-vouched address on 2026-12-09, so `verified` is non-zero from that
+day on. Every fetch before it, all 354 in the week to 12-07, was stored without
+an address and judged `fake`, so that week's 0 is the ingest gap, not a zero.
+Even setting the first step aside, the two weeks after the fix fall on both
+halves (194 → 126 → 75 fetches; 6 → 4 → 2 visitors). All AI-answer visitors in
+the four weeks came from `chatgpt`; `claude-user` fetched but never verified
+and sent no visitor.
 
 Run notes. The 2026-12-09 samples are in `.artifacts/ai-answers-2026-12-09/`
 (gitignored): one JSON per ChatGPT question with its citation chips, one text
