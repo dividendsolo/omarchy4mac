@@ -12,6 +12,7 @@ setup() {
            "$H/.config/ghostty/themes" "$H/.claude" "$H/.config/sketchybar" "$STUBS"
   cp -R "$FIXTURE" "$H/.config/theme-switcher/cache/withwall"
   cp -R "$FIXTURE" "$H/.config/theme-switcher/cache/nowall"
+  cp -R "$FIXTURE" "$H/.config/theme-switcher/cache/tokyo-night"
   : > "$H/Pictures/Wallpapers/withwall_1.jpg"
   printf 'theme = omarchy-withwall\n' > "$H/.config/ghostty/config"
   : > "$LOG"
@@ -495,6 +496,43 @@ chmod +x "$STUBS/osascript"
 run withwall
 check "the switch still finishes" grep -q '^done\.' "$OUT"
 check "says the wallpaper did not change" grep -q 'could not switch to withwall_1.jpg' "$OUT"
+rm -rf "$T"
+
+echo "a theme typed in title case resolves to its slug (omacom/omarchy#19485):"
+setup; run "Tokyo Night"
+check "exits 0" test "$CODE" -eq 0
+check "writes the resolved name to state" grep -qx tokyo-night "$H/.config/theme-switcher/current"
+check "the header names the resolved slug" grep -q 'Switching to tokyo-night' "$OUT"
+check "the done line names the resolved slug" grep -q 'use tokyo-night immediately' "$OUT"
+check "the output never echoes the raw title-case name" bash -c "! grep -q 'Tokyo Night' '$OUT'"
+rm -rf "$T"
+
+echo "theme --appearance resolves a title-case name:"
+setup; run --appearance tokyo-night; SLUG_OUT="$(cat "$OUT")"
+setup; run --appearance "Tokyo Night"
+check "exits 0" test "$CODE" -eq 0
+check "prints the same appearance as the slug" test "$(cat "$OUT")" = "$SLUG_OUT"
+check "prints the theme appearance" grep -qxE 'light|dark' "$OUT"
+rm -rf "$T"
+
+echo "theme --remove resolves a title-case name:"
+setup; echo withwall > "$H/.config/theme-switcher/current"
+run --remove "Tokyo Night"
+check "exits 0" test "$CODE" -eq 0
+check "deletes the resolved cache dir" test ! -e "$H/.config/theme-switcher/cache/tokyo-night"
+check "remembers the resolved slug" grep -qx tokyo-night "$H/.config/theme-switcher/removed"
+setup; echo tokyo-night > "$H/.config/theme-switcher/current"
+run --remove "Tokyo Night"
+check "refuses the current theme" test "$CODE" -ne 0
+check "keeps the current theme" test -d "$H/.config/theme-switcher/cache/tokyo-night"
+rm -rf "$T"
+
+echo "an unknown title-case theme is still refused:"
+setup; run "No Such Theme"
+check "exits 1" test "$CODE" -eq 1
+check "says unknown with the resolved slug" grep -q 'unknown theme: no-such-theme' "$OUT"
+check "lists the installed themes" grep -q 'Installed themes:' "$OUT"
+check "writes no state" test ! -s "$H/.config/theme-switcher/current"
 rm -rf "$T"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
