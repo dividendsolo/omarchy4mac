@@ -212,7 +212,7 @@ setup
 UP="$T/upstream"; UPI="$T/intros"
 mkdir -p "$UP/default/themed" "$UP/themes/pinned" "$UP/themes/bad;name" "$UPI/gruvbox" "$UPI/kanagawa" "$UPI/lupine" "$UPI/solitude"
 for t in btop.theme.tpl ghostty.conf.tpl neovim.lua.tpl claude.json.tpl obsidian.css.tpl; do
-  echo "# {{ background }}" > "$UP/default/themed/$t"
+  printf '# {{ background }} {{ accent }} {{ accent_rgb }} {{ mix accent background 20%% }}\n' > "$UP/default/themed/$t"
 done
 cp "$FIXTURE/colors.toml" "$UP/themes/pinned/colors.toml"
 cp "$FIXTURE/colors.toml" "$UP/themes/bad;name/colors.toml"
@@ -221,6 +221,45 @@ cp "$FIXTURE/colors.toml" "$UP/themes/catppuccin/colors.toml"
 cp "$FIXTURE/colors.toml" "$UP/themes/gone/colors.toml"
 cp "$FIXTURE/colors.toml" "$UP/themes/gruvbox/colors.toml"
 for t in kanagawa lupine solitude; do mkdir -p "$UP/themes/$t"; cp "$FIXTURE/colors.toml" "$UP/themes/$t/colors.toml"; done
+mkdir -p "$UP/themes/emptyaccent"
+{ printf 'accent = ""\n'; grep -v '^accent[[:space:]]*=' "$FIXTURE/colors.toml"; } > "$UP/themes/emptyaccent/colors.toml"
+mkdir -p "$UP/themes/alacritty"
+C='#'
+{
+  printf 'colors.selection.background = "#313244"\n'
+  printf 'colors.normal.blue = "#89b4fa" %s trailing comment\n' "$C"
+  cat <<'EOF'
+[colors.primary]
+background = "#1e1e2e"
+foreground = '#cdd6f4'
+
+[colors.normal]
+black = "0x11111b"
+red = "#f38ba8"
+green = 0xa6e3a1
+yellow = "#f9e2af"
+magenta = "#f5c2e7"
+cyan = "#94e2d5"
+white = "#bac2de"
+
+[colors.bright]
+black = "#585b70"
+red = "#f38ba8"
+EOF
+} > "$UP/themes/alacritty/alacritty.toml"
+mkdir -p "$UP/themes/partial"
+cat > "$UP/themes/partial/alacritty.toml" <<'EOF'
+[colors.normal]
+black = "#000000"
+red = "#ff0000"
+green = "#00ff00"
+yellow = "#ffff00"
+blue = "#0000ff"
+magenta = "#ff00ff"
+cyan = "#00ffff"
+EOF
+mkdir -p "$UP/themes/nothing"
+printf 'nothing\n' > "$UP/themes/nothing/readme.txt"
 printf 'return {\n  { "catppuccin/nvim", name = "catppuccin" },\n  { "LazyVim/LazyVim", opts = { colorscheme = "catppuccin-nvim" } },\n}\n' > "$UP/themes/catppuccin/neovim.lua"
 echo gone > "$H/.config/theme-switcher/removed"
 mkdir -p "$UP/themes/pinned/backgrounds"
@@ -300,6 +339,44 @@ check "syncs the Lupine intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/int
 check "syncs the Solitude intro (Omarchy 4.6)" test -f "$H/Pictures/Wallpapers/intros/solitude_1-on-pole.mp4"
 check "takes the intros at the pinned commit" test ! -e "$H/Pictures/Wallpapers/intros/kanagawa_2-later.mp4"
 check "does not bring back a removed theme" test ! -e "$H/.config/theme-switcher/cache/gone"
+check "syncs a theme with only alacritty.toml" test -f "$H/.config/theme-switcher/cache/alacritty/colors.toml"
+check "the alacritty-only theme is not reported skipped" bash -c "! grep -qE 'alacritty.*skipped' '$T/sync.txt'"
+check "the alacritty palette maps the normal colours" bash -c '
+  f="$1/alacritty/colors.toml"
+  grep -qx "color0 = \"#1e1e2e\"" "$f" && grep -qx "color1 = \"#f38ba8\"" "$f" \
+    && grep -qx "color2 = \"#a6e3a1\"" "$f" && grep -qx "color4 = \"#89b4fa\"" "$f" \
+    && grep -qx "color7 = \"#cdd6f4\"" "$f"' _ "$H/.config/theme-switcher/cache"
+check "the alacritty palette maps background and foreground" bash -c '
+  f="$1/alacritty/colors.toml"
+  grep -qx "background = \"#1e1e2e\"" "$f" && grep -qx "foreground = \"#cdd6f4\"" "$f"' _ "$H/.config/theme-switcher/cache"
+check "the alacritty palette maps accent and selection" bash -c '
+  f="$1/alacritty/colors.toml"
+  grep -qx "accent = \"#89b4fa\"" "$f" && grep -qx "selection = \"#313244\"" "$f"' _ "$H/.config/theme-switcher/cache"
+check "the alacritty palette fills bright colours from normal" bash -c '
+  f="$1/alacritty/colors.toml"
+  grep -qx "color8 = \"#585b70\"" "$f" && grep -qx "color9 = \"#f38ba8\"" "$f" \
+    && grep -qx "color10 = \"#a6e3a1\"" "$f" && grep -qx "color15 = \"#bac2de\"" "$f"' _ "$H/.config/theme-switcher/cache"
+check "the alacritty theme renders every template" bash -c '
+  d="$1/alacritty"
+  for f in btop.theme neovim.lua claude.json obsidian.css; do
+    grep -q "^# #1e1e2e #89b4fa 137,180,250 " "$d/$f" || exit 1
+  done' _ "$H/.config/theme-switcher/cache"
+check "the alacritty theme renders the ghostty theme" \
+  grep -q '^# #1e1e2e #89b4fa 137,180,250 ' "$H/.config/ghostty/themes/omarchy-alacritty"
+check "skips a theme whose alacritty.toml lacks a normal colour" test ! -e "$H/.config/theme-switcher/cache/partial"
+check "says the partial alacritty theme is skipped" grep -q 'partial.*skipped' "$T/sync.txt"
+check "skips a theme with neither colours file" test ! -e "$H/.config/theme-switcher/cache/nothing"
+check "says the empty theme is skipped" grep -q 'nothing.*skipped' "$T/sync.txt"
+check "an empty accent renders every template with the blue fallback" bash -c '
+  d="$1/emptyaccent"
+  for f in btop.theme neovim.lua claude.json obsidian.css; do
+    grep -q "^# #111c18 #509475 80,148,117 " "$d/$f" || exit 1
+  done' _ "$H/.config/theme-switcher/cache"
+check "the empty accent renders the ghostty theme" \
+  grep -q '^# #111c18 #509475 80,148,117 ' "$H/.config/ghostty/themes/omarchy-emptyaccent"
+check "the empty accent leaves no empty value in rendered output" \
+  bash -c "! grep -q '  ' '$H/.config/theme-switcher/cache/emptyaccent/btop.theme'"
+check "the empty accent switch leaves no traceback" bash -c "! grep -q Traceback '$T/sync.txt'"
 check "Catppuccin: Neovim gets catppuccin-mocha (omacom/omarchy#12864)" \
   grep -q '"catppuccin-mocha"' "$H/.config/theme-switcher/cache/catppuccin/neovim.lua"
 check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '$H/.config/theme-switcher/cache/catppuccin/neovim.lua'"
@@ -307,6 +384,17 @@ check "Catppuccin: no catppuccin-nvim left" bash -c "! grep -q catppuccin-nvim '
 run gruvbox
 check "a switch to Gruvbox plays the intro it synced" \
   wait_for_line "$T/player.log" "--once $H/Pictures/Wallpapers/intros/gruvbox_1-the-backwater.mp4"
+run alacritty
+check "a switch to the alacritty-only theme exits 0" test "$CODE" -eq 0
+check "the alacritty theme writes its sketchybar accent" \
+  grep -qx 'export ACCENT="0xff89b4fa"' "$H/.config/sketchybar/colors.sh"
+check "the alacritty theme writes its sketchybar background" \
+  grep -qx 'export BG="0xff1e1e2e"' "$H/.config/sketchybar/colors.sh"
+run emptyaccent
+check "a switch to a theme with an empty accent exits 0" test "$CODE" -eq 0
+check "the empty accent switch leaves no traceback" bash -c "! grep -q Traceback '$OUT'"
+check "the empty accent falls back to blue in sketchybar" \
+  grep -qx 'export ACCENT="0xff509475"' "$H/.config/sketchybar/colors.sh"
 rm "$T/repo/OMARCHY_INTROS_COMMIT"
 env -i HOME="$H" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
     /bin/bash "$H/.local/bin/theme" --sync > "$T/sync.txt" 2>&1 < /dev/null

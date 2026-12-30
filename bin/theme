@@ -129,12 +129,15 @@ c = {}
 for line in open(os.environ["COLORS"]):
     m = re.match(r'\s*([A-Za-z0-9_]+)\s*=\s*"([^"]*)"', line)
     if m: c[m.group(1)] = m.group(2)
+c = {k: v for k, v in c.items() if v != ""}
 legacy = {"bg": "background", "dark_bg": "dark_background", "darker_bg": "darker_background",
           "lighter_bg": "lighter_background", "fg": "foreground", "dark_fg": "dark_foreground",
           "light_fg": "light_foreground", "bright_fg": "bright_foreground"}
 for short, canon in legacy.items():
     if canon in c: c[short] = c[canon]
     elif short in c: c[canon] = c[short]
+c.setdefault("background", c.get("color0", "#000000"))
+c.setdefault("foreground", c.get("color7", "#ffffff"))
 c.setdefault("mode", c.get("theme_type", "dark"))
 c["theme_type"] = c["mode"]
 c.setdefault("selection_background", c.get("selection", c.get("background", "#000000")))
@@ -169,6 +172,65 @@ def sub(m):
     if key.endswith("_rgb") and key[:-4] in c: return rgb(c[key[:-4]])
     return c.get(key, "")
 print(re.sub(r"\{\{\s*(.*?)\s*\}\}", sub, open(os.environ["TPL"]).read()), end="")
+PY
+}
+
+colors_from_alacritty() {
+  python3 - <<'PY'
+import os, re, sys
+text = os.environ.get("ALACRITTY", "")
+direct, dotted = {}, {}
+section = ""
+def hexval(raw):
+    v = raw.strip()
+    m = re.match(r'^["\'](?:0[xX]|#)?([0-9a-fA-F]{6})["\']([ \t]*#.*)?$', v) \
+        or re.match(r'^(?:0[xX]|#)?([0-9a-fA-F]{6})([ \t]*#.*)?$', v)
+    return m.group(1).lower() if m else None
+for line in text.splitlines():
+    s = line.strip()
+    m = re.match(r'^\[([^\]]+)\]', s)
+    if m:
+        section = m.group(1).strip()
+        continue
+    if "=" not in s or s.startswith("#"):
+        continue
+    k, v = s.split("=", 1)
+    k = k.strip()
+    if not k or k.startswith("#"):
+        continue
+    hexc = hexval(v)
+    if hexc is None:
+        continue
+    path = section + "." + k if section else k
+    if (section == "colors" and "." in k) or (not section and k.startswith("colors.")):
+        dotted.setdefault(path, hexc)
+    else:
+        direct.setdefault(path, hexc)
+def get(p):
+    return direct.get(p) or dotted.get(p)
+names = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+normal = [get("colors.normal." + n) for n in names]
+if not all(normal):
+    sys.exit(1)
+bright = [get("colors.bright." + n) or normal[i] for i, n in enumerate(names)]
+bg = get("colors.primary.background") or normal[0]
+fg = get("colors.primary.foreground") or normal[7]
+sel = get("colors.selection.background") or fg
+out = [
+    f'accent = "#{normal[4]}"',
+    f'selection = "#{sel}"',
+    '',
+    f'background = "#{bg}"',
+    f'foreground = "#{fg}"',
+    '',
+    f'color0 = "#{bg}"',
+]
+for i in range(1, 7):
+    out.append(f'color{i} = "#{normal[i]}"')
+out.append(f'color7 = "#{fg}"')
+for i in range(8):
+    out.append(f'color{i + 8} = "#{bright[i]}"')
+print("\n".join(out))
 PY
 }
 
@@ -341,7 +403,7 @@ sync_themes() {
   local iref="$INTROS_REF"
   [[ -n "$iref" ]] || iref="$(pinned_intros_commit)"
   echo "${c_bold}Fetching themes from $REPO@$REF …${c_rst}"
-  SRC="$(shallow_clone "$GIT_URL" "$REF" '/default/themed/' '/themes/*/colors.toml' '/themes/*/neovim.lua')" \
+  SRC="$(shallow_clone "$GIT_URL" "$REF" '/default/themed/' '/themes/*/colors.toml' '/themes/*/alacritty.toml' '/themes/*/neovim.lua')" \
     || die "could not fetch $REPO@$REF (network down?)"
   trap 'rm -rf "$SRC" ${INTRO_SRC:+"$INTRO_SRC"} ${LOOPS:+"$LOOPS"}' EXIT
   INTRO_SRC="$(shallow_clone "$INTROS_GIT_URL" "$iref" '/*/')" || INTRO_SRC=""
@@ -366,8 +428,14 @@ sync_themes() {
       printf '  %s%-18s%s %sremoved — skipped%s\n' "$c_dim" "$n" "$c_rst" "$c_yel" "$c_rst"
       skipped=$((skipped+1)); continue
     fi
-    local colors nvim
+    local colors nvim alacritty
     colors="$(src_file "themes/$n/colors.toml")" || colors=""
+    if [[ -z "$colors" ]]; then
+      alacritty="$(src_file "themes/$n/alacritty.toml")" || alacritty=""
+      if [[ -n "$alacritty" ]]; then
+        colors="$(ALACRITTY="$alacritty" colors_from_alacritty)" || colors=""
+      fi
+    fi
     if [[ -z "$colors" ]]; then
       printf '  %s%-18s%s %sno colors.toml — skipped%s\n' "$c_dim" "$n" "$c_rst" "$c_yel" "$c_rst"
       skipped=$((skipped+1)); continue
