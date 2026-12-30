@@ -211,10 +211,13 @@ check "weather, the screens cannot be read: drawn again anyway" "--set weather d
 out="$(CURL_OK=1 CURL_BODY='Unknown location; please try again.' plugin weather)"
 check "weather, an answer with no reading: hidden" "--set weather drawing=off" "$out"
 out="$(CURL_OK=0 plugin updates)"
-check "updates, brew cannot read: hidden" "--set updates drawing=off" "$out"
+check "updates, brew cannot read: failure badge, not hidden" '--set updates drawing=on icon=󰚰 icon.color=0xfffffff0 label=! label.color=0xfffffff0' "$out"
 out="$(BREW_OK=1 BREW_OUTDATED=$'git\njq\nzsh\n' plugin updates)"
 check "updates, network back: the count returns" '--set updates drawing=on associated_display=1 drawing=on icon=󰚰 icon.color=0xffff6a3d label=3' "$out"
 out="$(BREW_OK=1 BREW_OUTDATED='' plugin updates)"
 check "updates, nothing outdated: hidden" "--set updates drawing=off" "$out"
+out="$(CURL_OK=0 plugin updates >/dev/null; BREW_OK=1 BREW_OUTDATED='' plugin updates)"
+check_not "updates, a failed check clears on the next good one" "label=!" "$out"
+check "updates, recovery shows hidden" "--set updates drawing=off" "$out"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
