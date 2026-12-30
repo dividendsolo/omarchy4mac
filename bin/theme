@@ -557,9 +557,18 @@ apply_sketchybar() {
 
 reload_sketchybar() {
   if pgrep -x sketchybar >/dev/null 2>&1; then
-    sketchybar --reload >/dev/null 2>&1 \
-      && echo "  ${c_dim}sketchybar${c_rst} ↻ reloaded"
+    if [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]]; then
+      if launchctl kickstart -k "gui/$(id -u)/homebrew.mxcl.sketchybar" >/dev/null 2>&1; then
+        echo "  ${c_dim}sketchybar${c_rst} ↻ reloaded"
+        return 0
+      fi
+    elif sketchybar --reload >/dev/null 2>&1; then
+      echo "  ${c_dim}sketchybar${c_rst} ↻ reloaded"
+      return 0
+    fi
+    echo "  ${c_dim}sketchybar${c_rst} could not reload the bar; it picks the theme up on its next launch"
   fi
+  return 0
 }
 
 apply_hermes() {
