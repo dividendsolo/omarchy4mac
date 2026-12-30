@@ -1,5 +1,10 @@
 #!/bin/zsh
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-tui "<command> [args...]"; exit 0 ;;
+  "") omarchy_usage omarchy-tui "<command> [args...]" >&2; exit 1 ;;
+  -*) omarchy_refuse omarchy-tui "$1" ;;
+esac
 print -P "%F{blue}▸%f $*"
 "$@"
 echo

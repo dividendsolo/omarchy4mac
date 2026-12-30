@@ -7,10 +7,7 @@ GHOSTTY_MAC="$HOME/Library/Application Support/com.mitchellh.ghostty"
 GHOSTTY_XDG="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"
 
 usage() {
-  cat >&2 <<'USAGE'
-usage: omarchy-appearance transparency [opaque|transparent|glassy]
-usage: omarchy-appearance corners      [theme|sharp|rounded]
-USAGE
+  omarchy_usage omarchy-appearance "transparency [opaque|transparent|glassy] | corners [theme|sharp|rounded]" >&2
   exit 1
 }
 
@@ -37,12 +34,15 @@ ghostty() {
 sketchybar_bin() { command -v sketchybar 2>/dev/null || echo /opt/homebrew/bin/sketchybar; }
 brew_bin() { command -v brew 2>/dev/null || echo /opt/homebrew/bin/brew; }
 
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-appearance "transparency [opaque|transparent|glassy] | corners [theme|sharp|rounded]"; exit 0 ;;
+esac
 [[ $# -ge 1 ]] || usage
 what="$1"; value="${2:-}"
 case "$what" in
   transparency) default=transparent; choices=" opaque transparent glassy " ;;
   corners)      default=theme;       choices=" theme sharp rounded " ;;
-  *) usage ;;
+  *) omarchy_refuse omarchy-appearance "$what" ;;
 esac
 state="$DIR/window-$what"
 
@@ -51,7 +51,7 @@ if [[ -z "$value" ]]; then
   [[ "$choices" == *" $cur "* ]] && echo "$cur" || echo "$default"
   exit 0
 fi
-[[ "$choices" == *" $value "* ]] || usage
+[[ "$choices" == *" $value "* ]] || omarchy_refuse omarchy-appearance "$value"
 
 mkdir -p "$DIR"; echo "$value" > "$state"
 case "$what:$value" in

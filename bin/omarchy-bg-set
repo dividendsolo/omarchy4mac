@@ -1,5 +1,8 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-bg-set "<image or video> | --login <id> | --reapply | --power"; exit 0 ;;
+esac
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-wallpaper.sh"
 STATE="$HOME/.local/state/omarchy"
 VIDEO_STATE="$STATE/background-video"
@@ -138,7 +141,8 @@ reapply() {
 case "${1:-}" in
   --reapply) reapply ;;
   --power)   apply_loop ;;
-  --login) [[ -n "${2:-}" ]] || { echo "usage: omarchy-bg-set --login <id>" >&2; exit 1; }; login "$2" ;;
-  ""|-*)   echo "usage: omarchy-bg-set <image or video> | --login <id> | --reapply | --power" >&2; exit 1 ;;
+  --login) [[ -n "${2:-}" ]] || { omarchy_usage omarchy-bg-set "<image or video> | --login <id> | --reapply | --power" >&2; exit 1; }; login "$2" ;;
+  "")      omarchy_usage omarchy-bg-set "<image or video> | --login <id> | --reapply | --power" >&2; exit 1 ;;
+  -*)      omarchy_refuse omarchy-bg-set "$1" ;;
   *)       [[ -f "$1" ]] || { echo "no such file: $1" >&2; exit 1; }; set_background "$1" ;;
 esac

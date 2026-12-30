@@ -1,5 +1,10 @@
 #!/bin/zsh
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-chromium-setup "[--keep-settings]"; exit 0 ;;
+esac
+if [ "$#" -gt 1 ]; then omarchy_refuse omarchy-chromium-setup "$2"; fi
+if [ "$#" -eq 1 ] && [ "${1:-}" != "--keep-settings" ]; then omarchy_refuse omarchy-chromium-setup "$1"; fi
 KEEP_SETTINGS=0
 [[ "${1:-}" == "--keep-settings" ]] && KEEP_SETTINGS=1
 AS="$HOME/Library/Application Support"

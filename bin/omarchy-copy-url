@@ -1,5 +1,10 @@
 #!/bin/zsh
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-copy-url "[bundle-id]"; exit 0 ;;
+  -*) omarchy_refuse omarchy-copy-url "$1" ;;
+esac
+if [ "$#" -gt 1 ]; then omarchy_refuse omarchy-copy-url "$2"; fi
 bundle=${1:-}
 bundle=${bundle%%.app.*}
 case ${bundle:l} in

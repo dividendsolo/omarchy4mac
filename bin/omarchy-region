@@ -144,6 +144,9 @@ list_timezones() {
   awk '!/^#/ && NF >= 3 { print $3 }' "$ZONEINFO/zone.tab" | sort
 }
 
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-region "timezone [<area/city>] | timezones | measurement [metric|us] | weekday [sunday..saturday] | date [iso|us|day-first|region]"; exit 0 ;;
+esac
 [[ $# -ge 1 && $# -le 2 ]] || usage
 what="$1"
 value="${2:-}"
@@ -160,5 +163,5 @@ case "$what" in
     if [[ -n "$value" ]]; then set_weekday "$value"; else current_weekday; fi ;;
   date)
     if [[ -n "$value" ]]; then set_date "$value"; else current_date; fi ;;
-  *) usage ;;
+  *) omarchy_refuse omarchy-region "$what" ;;
 esac

@@ -14,8 +14,10 @@ case "$1" in
     state="$(pmset -g batt | head -1 | sed 's/.*on //; s/ Power.*//')"
     echo "Battery|||$pct  ·  $state"
     ;;
+  -h|--help)
+    omarchy_usage omarchy-notice "time|weather|battery"
+    ;;
   *)
-    echo "usage: $0 time|weather|battery" >&2
-    exit 1
+    omarchy_refuse omarchy-notice "${1:-}"
     ;;
 esac

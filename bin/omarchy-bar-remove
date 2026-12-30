@@ -3,13 +3,23 @@
 set -euo pipefail
 LIST="$HOME/.config/omarchy/bar-removed"
 
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-bar-remove "<x> <y> | --reset"; exit 0 ;;
+esac
 if [ "${1:-}" = --reset ]; then
+  if [ "$#" -ne 1 ]; then omarchy_refuse omarchy-bar-remove "$2"; fi
   rm -f "$LIST"
   sketchybar --reload
   exit 0
 fi
+if [ "$#" -eq 0 ]; then omarchy_usage omarchy-bar-remove "<x> <y> | --reset" >&2; exit 1; fi
+if [ "$#" -ne 2 ]; then
+  if [ "$#" -eq 1 ]; then omarchy_refuse omarchy-bar-remove "$1"; fi
+  omarchy_refuse omarchy-bar-remove "${1:-}"
+fi
 num='^-?[0-9]+(\.[0-9]+)?$'
-[[ $# -eq 2 && $1 =~ $num && $2 =~ $num ]] || { echo "usage: omarchy-bar-remove <x> <y> | --reset" >&2; exit 2; }
+[[ $1 =~ $num ]] || omarchy_refuse omarchy-bar-remove "$1"
+[[ $2 =~ $num ]] || omarchy_refuse omarchy-bar-remove "$2"
 
 item="$(python3 - "$1" "$2" <<'PY'
 import json, subprocess, sys

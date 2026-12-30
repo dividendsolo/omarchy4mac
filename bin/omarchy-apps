@@ -115,5 +115,18 @@ def rows():
   return found
 
 
-for row in rows():
-  print("\t".join(row))
+def main():
+  args = sys.argv[1:]
+  if len(args) == 1 and args[0] in ("-h", "--help"):
+    print("usage: omarchy-apps [root ...]")
+    return
+  for arg in args:
+    if arg.startswith("-"):
+      sys.stderr.write("omarchy-apps: unknown argument: " + arg + "\n")
+      raise SystemExit(1)
+  for row in rows():
+    print("\t".join(row))
+
+
+if __name__ == "__main__":
+  main()

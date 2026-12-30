@@ -187,7 +187,7 @@ check "blueutil missing exits 1" 1 "$status"
 
 echo "omarchy-network refuses an unknown argument:"
 "$BIN_DIR/omarchy-network" bogus >/dev/null 2>&1; status=$?
-check "an unknown subcommand exits 2" 2 "$status"
+check "an unknown subcommand exits 1" 1 "$status"
 
 echo "omarchy-rollcall:"
 out="$("$BIN_DIR/omarchy-rollcall")"; status=$?

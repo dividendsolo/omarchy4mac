@@ -1,5 +1,6 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+omarchy_no_args omarchy-screen-record "$@"
 set -u
 
 STATE="$HOME/.local/state/omarchy/screen-record"

@@ -22,6 +22,10 @@ apply() {
 }
 
 mkdir -p "$STATE"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-workspace-layout "[cycle|back|restore]"; exit 0 ;;
+esac
+if [ "$#" -gt 1 ]; then omarchy_refuse omarchy-workspace-layout "$2"; fi
 set -- "${1:-cycle}"
 case "$1" in
   cycle|back)
@@ -48,5 +52,5 @@ case "$1" in
       apply "$(basename "$f")" "$(cat "$f")"
     done
     ;;
-  *) echo "usage: omarchy-workspace-layout [cycle|back|restore]" >&2; exit 2 ;;
+  *) omarchy_refuse omarchy-workspace-layout "$1" ;;
 esac

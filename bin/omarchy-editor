@@ -62,8 +62,10 @@ list() {
 }
 
 case "${1:-}" in
-  ""|-h|--help) usage ;;
+  "") usage ;;
+  -h|--help) omarchy_usage omarchy-editor "--list | <bundle id>"; exit 0 ;;
   --list) list; exit 0 ;;
+  -*) omarchy_refuse omarchy-editor "$1" ;;
 esac
 
 found="$(row "$1")" || die "unknown editor: $1 (--list names the installed ones)"

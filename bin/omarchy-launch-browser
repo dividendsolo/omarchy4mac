@@ -1,6 +1,20 @@
 #!/bin/zsh
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-launch-browser "[--private] [--app=<path>] [--workspace=<name>]"; exit 0 ;;
+esac
+
+private=false app="" workspace=""
+for arg in "$@"; do
+  case $arg in
+    --private) private=true ;;
+    --app=*) app=${arg#--app=} ;;
+    --workspace=*) workspace=${arg#--workspace=} ;;
+    *) omarchy_refuse omarchy-launch-browser "$arg" ;;
+  esac
+done
+
 handler() {
   plutil -convert json -o - "$HOME/Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist" 2>/dev/null |
     perl -MJSON::PP -0e 'for (@{decode_json(<STDIN>)->{LSHandlers}}) {
@@ -19,15 +33,6 @@ installed() {
     return $.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(argv[0]).isNil() ? "" : "yes" }' "$1" 2>/dev/null) ]]
 }
 installed "$bundle" || bundle=com.apple.Safari
-
-private=false app="" workspace=""
-for arg in "$@"; do
-  case $arg in
-    --private) private=true ;;
-    --app=*) app=${arg#--app=} ;;
-    --workspace=*) workspace=${arg#--workspace=} ;;
-  esac
-done
 
 case ${bundle:l} in
   com.brave.browser*|com.google.chrome*|org.chromium.chromium|com.microsoft.edgemac*|com.vivaldi.vivaldi|net.imput.helium|company.thebrowser.browser)

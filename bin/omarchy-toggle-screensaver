@@ -1,5 +1,6 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+omarchy_no_args omarchy-toggle-screensaver "$@"
 FLAG="$HOME/.local/state/omarchy/toggles/screensaver-off"
 mkdir -p "$(dirname "$FLAG")"
 if [[ -f "$FLAG" ]]; then rm -f "$FLAG"; echo "Screensaver|||Enabled"

@@ -330,10 +330,19 @@ def line(provider_limits, now):
 
 
 def main():
-  args = [a for a in sys.argv[1:] if not a.startswith("--")]
+  argv = sys.argv[1:]
+  if len(argv) == 1 and argv[0] in ("-h", "--help"):
+    print("usage: omarchy-agent-usage claude|codex|grok [--force]")
+    return
+  unknown = [a for a in argv if a.startswith("-") and a != "--force"]
+  if unknown:
+    sys.stderr.write("omarchy-agent-usage: unknown argument: " + unknown[0] + "\n")
+    raise SystemExit(1)
+  args = [a for a in argv if not a.startswith("-")]
   if len(args) != 1 or args[0] not in PROVIDERS:
-    sys.exit("usage: omarchy-agent-usage claude|codex|grok [--force]")
-  found = limits(args[0], "--force" in sys.argv)
+    sys.stderr.write("usage: omarchy-agent-usage claude|codex|grok [--force]\n")
+    raise SystemExit(1)
+  found = limits(args[0], "--force" in argv)
   if found is None:
     sys.exit(1)
   text = line(found, dt.datetime.now().astimezone())

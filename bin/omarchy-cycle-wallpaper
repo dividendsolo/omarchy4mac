@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+omarchy_no_args omarchy-cycle-wallpaper "$@"
 self="$0"
 while [[ -L "$self" ]]; do
   link="$(readlink "$self")"

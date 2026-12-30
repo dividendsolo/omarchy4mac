@@ -1,9 +1,13 @@
 #!/bin/zsh
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-agent "[claude|codex|grok|hermes|openclaw|ollama:<model>]"; exit 0 ;;
+  -*) omarchy_refuse omarchy-agent "$1" ;;
+esac
+if [ "$#" -gt 1 ]; then omarchy_refuse omarchy-agent "$2"; fi
 agent="${1:-$(omarchy-default-agent)}"
 if ! omarchy-default-agent --list | cut -f1 | grep -qx -- "$agent"; then
-  echo "Usage: omarchy-agent [claude|codex|grok|hermes|openclaw|ollama:<model>]" >&2
-  exit 1
+  omarchy_refuse omarchy-agent "$agent"
 fi
 cd "$HOME/code" || exit 1
 case "$agent" in

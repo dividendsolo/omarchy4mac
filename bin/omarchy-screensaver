@@ -1,5 +1,6 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+omarchy_no_args omarchy-screensaver "$@"
 TEXT="$HOME/.config/omarchy/branding/screensaver.txt"
 [[ -f "$TEXT" ]] || { mkdir -p "$(dirname "$TEXT")"; cp "$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/omarchy/screensaver.txt" "$TEXT"; }
 

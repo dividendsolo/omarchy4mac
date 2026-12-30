@@ -1,6 +1,12 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
 set -u
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-move-to-monitor "<monitor>"; exit 0 ;;
+  -*) omarchy_refuse omarchy-move-to-monitor "$1" ;;
+esac
+if [ "$#" -gt 1 ]; then omarchy_refuse omarchy-move-to-monitor "$2"; fi
+if [ "$#" -ne 1 ]; then omarchy_usage omarchy-move-to-monitor "<monitor>" >&2; exit 1; fi
 AS="${AEROSPACE:-aerospace}"
 HS="${HS:-hs}"
 

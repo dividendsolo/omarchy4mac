@@ -156,17 +156,24 @@ install_model() {
 }
 
 case "${1:-}" in
-  --list) list_models ;;
+  -h|--help) omarchy_usage omarchy-ollama "--list | --pulled <model> | --install <model> | --run <model> | --serve [--share] [--dry-run]"; exit 0 ;;
+  --list)
+    [ "$#" -eq 1 ] || omarchy_refuse omarchy-ollama "$2"
+    list_models
+    ;;
   --pulled)
     [ -n "${2:-}" ] || usage
+    [ "$#" -eq 2 ] || omarchy_refuse omarchy-ollama "$3"
     ensure_server >/dev/null 2>&1 && pulled "$2"
     ;;
   --install)
     [ -n "${2:-}" ] || usage
+    [ "$#" -eq 2 ] || omarchy_refuse omarchy-ollama "$3"
     install_model "$2"
     ;;
   --run)
     [ -n "${2:-}" ] || usage
+    [ "$#" -eq 2 ] || omarchy_refuse omarchy-ollama "$3"
     ensure_server >&2 || exit 1
     exec ollama run "$2"
     ;;
@@ -176,10 +183,11 @@ case "${1:-}" in
       case "$arg" in
         --share) share=1 ;;
         --dry-run) dry=1 ;;
-        *) usage ;;
+        *) omarchy_refuse omarchy-ollama "$arg" ;;
       esac
     done
     serve
     ;;
-  *) usage ;;
+  "") usage ;;
+  *) omarchy_refuse omarchy-ollama "$1" ;;
 esac

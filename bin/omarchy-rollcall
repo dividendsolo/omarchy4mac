@@ -73,7 +73,7 @@ camera_line() {
 case "${1:-}" in
   -h|--help) echo "$USAGE" ;;
   "") network_lines; audio_line; display_line; camera_line ;;
-  *) echo "$USAGE" >&2; exit 2 ;;
+  *) omarchy_refuse omarchy-rollcall "$1" ;;
 esac
 
 [[ "$FAILED" == 0 ]] || exit 1

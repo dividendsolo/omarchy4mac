@@ -47,5 +47,6 @@ case "${1:-}" in
   on) on ;;
   off) off ;;
   status) if [[ -f $STATE ]]; then echo "AeroSpace"; else echo "macOS"; fi ;;
-  *) echo "usage: omarchy-gestures on|off|status" >&2; exit 2 ;;
+  -h|--help) omarchy_usage omarchy-gestures "on|off|status"; exit 0 ;;
+  *) omarchy_refuse omarchy-gestures "${1:-}" ;;
 esac

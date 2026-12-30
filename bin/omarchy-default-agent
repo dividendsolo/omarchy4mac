@@ -22,9 +22,13 @@ agent_for() {
 }
 
 usage() {
-  echo "Usage: omarchy-default-agent [--list] [--install] [claude|codex|grok|hermes|openclaw|ollama:<model>]" >&2
+  omarchy_usage omarchy-default-agent "[--list] [--install] [claude|codex|grok|hermes|openclaw|ollama:<model>]" >&2
   exit 1
 }
+
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-default-agent "[--list] [--install] [claude|codex|grok|hermes|openclaw|ollama:<model>]"; exit 0 ;;
+esac
 
 if [[ ${1:-} == --list ]]; then
   for id in claude codex grok hermes openclaw; do
@@ -50,7 +54,7 @@ fi
 if [[ ${1:-} == ollama:* ]]; then
   model="${1#ollama:}"
   label="$("$ollama" --list | awk -F"$TAB" -v wanted="$1" '$1 == wanted { print $2; exit }')"
-  [[ -n $label ]] || usage
+  [[ -n $label ]] || omarchy_refuse omarchy-default-agent "$1"
   if [[ $installing == false ]] && ! "$ollama" --pulled "$model"; then
     open -na Ghostty --args -e "$HOME/.local/bin/omarchy-tui" "$HOME/.local/bin/omarchy-default-agent" --install "$1"
     echo "Agent|||Installing $label in Ghostty"
@@ -66,7 +70,7 @@ if [[ ${1:-} == ollama:* ]]; then
   exit 0
 fi
 
-agent_for "$1" || usage
+agent_for "$1" || omarchy_refuse omarchy-default-agent "$1"
 
 if ! command -v "$agent" >/dev/null && ! zsh -lic "command -v $agent" >/dev/null 2>&1; then
   if [[ $installing == false ]]; then

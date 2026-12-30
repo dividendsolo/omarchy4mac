@@ -154,11 +154,11 @@ case "${1:-}" in
     case "${2:-}" in
       "") network_line "$1" ;;
       on|off) network_set "$1" "$2" ;;
-      *) echo "$USAGE" >&2; exit 2 ;;
+      *) omarchy_refuse omarchy-network "$2" ;;
     esac
     ;;
   -h|--help) echo "$USAGE" ;;
-  *) echo "$USAGE" >&2; exit 2 ;;
+  *) omarchy_refuse omarchy-network "$1" ;;
 esac
 
 [[ "$FAILED" == 0 ]] || exit 1

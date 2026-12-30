@@ -66,6 +66,7 @@ USAGE = """usage: omarchy-icons list
        omarchy-icons sync
        omarchy-icons palette [theme]
        omarchy-icons render <bundle> ..."""
+USAGE_LINE = "usage: omarchy-icons list|current|set <name>|sync|palette [theme]|render <bundle> ..."
 
 
 def die(message):
@@ -500,6 +501,9 @@ def rendered(bundles):
 def main(argv):
   command = argv[1] if len(argv) > 1 else ""
   rest = argv[2:]
+  if command in ("-h", "--help"):
+    print(USAGE_LINE)
+    return
   if command == "list":
     for name in known_sets():
       print(title(name))
@@ -543,8 +547,11 @@ def main(argv):
       raise SystemExit(2)
     rendered(rest)
     return
-  sys.stderr.write(USAGE + "\n")
-  raise SystemExit(2)
+  if command == "":
+    sys.stderr.write(USAGE_LINE + "\n")
+    raise SystemExit(1)
+  sys.stderr.write("omarchy-icons: unknown argument: " + command + "\n")
+  raise SystemExit(1)
 
 
 main(sys.argv)

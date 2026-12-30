@@ -1,5 +1,10 @@
 #!/bin/bash
 . "$(dirname "$(readlink -f "$0")")/../lib/omarchy4mac-env.sh"
+case "${1:-}" in
+  -h|--help) omarchy_usage omarchy-launch-screensaver "[force]"; exit 0 ;;
+  ""|force) ;;
+  *) omarchy_refuse omarchy-launch-screensaver "$1" ;;
+esac
 OFF_FLAG="$HOME/.local/state/omarchy/toggles/screensaver-off"
 
 pgrep -f '[o]marchy-screensaver$' >/dev/null && exit 0
