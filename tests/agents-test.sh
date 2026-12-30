@@ -120,6 +120,7 @@ same() {
 }
 PANEL="$TMP/panel"; TOOLS="$TMP/tools"
 mkdir -p "$PANEL/bin" "$TOOLS"
+ln -s "$HERE/../lib" "$PANEL/lib"
 ln "$HERE/../bin/omarchy-agents" "$PANEL/bin/omarchy-agents"
 ln "$HERE/../bin/omarchy-ollama" "$PANEL/bin/omarchy-ollama"
 printf '#!/bin/bash\necho 17179869184\n' > "$TOOLS/sysctl"
@@ -151,6 +152,7 @@ same "no agent installed leaves the local models" \
 echo "the launcher (bin/omarchy-agent):"
 LAUNCH="$TMP/launch"
 mkdir -p "$LAUNCH/bin" "$TMP/home/code"
+ln -s "$HERE/../lib" "$LAUNCH/lib"
 ln "$HERE/../bin/omarchy-agent" "$LAUNCH/bin/omarchy-agent"
 { printf '#!/bin/bash\n'; cat; } > "$LAUNCH/bin/omarchy-default-agent" <<'STUB'
 case "${1:-}" in
