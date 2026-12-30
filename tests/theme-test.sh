@@ -16,7 +16,7 @@ setup() {
   : > "$H/Pictures/Wallpapers/withwall_1.jpg"
   printf 'theme = omarchy-withwall\n' > "$H/.config/ghostty/config"
   : > "$LOG"
-  for cmd in osascript hs sketchybar nvim pkill; do
+  for cmd in osascript hs sketchybar launchctl nvim pkill; do
     printf '#!/bin/bash\necho "%s $*" >> "%s"\nexit 0\n' "$cmd" "$LOG" > "$STUBS/$cmd"
   done
   { printf '#!/bin/bash\n'; cat; } > "$STUBS/osascript" <<EOF
@@ -31,7 +31,8 @@ exit 0
 EOF
   printf '#!/bin/bash\n' > "$STUBS/defaults"
   printf '#!/bin/bash\ncat "$T/power" 2>/dev/null\n' > "$STUBS/pmset"
-  printf '#!/bin/bash\necho "pgrep $*" >> "%s"\n[[ "$*" == *Hammerspoon* ]]\n' "$LOG" > "$STUBS/pgrep"
+  printf '#!/bin/bash\necho "pgrep $*" >> "%s"\n[[ "$*" == *Hammerspoon* || "$*" == *sketchybar* ]]\n' "$LOG" > "$STUBS/pgrep"
+  unset TEST_SSH_CONNECTION
   chmod +x "$STUBS"/*
 }
 
@@ -39,6 +40,7 @@ run() {
   OUT="$T/out.txt"
   env -i HOME="$H" USER="$USER" PATH="$STUBS:/usr/bin:/bin" TMPDIR="$T" \
       XDG_CONFIG_HOME="$H/.config" CLAUDE_CONFIG_DIR="$H/.claude" ${SYNC_FROM:+THEME_SYNC_FROM="$SYNC_FROM"} \
+      SSH_CONNECTION="${TEST_SSH_CONNECTION:-}" \
       /bin/bash "$THEME_BIN" "$@" > "$OUT" 2>&1 < /dev/null
   CODE=$?
   LC_ALL=C sed $'s/\033\\[[0-9;]*m//g' "$OUT" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
@@ -533,6 +535,48 @@ check "exits 1" test "$CODE" -eq 1
 check "says unknown with the resolved slug" grep -q 'unknown theme: no-such-theme' "$OUT"
 check "lists the installed themes" grep -q 'Installed themes:' "$OUT"
 check "writes no state" test ! -s "$H/.config/theme-switcher/current"
+rm -rf "$T"
+
+echo "a local session reloads the bar through sketchybar:"
+setup; run withwall
+check "exits 0" test "$CODE" -eq 0
+check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
+check "calls sketchybar --reload" grep -qx 'sketchybar --reload' "$LOG"
+check "prints the reloaded line" grep -q 'sketchybar ↻ reloaded' "$OUT"
+check "does not use launchctl" bash -c "! grep -q '^launchctl' '$LOG'"
+rm -rf "$T"
+
+echo "a bar reload that fails fails soft (omarchy4mac#285):"
+setup
+printf '#!/bin/bash\necho "sketchybar $*" >> "%s"\nexit 1\n' "$LOG" > "$STUBS/sketchybar"
+chmod +x "$STUBS/sketchybar"
+run withwall
+check "exits 0" test "$CODE" -eq 0
+check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
+check "says the bar picks the theme up on its next launch" grep -q 'picks the theme up on its next launch' "$OUT"
+check "prints no reloaded line" bash -c "! grep -q 'sketchybar ↻ reloaded' '$OUT'"
+rm -rf "$T"
+
+echo "a theme set over SSH restarts the bar in the GUI launchd domain (omarchy4mac#285):"
+setup; TEST_SSH_CONNECTION="192.0.2.1 50000 192.0.2.2 22"; run withwall
+check "exits 0" test "$CODE" -eq 0
+check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
+check "restarts the bar through launchctl in the GUI domain" grep -qx "launchctl kickstart -k gui/$(id -u)/homebrew.mxcl.sketchybar" "$LOG"
+check "does not call sketchybar --reload" bash -c "! grep -q 'sketchybar --reload' '$LOG'"
+check "writes the sketchybar palette" grep -qx '  sketchybar → palette regenerated' "$OUT"
+check "prints the reloaded line" grep -q 'sketchybar ↻ reloaded' "$OUT"
+rm -rf "$T"
+
+echo "an SSH restart that fails fails soft (omarchy4mac#285):"
+setup; TEST_SSH_CONNECTION="192.0.2.1 50000 192.0.2.2 22"
+printf '#!/bin/bash\necho "launchctl $*" >> "%s"\nexit 1\n' "$LOG" > "$STUBS/launchctl"
+chmod +x "$STUBS/launchctl"
+run withwall
+check "exits 0" test "$CODE" -eq 0
+check "runs to the end (prints done.)" grep -q '^done\.' "$OUT"
+check "says the bar picks the theme up on its next launch" grep -q 'picks the theme up on its next launch' "$OUT"
+check "prints no reloaded line" bash -c "! grep -q 'sketchybar ↻ reloaded' '$OUT'"
+check "does not call sketchybar --reload" bash -c "! grep -q 'sketchybar --reload' '$LOG'"
 rm -rf "$T"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
