@@ -3,126 +3,52 @@
     "verdict": "needs_validation",
     "fingerprint": "bin/omarchy4mac-update:unverified-main-head-autoupdate",
     "title": "The daily updater runs whatever is at the head of main, with nothing in the repo that gates or verifies it",
-    "description": "install.sh loads a launchd agent that runs omarchy4mac-update at load and at 04:00 every day. The updater fast-forwards the clone to origin/main, compiles changed Swift, runs the pulled scripts and reloads the agents. It checks that the clone is clean and on main, but not that the commit is signed, tagged or passed any check. The clone is also what Hammerspoon, which holds Accessibility, loads its config from. The one CI workflow runs only by hand, so nothing in the repo stops an unreviewed commit. If anyone or anything besides the owner can put a commit on main, that commit runs on every installed Mac within a day. The daily pull itself is documented and intended; the open point is who can write to main.",
-    "claimed_root_cause": "The update consumer trusts the mutable branch head of origin/main and has no signed-commit, signed-tag or passed-check condition, so the only release gate is GitHub-side write access to main, which the repo does not show.",
+    "description": "install.sh loads a launchd agent that runs omarchy4mac-update at load and at 04:00 every day. The updater fast-forwards the clone to origin/main, compiles changed Swift, runs the pulled scripts and reloads the agents. It checks that the clone is clean and on main, but not that the commit is signed, tagged or passed any check. Hammerspoon, which holds Accessibility, also loads its config from the clone. The one CI workflow runs only by hand, so nothing in the repo stops an unreviewed commit. If anyone or anything besides the owner can put a commit on main, that commit runs on every installed Mac within a day. The daily pull itself is documented and intended; the open point is who can write to main.",
+    "claimed_root_cause": "The updater trusts the moving head of origin/main and has no signed-commit, signed-tag or passed-check condition, so the only release gate is GitHub write access to main, which the repo does not show.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "launchd/com.omarchy-mac.update.plist",
-        "line": 9,
-        "scope": "ProgramArguments",
-        "description": "launchd starts omarchy4mac-update at load and at 04:00 daily, with no user action."
-      },
-      {
-        "kind": "propagation",
-        "file": "bin/omarchy4mac-update",
-        "line": 39,
-        "scope": "main script",
-        "description": "Fetches origin; the later conditions compare only branch name, cleanliness and local-only commits."
-      },
-      {
-        "kind": "propagation",
-        "file": "bin/omarchy4mac-update",
-        "line": 47,
-        "scope": "main script",
-        "description": "Fast-forwards the live clone to origin/main without verifying the commit."
-      },
-      {
-        "kind": "sink",
-        "file": "bin/omarchy4mac-update",
-        "line": 99,
-        "scope": "main script",
-        "description": "Runs the pulled theme script; line 107 reloads the launchd agents from the pulled files."
-      }
+      {"kind": "entrypoint", "file": "launchd/com.omarchy-mac.update.plist", "line": 9, "scope": "ProgramArguments", "description": "launchd starts omarchy4mac-update at load and at 04:00 daily, with no user action."},
+      {"kind": "propagation", "file": "bin/omarchy4mac-update", "line": 39, "scope": "main script", "description": "Fetches origin. The conditions around it compare only branch name, cleanliness and local-only commits."},
+      {"kind": "propagation", "file": "bin/omarchy4mac-update", "line": 47, "scope": "main script", "description": "Fast-forwards the live clone to origin/main without verifying the commit."},
+      {"kind": "sink", "file": "bin/omarchy4mac-update", "line": 99, "scope": "main script", "description": "Runs the pulled theme script; line 107 reloads the launchd agents from the pulled files."}
     ],
     "evidence": [
-      {
-        "file": "bin/omarchy4mac-update",
-        "line": 70,
-        "description": "Compiles Swift source changed by the pull into a binary in ~/.local/bin."
-      },
-      {
-        "file": "install.sh",
-        "line": 266,
-        "description": "Hammerspoon's init.lua is a link into the clone, so a pulled change reaches an app that holds Accessibility at its next reload."
-      },
-      {
-        "file": ".github/workflows/ci.yml",
-        "line": 4,
-        "description": "CI has only a workflow_dispatch trigger, so no push or pull request to main runs it."
-      },
-      {
-        "file": "docs-site/content/docs/install.mdx",
-        "line": 52,
-        "description": "Documents the daily pull as intended behaviour: a merge to main reaches the Mac within a day."
-      }
+      {"file": "bin/omarchy4mac-update", "line": 70, "description": "Compiles Swift source changed by the pull into a binary in ~/.local/bin."},
+      {"file": "install.sh", "line": 266, "description": "Hammerspoon's init.lua is a link into the clone, so a pulled change reaches an app that holds Accessibility at its next reload."},
+      {"file": ".github/workflows/ci.yml", "line": 4, "description": "CI has only a workflow_dispatch trigger, so no push or pull request to main runs it."},
+      {"file": "docs-site/content/docs/install.mdx", "line": 52, "description": "Documents the daily pull as intended behaviour."}
     ],
     "blockers": [
       "Can any account, token or automation other than James put a commit on main of dividendsolo/omarchy4mac without a required review or a required passing check?",
-      "The branch protection rules, rulesets and collaborator list live on GitHub and are not in the repository."
+      "The branch protection rules, rulesets and list of writers live on GitHub and are not in the repository."
     ],
     "validation_plan": {
       "local": "In a throwaway HOME inside a sandbox, with a local bare repository as origin and stubs for launchctl, swiftc and theme, add an unsigned commit to the bare repository's main that changes one bin script to print a marker. Run omarchy4mac-update once and check whether it applies the commit without any verification.",
-      "deployment": "The repository owner reads the branch protection and rulesets for main and the list of accounts, deploy keys and apps with write access through the GitHub settings page or API, and records whether a review or a check is required and who can bypass it."
+      "deployment": "The repository owner reads the branch protection and rulesets for main and the list of accounts, deploy keys and apps with write access in the GitHub settings, and records whether a review or a check is required and who can bypass it."
     }
   },
   {
     "verdict": "needs_validation",
     "fingerprint": "bin/theme:reload_nvim-unowned-tmp-socket",
     "title": "A theme switch connects Neovim to any socket in /tmp, including one another local user planted",
-    "description": "To recolour open editors, theme globs /tmp/nvim.$USER/*/nvim.*.0 and /tmp/nvim*/0 and runs `nvim --server <socket> --remote-send` against every match. The only test is that the path is a socket; nobody checks who owns it. /tmp is writable by every local account. Neovim's RPC channel is two-way, so if the client nvim answers requests from the server it connected to, another local account that plants a socket such as /tmp/nvimx/0 can run commands as the user who switches theme. The switch also happens with no user action: the light/dark listener runs `theme random` when macOS changes appearance. Even without the callback, a socket that accepts and never answers can hold the theme lock.",
-    "claimed_root_cause": "reload_nvim accepts sockets from the shared /tmp by name pattern and the -S test alone, without requiring that the socket and its parent directory belong to the current user.",
+    "description": "To recolour open editors, theme globs /tmp/nvim.$USER/*/nvim.*.0 and /tmp/nvim*/0 and runs `nvim --server <socket> --remote-send` against every match. The only test is that the path is a socket; nobody checks who owns it. Every local account can write to /tmp. Neovim's RPC channel is two-way, so if the client answers requests from the server it connected to, another local account that plants a socket such as /tmp/nvimx/0 can run commands as the user who switches theme. The switch also happens with no user action, because the light/dark listener runs `theme random` when macOS changes appearance. Even without that, a socket that accepts and never answers may hold the theme lock.",
+    "claimed_root_cause": "reload_nvim accepts sockets from the shared /tmp by name pattern and the -S test alone, without requiring that the socket and its parent folder belong to the current user.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "bin/theme",
-        "line": 589,
-        "scope": "reload_nvim",
-        "description": "Lists sockets by glob under each candidate directory, which line 587 always makes include the shared /tmp."
-      },
-      {
-        "kind": "propagation",
-        "file": "bin/theme",
-        "line": 580,
-        "scope": "reload_nvim",
-        "description": "Accepts the path when it is a socket; ownership is not checked."
-      },
-      {
-        "kind": "sink",
-        "file": "bin/theme",
-        "line": 581,
-        "scope": "reload_nvim",
-        "description": "Starts nvim as the current user and connects it to the chosen socket over RPC."
-      }
+      {"kind": "entrypoint", "file": "bin/theme", "line": 589, "scope": "reload_nvim", "description": "Lists sockets by glob under each candidate folder, which line 587 always makes include the shared /tmp."},
+      {"kind": "propagation", "file": "bin/theme", "line": 580, "scope": "reload_nvim", "description": "Accepts the path when it is a socket; ownership is not checked."},
+      {"kind": "sink", "file": "bin/theme", "line": 581, "scope": "reload_nvim", "description": "Starts nvim as the current user and connects it to the chosen socket over RPC."}
     ],
     "evidence": [
-      {
-        "file": "bin/theme",
-        "line": 587,
-        "description": "The directory list is TMPDIR, the per-user Darwin temp directory, and the literal /tmp."
-      },
-      {
-        "file": "bin/theme",
-        "line": 915,
-        "description": "Every switch without --no-reload calls reload_nvim."
-      },
-      {
-        "file": "bin/theme-appearance-watch",
-        "line": 32,
-        "description": "The background listener runs a theme switch when the system appearance no longer matches the theme."
-      },
-      {
-        "file": "Brewfile",
-        "line": 12,
-        "description": "The installer installs Neovim, so the nvim branch is normally reachable."
-      }
+      {"file": "bin/theme", "line": 587, "description": "The folder list is TMPDIR, the per-user Darwin temp folder, and the literal /tmp."},
+      {"file": "bin/theme", "line": 915, "description": "Every switch without --no-reload calls reload_nvim."},
+      {"file": "bin/theme-appearance-watch", "line": 32, "description": "The background listener switches theme when the system appearance no longer matches it."},
+      {"file": "Brewfile", "line": 12, "description": "The installer installs Neovim, so this branch is normally reachable."}
     ],
     "blockers": [
       "Does the installed nvim, when run as `nvim --server <socket> --remote-send ...`, carry out an RPC request that the server on that socket sends back to it?",
       "No OS-enforced sandbox was available in this run, so the client could not be started against a test socket."
     ],
     "validation_plan": {
-      "local": "In a sandbox with no external network and a scratch HOME, start a small dummy msgpack-RPC server on a socket in the scratch directory. When nvim connects with --server and --remote-send, have the server send one nvim_exec_lua request that writes a marker file in scratch, and check whether the marker appears. Then check with a dummy second-uid socket that adding an ownership test on the socket and its directory skips it."
+      "local": "In a sandbox with no external network and a scratch HOME, start a small dummy msgpack-RPC server on a socket in the scratch folder. When nvim connects with --server and --remote-send, have the server send one nvim_exec_lua request that writes a marker file in scratch, and check whether the marker appears. Then check that an ownership test on the socket and its folder skips a socket owned by a second dummy user."
     }
   },
   {
@@ -130,39 +56,15 @@
     "fingerprint": "docs-site/nginx:analytics-prefix-double-encoded-traversal",
     "title": "The public analytics forward may let a double-encoded path leave the counter's /a/ prefix",
     "description": "nginx on the docs site forwards /_a/* and /a/* to the internal analytics-web container and means to expose only that container's /a/ routes. The location captures the rest of the path from nginx's decoded URI and pastes it, unescaped, into proxy_pass. nginx resolves a plain or once-encoded `..` first, but `/a/%252e%252e/x` becomes `/a/%2e%2e/x` on the upstream request line. If the analytics app parses that with a standard URL parser, `%2e%2e` counts as `..` and the request lands on `/x`, outside the prefix. An anonymous visitor could then reach analytics routes meant to be internal or guarded only at another hostname, and the request carries the shared visitor secret.",
-    "claimed_root_cause": "The forward builds the upstream path from a decoded regex capture without re-encoding it or limiting it to the routes the tracker needs, so nginx and the upstream can disagree about which path is requested.",
+    "claimed_root_cause": "The forward builds the upstream path from a decoded regex capture without encoding it again or limiting it to the routes the tracker needs, so nginx and the upstream can disagree about which path is requested.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "docs-site/nginx/default.conf",
-        "line": 14,
-        "scope": "location ~ ^/(?:_a|a)/(.*)$",
-        "description": "Any visitor's path under /_a/ or /a/ matches, and the remainder is captured after one decode."
-      },
-      {
-        "kind": "sink",
-        "file": "docs-site/nginx/default.conf",
-        "line": 16,
-        "scope": "proxy_pass",
-        "description": "The decoded capture goes straight into the upstream URI after /a/."
-      }
+      {"kind": "entrypoint", "file": "docs-site/nginx/default.conf", "line": 14, "scope": "location ~ ^/(?:_a|a)/(.*)$", "description": "Any visitor's path under /_a/ or /a/ matches, and the remainder is captured after one decode."},
+      {"kind": "sink", "file": "docs-site/nginx/default.conf", "line": 16, "scope": "proxy_pass", "description": "The decoded capture goes straight into the upstream URI after /a/."}
     ],
     "evidence": [
-      {
-        "file": "docs-site/nginx/default.conf",
-        "line": 21,
-        "description": "Every forwarded request also carries the shared visitor secret."
-      },
-      {
-        "file": "docs-site/README.md",
-        "line": 73,
-        "description": "Says the target is the counter container on the internal Kamal network, and that the tracker needs only /_a/script.js and /a/event."
-      },
-      {
-        "file": "tests/docs-analytics-test.sh",
-        "line": 32,
-        "description": "The test pins this proxy_pass text but tries no encoded path."
-      }
+      {"file": "docs-site/nginx/default.conf", "line": 21, "description": "Every forwarded request also carries the shared visitor secret."},
+      {"file": "docs-site/README.md", "line": 73, "description": "Says the target is the counter container on the internal Kamal network. The tracker needs only /_a/script.js and /a/event."},
+      {"file": "tests/docs-analytics-test.sh", "line": 32, "description": "The test pins this proxy_pass text but tries no encoded path."}
     ],
     "blockers": [
       "Does analytics-web answer a request for /a/%2e%2e/<route> as if it were /<route>, for a route that is not meant to be public?",
@@ -180,44 +82,14 @@
     "description": "The docs site's nginx copies the request's CF-Connecting-IP and CF-IPCountry headers into X-Visitor-IP and X-Visitor-Country and adds the shared secret that tells the counter to believe them. That is sound only when every request arrives through Cloudflare, which sets the headers itself. Nothing in the repo limits the peer: nginx has no trusted-source rule, and the Kamal proxy is configured to terminate TLS for the hostname. If the proxy can be reached without the tunnel, a visitor can choose the address and country the counter records, which forges analytics and gets around any per-address limit there.",
     "claimed_root_cause": "The forward attaches the trust secret to a client-supplied header without checking that the request came from the Cloudflare tunnel.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "docs-site/nginx/default.conf",
-        "line": 14,
-        "scope": "location ~ ^/(?:_a|a)/(.*)$",
-        "description": "Accepts analytics requests from any peer that reaches the proxy."
-      },
-      {
-        "kind": "propagation",
-        "file": "docs-site/nginx/default.conf",
-        "line": 19,
-        "scope": "proxy_set_header X-Visitor-IP",
-        "description": "Copies the request's own CF-Connecting-IP value."
-      },
-      {
-        "kind": "sink",
-        "file": "docs-site/nginx/default.conf",
-        "line": 21,
-        "scope": "proxy_set_header X-Visitor-Secret",
-        "description": "Adds the shared secret that makes the counter trust the address."
-      }
+      {"kind": "entrypoint", "file": "docs-site/nginx/default.conf", "line": 14, "scope": "location ~ ^/(?:_a|a)/(.*)$", "description": "Accepts analytics requests from any peer that reaches the proxy."},
+      {"kind": "propagation", "file": "docs-site/nginx/default.conf", "line": 19, "scope": "proxy_set_header X-Visitor-IP", "description": "Copies the request's own CF-Connecting-IP value."},
+      {"kind": "sink", "file": "docs-site/nginx/default.conf", "line": 21, "scope": "proxy_set_header X-Visitor-Secret", "description": "Adds the shared secret that makes the counter trust the address."}
     ],
     "evidence": [
-      {
-        "file": "docs-site/config/deploy.yml",
-        "line": 14,
-        "description": "The Kamal proxy terminates TLS for the hostname on ezio, so it is a listener separate from the tunnel."
-      },
-      {
-        "file": "docs-site/README.md",
-        "line": 62,
-        "description": "States that visitors arrive through the Cloudflare tunnel; the repo has no rule that enforces it."
-      },
-      {
-        "file": "docs-site/README.md",
-        "line": 84,
-        "description": "Names the outcome the secret is there to prevent: an untrusted visitor address."
-      }
+      {"file": "docs-site/config/deploy.yml", "line": 14, "description": "The Kamal proxy terminates TLS for the hostname on ezio, so it is a listener separate from the tunnel."},
+      {"file": "docs-site/README.md", "line": 62, "description": "States that visitors arrive through the Cloudflare tunnel; the repo has no rule that enforces it."},
+      {"file": "docs-site/README.md", "line": 84, "description": "Names the outcome the secret is there to prevent: an untrusted visitor address."}
     ],
     "blockers": [
       "Can anything other than the Cloudflare tunnel, such as an internet host or another machine on the network, open a connection to the Kamal proxy on ezio's ports 80 or 443?",
@@ -235,75 +107,29 @@
     "description": "init.lua loads hs.ipc and allows AppleScript, so a process running as the same user can ask Hammerspoon, which holds Accessibility, to run Lua. The claim was that this crosses macOS's permission boundary.",
     "claimed_root_cause": "The IPC channel accepts Lua from any same-user process without identifying the caller.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "hammerspoon/init.lua",
-        "line": 1,
-        "scope": "module load",
-        "description": "Opens the Hammerspoon IPC port that the hs command uses."
-      },
-      {
-        "kind": "sink",
-        "file": "hammerspoon/init.lua",
-        "line": 995,
-        "scope": "module load",
-        "description": "Also allows AppleScript to run Lua in Hammerspoon."
-      }
+      {"kind": "entrypoint", "file": "hammerspoon/init.lua", "line": 1, "scope": "module load", "description": "Opens the Hammerspoon IPC port that the hs command uses."},
+      {"kind": "sink", "file": "hammerspoon/init.lua", "line": 995, "scope": "module load", "description": "Also allows AppleScript to run Lua in Hammerspoon."}
     ],
     "evidence": [
-      {
-        "file": "install.sh",
-        "line": 266,
-        "description": "The Lua that Hammerspoon runs is a plain file in the user's own clone, writable by any process running as that user."
-      }
+      {"file": "install.sh", "line": 266, "description": "The Lua that Hammerspoon runs is a plain file in the user's own clone, writable by any process running as that user."}
     ],
-    "reason": "The channel gives a same-user process nothing it cannot already get: it can edit init.lua in the user's own clone and Hammerspoon runs it with the same permission at the next reload. The config adds no reader or writer with less authority than the user, and the AppleScript route has macOS's own Automation consent in front of it. It is kept as a hardening note."
+    "reason": "The channel gives a same-user process nothing it cannot already get: it can edit init.lua in the user's own clone, and Hammerspoon runs it with the same permission at the next reload. The config adds no caller with less authority than the user. It is kept as a hardening note."
   },
   {
     "verdict": "needs_validation",
     "fingerprint": "sketchybar/plugins/agents.sh:unpinned-bunx-ccusage",
     "title": "The status bar downloads and runs the newest ccusage from npm on its own",
-    "description": "The Claude bar item runs `bunx ccusage daily` from a script SketchyBar calls every five minutes. No version is given and nothing in the repo locks one, so bunx picks the release and runs its code as the user. It happens in the background, with output discarded, whenever a Claude login exists but its limits come back empty; a click on the item runs the same command. Whoever can publish ccusage, or a package it depends on, could therefore run code on every Mac in that state without a commit to this repo. The project pins its other downloads (the Omarchy repositories and ttfx) to commits, so this one falls outside its own rule.",
+    "description": "The Claude bar item runs `bunx ccusage daily` from a script SketchyBar calls every five minutes. No version is given and nothing in the repo locks one, so bunx picks the release and runs its code as the user. It happens in the background, with errors discarded, whenever a Claude login exists but its limits come back empty; a click on the item runs the same command. Whoever can publish ccusage, or a package it depends on, could therefore run code on every Mac in that state without a commit to this repo. The project pins its other direct downloads (the Omarchy repositories and ttfx) to commits, so this one falls outside its own rule.",
     "claimed_root_cause": "An automatically scheduled script resolves an npm package by bare name, with no version, lockfile or integrity value.",
     "trace": [
-      {
-        "kind": "entrypoint",
-        "file": "sketchybar/sketchybarrc",
-        "line": 277,
-        "scope": "agents.<provider> item",
-        "description": "SketchyBar runs agents.sh every 300 seconds."
-      },
-      {
-        "kind": "propagation",
-        "file": "sketchybar/plugins/agents.sh",
-        "line": 27,
-        "scope": "main script",
-        "description": "With a login but an empty limits line, the script goes on instead of showing limits."
-      },
-      {
-        "kind": "sink",
-        "file": "sketchybar/plugins/agents.sh",
-        "line": 32,
-        "scope": "main script",
-        "description": "bunx resolves ccusage by name and runs it as the user."
-      }
+      {"kind": "entrypoint", "file": "sketchybar/sketchybarrc", "line": 277, "scope": "agents.<provider> item", "description": "SketchyBar runs agents.sh every 300 seconds."},
+      {"kind": "propagation", "file": "sketchybar/plugins/agents.sh", "line": 27, "scope": "main script", "description": "With a login but an empty limits line, the script goes on instead of showing limits."},
+      {"kind": "sink", "file": "sketchybar/plugins/agents.sh", "line": 32, "scope": "main script", "description": "bunx resolves ccusage by name and runs it as the user."}
     ],
     "evidence": [
-      {
-        "file": "bin/omarchy-agent-usage",
-        "line": 301,
-        "description": "A failed limits check with no cached answer returns an empty list, which prints nothing and exits 0, the state that leads to bunx."
-      },
-      {
-        "file": "sketchybar/sketchybarrc",
-        "line": 283,
-        "description": "Clicking the Claude item runs the same unpinned command in a terminal."
-      },
-      {
-        "file": "tests/pins-test.sh",
-        "line": 22,
-        "description": "The repo's own tests require the ttfx download to be pinned to a commit; nothing covers ccusage."
-      }
+      {"file": "bin/omarchy-agent-usage", "line": 301, "description": "A failed limits check with no cached answer returns an empty list, which prints nothing and exits 0, the state that leads to bunx."},
+      {"file": "sketchybar/sketchybarrc", "line": 283, "description": "Clicking the Claude item runs the same unpinned command in a terminal."},
+      {"file": "tests/pins-test.sh", "line": 22, "description": "The repo's own tests require the ttfx download to be pinned to a commit; nothing covers ccusage."}
     ],
     "blockers": [
       "Does `bunx ccusage` with no version download and run a newly published release without asking, once its cached copy is stale?",
@@ -311,6 +137,28 @@
     ],
     "validation_plan": {
       "local": "In a sandbox with loopback only, point bun at a local dummy registry that serves a harmless package named ccusage at 1.0.0 whose program prints a marker. Run the agents.sh branch once, publish 1.0.1 with a different marker to the dummy registry, expire bunx's cache, run it again, and check whether the new marker appears without a prompt."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "zsh/omarchy.zsh:eff-filename-as-editor-command",
+    "title": "Picking a file with eff may run a command hidden in the file's name",
+    "description": "The eff alias opens the file picked in fzf with `$EDITOR \"$(ff)\"`. The name is quoted for the shell, but nothing tells the editor that it is a file name. The default editor is nvim, which treats an argument that starts with + as a command to run at start. So a repo, archive or download with a file at its top level named like `+!sh .x README.md` could run a command as the user who searches for the readme and picks it. Someone else chooses the file name; the user only asked to open a file. A file inside a subfolder is not affected, because its path starts with the folder name.",
+    "claimed_root_cause": "eff passes an untrusted file name to the editor without `--` or a `./` prefix, so a name can be read as an editor command.",
+    "trace": [
+      {"kind": "entrypoint", "file": "zsh/omarchy.zsh", "line": 6, "scope": "alias ff", "description": "fzf lists the files of the current folder, whose names come from whoever made the folder's contents."},
+      {"kind": "sink", "file": "zsh/omarchy.zsh", "line": 7, "scope": "alias eff", "description": "The picked name becomes the editor's first argument, with no end-of-options mark."}
+    ],
+    "evidence": [
+      {"file": "zsh/omarchy.zsh", "line": 1, "description": "EDITOR defaults to nvim when the user has not set one."},
+      {"file": "docs-site/content/docs/keybindings.md", "line": 172, "description": "The docs offer eff as the way to open a search result in the editor."}
+    ],
+    "blockers": [
+      "When eff picks a file at the top of the folder whose name starts with +, does nvim run the rest of the name as a command?",
+      "It depends on the installed fzf printing the bare name without ./ and on nvim's argument handling. Neither is in this repository, and no OS-enforced sandbox was available to run them."
+    ],
+    "validation_plan": {
+      "local": "In a sandbox with no network and a scratch HOME, make a folder with one file named `+call writefile([], 'marker')`. Run `nvim --headless \"$(fzf --filter=marker)\" +qa` there and check whether a file called marker appears. Repeat with `--` before the name and check that it does not."
     }
   }
 ]
