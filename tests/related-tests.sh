@@ -16,6 +16,7 @@ MAP=(
   "zsh/omarchy.zsh|tests/eff-test.sh"
   "tests/fixtures/icons/*|tests/icons-test.sh tests/menu-test.sh"
   "tests/related-tests.sh|tests/related-tests-test.sh"
+  "tests/check-changed.sh|tests/check-changed-test.sh"
   "bin/theme-appearance-listener.swift|tests/homebrew-prefix-test.sh tests/theme-listener-test.sh tests/usage-test.sh"
   "tests/sweep.sh|tests/sweep-test.sh"
   "tests/sweep-test.sh|tests/sweep-test.sh"
