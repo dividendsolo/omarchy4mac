@@ -280,7 +280,7 @@ for provider in grok codex claude; do
 done
 for item in agents.claude agents_notch.claude; do
   sketchybar --set "$item" \
-                   click_script="open -na Ghostty --args -e $HOME/.local/bin/omarchy-tui bunx ccusage daily"
+                   click_script="open -na Ghostty --args -e $HOME/.local/bin/omarchy-tui bunx ccusage@20.1.8 daily"
 done
 
 sketchybar --add item bar_removed left --set bar_removed drawing=off popup.drawing=off

@@ -1,5 +1,5 @@
 # Findings detail: omarchy4mac-docs, 2026-12
 
-There are no confirmed findings, so there is no `medium`, `high` or `critical` record to detail.
+There are no confirmed findings, so there is nothing to detail here.
 
-No target code ran in this audit, and a confirmed finding needs an observed local result. The five open leads, with their traces and check plans, are in `NEEDS-VALIDATION.md`.
+No target code was run, because no OS-enforced sandbox was available, and a confirmed finding needs an observed local result. The six open leads are in `NEEDS-VALIDATION.md`.
