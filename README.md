@@ -17,9 +17,10 @@ curl -fsSL https://raw.githubusercontent.com/dividendsolo/omarchy4mac/main/insta
 Installed before December 7? Run the install command once to turn on daily updates.
 
 Run the same command to update, or `omarchy4mac-update` once it is installed:
-that pulls `main`, links new commands, rebuilds a Swift helper the pull
-changed, resyncs the themes and reloads the launchd agents, and it refuses a
-checkout with local changes. The install also loads a launchd agent that runs
+that pulls `main` once GitHub reports the new commit's checks passed, links new
+commands, rebuilds a Swift helper the pull changed, resyncs the themes and
+reloads the launchd agents, and it refuses a checkout with local changes or a
+commit whose checks have not passed. The install also loads a launchd agent that runs
 `omarchy4mac-update` once a day, so `main` reaches the desktop on its own; it
 writes to `~/Library/Logs/omarchy4mac-update.log`, and
 `launchctl bootout gui/$(id -u)/com.omarchy-mac.update` turns the daily run

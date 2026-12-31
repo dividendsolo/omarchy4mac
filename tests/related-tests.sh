@@ -5,7 +5,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 
 MAP=(
+  ".github/workflows/ci.yml|tests/ci-test.sh"
   "bin/*|tests/homebrew-prefix-test.sh tests/usage-test.sh"
+  "bin/omarchy4mac-update|tests/homebrew-prefix-test.sh tests/usage-test.sh tests/update-test.sh"
+  "lib/omarchy4mac-steps.sh|tests/install-link-test.sh tests/install-services-test.sh tests/legacy-agents-test.sh tests/out-of-date-test.sh tests/update-test.sh"
   "lib/omarchy4mac-env.sh|tests/homebrew-prefix-test.sh"
   "bin/omarchy-icons|tests/homebrew-prefix-test.sh tests/icons-test.sh tests/menu-test.sh tests/usage-test.sh"
   "OMARCHY_ICONS_COMMIT|tests/icons-test.sh tests/menu-test.sh"
