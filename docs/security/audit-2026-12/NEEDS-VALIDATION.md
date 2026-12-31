@@ -1,10 +1,10 @@
 # Needs validation: omarchy4mac-docs, 2026-12
 
-Five leads, in the order worth checking. None is a confirmed vulnerability and none has a severity. Run local checks only in a sandbox with no external network and dummy data. Do not test the live site.
+Six leads, in the order worth checking. None is a confirmed vulnerability and none has a severity. Run local checks only in a sandbox with no external network and dummy data. Do not test the live site.
 
 ## 1. A theme switch connects Neovim to any socket in /tmp
 
-Fingerprint: `bin/theme:reload_nvim-unowned-tmp-socket`
+Fingerprint: `bin/theme:reload_nvim-unowned-tmp-socket` (carried from the earlier run)
 
 **Boundary:** another local account on the Mac, against the user who switches theme.
 
@@ -28,7 +28,7 @@ Fingerprint: `bin/theme:reload_nvim-unowned-tmp-socket`
 
 ## 2. The daily updater runs whatever is at the head of main
 
-Fingerprint: `bin/omarchy4mac-update:unverified-main-head-autoupdate`
+Fingerprint: `bin/omarchy4mac-update:unverified-main-head-autoupdate` (carried)
 
 **Boundary:** anyone who can write to `main`, against every installed Mac.
 
@@ -54,7 +54,7 @@ Fingerprint: `bin/omarchy4mac-update:unverified-main-head-autoupdate`
 
 ## 3. The status bar downloads and runs the newest ccusage from npm
 
-Fingerprint: `sketchybar/plugins/agents.sh:unpinned-bunx-ccusage`
+Fingerprint: `sketchybar/plugins/agents.sh:unpinned-bunx-ccusage` (carried)
 
 **Boundary:** whoever can publish `ccusage` or a package it depends on, against the Mac's user.
 
@@ -74,9 +74,32 @@ Fingerprint: `sketchybar/plugins/agents.sh:unpinned-bunx-ccusage`
 
 **Likely fix:** name an exact version in both places and add it to the pin test.
 
-## 4. The analytics forward may let a double-encoded path leave /a/
+## 4. Picking a file with eff may run a command hidden in the file's name
 
-Fingerprint: `docs-site/nginx:analytics-prefix-double-encoded-traversal`
+Fingerprint: `zsh/omarchy.zsh:eff-filename-as-editor-command` (new)
+
+**Boundary:** whoever made the contents of a folder, such as a repo or an archive, against the user who opens a file in it.
+
+**Open question:** When `eff` picks a file at the top of the folder whose name starts with `+`, does nvim run the rest of the name as a command?
+
+**Trace**
+1. `zsh/omarchy.zsh:6` lists the current folder's files in fzf.
+2. `zsh/omarchy.zsh:7` passes the picked name to the editor as its first argument, with no `--`.
+
+**Also checked**
+- `zsh/omarchy.zsh:1` makes nvim the editor when the user has set none.
+- `docs-site/content/docs/keybindings.md:172` offers `eff` as the way to open a search result.
+- A file in a subfolder is not affected, because its path starts with the folder name.
+
+**If the answer is yes,** a file named like `+!sh .x README.md` runs a command when the user searches for the readme and picks it.
+
+**Local check:** in a scratch folder, make one file named `+call writefile([], 'marker')`. Run `nvim --headless "$(fzf --filter=marker)" +qa` there and look for a file called `marker`. Repeat with `--` before the name.
+
+**Likely fix:** `alias eff='$EDITOR -- "$(ff)"'`, and the same `--` before the name in the `bat` preview on line 6.
+
+## 5. The analytics forward may let a double-encoded path leave /a/
+
+Fingerprint: `docs-site/nginx:analytics-prefix-double-encoded-traversal` (carried)
 
 **Boundary:** an anonymous docs visitor, against the analytics counter's routes outside `/a/`.
 
@@ -97,9 +120,9 @@ Fingerprint: `docs-site/nginx:analytics-prefix-double-encoded-traversal`
 
 **Likely fix:** forward only the exact paths the tracker needs.
 
-## 5. nginx vouches for a CF-Connecting-IP header from whoever sent it
+## 6. nginx vouches for a CF-Connecting-IP header from whoever sent it
 
-Fingerprint: `docs-site/nginx:cf-connecting-ip-vouched-from-any-peer`
+Fingerprint: `docs-site/nginx:cf-connecting-ip-vouched-from-any-peer` (carried)
 
 **Boundary:** a visitor who can bypass Cloudflare, against the addresses the counter trusts.
 
