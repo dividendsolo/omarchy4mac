@@ -119,6 +119,7 @@ every macOS-only entry must be a script that exists.
 | A caller's own PATH keeps the tool it names; Homebrew's folders come after it | `tests/homebrew-prefix-test.sh`, in the whole check |
 | No comments, anywhere | `bin/no-comments` and `bun tools/no-comments/check.ts --diff origin/main` |
 | Every action in `.github/workflows` is pinned to a commit | `gh actions-lock --verify`, in `.github/workflows/ci.yml` |
+| Every `bunx` run pins an exact package version | `tests/pins-test.sh`, in the whole check |
 | Every path and glob in the related-tests map matches a file, and every macOS-only entry is a script that exists | `tests/related-tests-test.sh` |
 | A pull request adds a changelog fragment under `changes/`, never an edit to `CHANGELOG.md`, which `sync-content.mjs` builds from the fragments | `tests/changelog-fragment-test.sh`, in the whole check |
 

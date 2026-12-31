@@ -29,7 +29,7 @@ LIMITS="$("$REPO/bin/omarchy-agent-usage" "$PROVIDER" 2>/dev/null)" || hide
 COST=""
 if [ "$PROVIDER" = claude ]; then
   TODAY="$(date +%Y%m%d)"
-  COST="$(PATH="$HOME/.bun/bin:$PATH" bunx ccusage daily --json --since "$TODAY" 2>/dev/null \
+  COST="$(PATH="$HOME/.bun/bin:$PATH" bunx ccusage@20.1.8 daily --json --since "$TODAY" 2>/dev/null \
     | python3 -c 'import json,sys; d=json.load(sys.stdin); print(round(sum(x.get("totalCost",0) for x in d.get("daily",[]))))' 2>/dev/null)"
 fi
 [ -n "$COST" ] && [ "$COST" -gt 0 ] && show "\$$COST" "\$$COST"
