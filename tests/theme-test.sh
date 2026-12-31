@@ -579,4 +579,26 @@ check "prints no reloaded line" bash -c "! grep -q 'sketchybar ↻ reloaded' '$O
 check "does not call sketchybar --reload" bash -c "! grep -q 'sketchybar --reload' '$LOG'"
 rm -rf "$T"
 
+echo "a theme switch reloads a Neovim socket the user owns (omarchy4mac#289):"
+setup
+mkdir -p "$T/nvim.$USER/own"
+python3 -c 'import os,socket,sys; os.chdir(os.path.dirname(sys.argv[1])); s=socket.socket(socket.AF_UNIX); s.bind(os.path.basename(sys.argv[1]))' "$T/nvim.$USER/own/nvim.1.0"
+run withwall
+check "exits 0" test "$CODE" -eq 0
+check "connects to the owned socket" grep -qF "nvim --server $T/nvim.$USER/own/nvim.1.0" "$LOG"
+check "prints the reloaded line" grep -q 'neovim.*reloaded 1 running instance(s)' "$OUT"
+rm -rf "$T"
+
+echo "a theme switch skips a Neovim socket whose parent folder is not the user's (omarchy4mac#289):"
+setup
+mkdir -p "$T/nvim.$USER"
+ln -s /tmp "$T/nvim.$USER/plant"
+python3 -c 'import os,socket,sys; os.chdir(os.path.dirname(sys.argv[1])); s=socket.socket(socket.AF_UNIX); s.bind(os.path.basename(sys.argv[1]))' "$T/nvim.$USER/plant/nvim.$$.0"
+run withwall
+check "exits 0" test "$CODE" -eq 0
+check "does not connect to the foreign socket" bash -c "! grep -q '^nvim ' '$LOG'"
+check "prints no reloaded line" bash -c "! grep -q 'neovim.*reloaded' '$OUT'"
+rm -f "/tmp/nvim.$$.0"
+rm -rf "$T"
+
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }
