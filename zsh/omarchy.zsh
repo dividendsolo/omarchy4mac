@@ -4,7 +4,7 @@ export MANROFFOPT="-c"
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 
 alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
-alias eff='$EDITOR "$(ff)"'
+alias eff='$EDITOR -- "$(ff)"'
 
 eval "$(zoxide init zsh)"
 zd() {

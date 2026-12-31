@@ -104,10 +104,10 @@ resolution_matches_map() {
 fallback_wins() {
   local w got
   FOUND=""
-  resolve_paths zsh/omarchy.zsh
+  resolve_paths README.md
   got="$FOUND"
   if [ "$(normalise "$got")" != "$(normalise "$FALLBACK")" ]; then
-    echo "    'zsh/omarchy.zsh' resolves to '$(normalise "$got")', not to the fallback pair"
+    echo "    'README.md' resolves to '$(normalise "$got")', not to the fallback pair"
     return 1
   fi
   return 0
