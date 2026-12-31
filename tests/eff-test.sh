@@ -6,14 +6,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin"
 
-cat > "$TMP/bin/fzf" <<'STUB'
-#!/bin/bash
-printf '%s\n' "+call writefile([], 'marker')"
-STUB
-cat > "$TMP/bin/editor" <<'STUB'
-#!/bin/bash
-printf '%s\n' "$@"
-STUB
+printf '%s\n' '#!/bin/bash' "printf '%s\\n' \"+call writefile([], 'marker')\"" > "$TMP/bin/fzf"
+printf '%s\n' '#!/bin/bash' 'printf "%s\n" "$@"' > "$TMP/bin/editor"
 chmod +x "$TMP/bin/fzf" "$TMP/bin/editor"
 
 fails=0
