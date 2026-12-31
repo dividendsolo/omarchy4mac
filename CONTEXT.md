@@ -590,8 +590,12 @@ a Linux builder instead of only in the macOS CI job.
   `docs-site/nginx/default.conf`, `docs-site/config/deploy.yml`) and
   served at https://omarchy4mac.dividendsolo.com through the Cloudflare tunnel.
   nginx answers the root with a 308 to https://omarchy4mac.dividendsolo.com/docs;
-  there is no root page or stub file. The container starts from the image's
-  envsubst template step, so `ANALYTICS_VISITOR_IP_SECRET` (read by
+  there is no root page or stub file. The analytics forward to the counter is
+  two exact-match locations, `/_a/script.js` and `/a/event`, each with a
+  literal `proxy_pass` path: never a regex location that pastes a captured
+  remainder into the upstream, because a double-encoded `..` in the capture
+  reaches the upstream unnormalised and can leave `/a/`. The container starts
+  from the image's envsubst template step, so `ANALYTICS_VISITOR_IP_SECRET` (read by
   `docs-site/.kamal/secrets` out of `~/.config/analytics-production.env`) filled
   into `${ANALYTICS_VISITOR_IP_SECRET}` in the config is the only substituted
   value, and nginx's own `$` variables are left alone. ezio
