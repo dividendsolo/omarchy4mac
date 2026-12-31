@@ -115,6 +115,7 @@ every macOS-only entry must be a script that exists.
 
 | Rule | Enforced by |
 |---|---|
+| An update applies a new `main` commit only when GitHub reports every check run on it passed, including the `check` job; a missing, pending, failed or unreachable check stops it and changes nothing | `tests/update-test.sh` |
 | A `bin/` script or a Hammerspoon shell-out finds Homebrew's tools, never a bare name | `tests/homebrew-prefix-test.sh`, in the whole check |
 | A caller's own PATH keeps the tool it names; Homebrew's folders come after it | `tests/homebrew-prefix-test.sh`, in the whole check |
 | No comments, anywhere | `bin/no-comments` and `bun tools/no-comments/check.ts --diff origin/main` |
@@ -190,6 +191,13 @@ a Linux builder instead of only in the macOS CI job.
 - The first `install.sh` run snapshots every setting `theme` rewrites, plus
   `~/.zshrc`, into `~/.local/state/omarchy4mac/originals`. Later runs leave that
   snapshot alone; `uninstall.sh` is the only thing that puts it back.
+- `main` has no branch protection and no ruleset: only the owner account has
+  write access, with no collaborators, deploy keys or webhooks, so any token
+  acting as the owner can push. CI runs on pushes to `main` and on pull
+  requests, and `omarchy4mac-update` asks GitHub for the new `origin/main`
+  commit's check runs and refuses it unless the `check` job and every other run
+  completed green; new commits on `main` therefore need CI on push to keep the
+  daily update moving (audit 2026-12).
 - `install.sh` and `omarchy4mac-update` write the clone's HEAD they applied to
   `~/.local/state/omarchy4mac/applied-commit` at the end of a successful run.
   `zsh/omarchy.zsh` compares that file with the clone's HEAD read from

@@ -44,6 +44,10 @@ if [ "$ahead" -ne 0 ]; then
 fi
 
 old="$(git -C "$DIR" rev-parse HEAD)"
+target="$(git -C "$DIR" rev-parse origin/main)"
+if [ "$target" != "$old" ] && ! omarchy_update_verified "$target"; then
+  stop "origin/main is at $(git -C "$DIR" rev-parse --short origin/main) and has not passed the repo's checks on GitHub; nothing was changed."
+fi
 git -C "$DIR" pull --ff-only --quiet || stop "$DIR could not fast-forward to origin/main; nothing was changed."
 new="$(git -C "$DIR" rev-parse HEAD)"
 count="$(git -C "$DIR" rev-list --count "$old..$new")"
