@@ -42,6 +42,10 @@ check "the forward sends the shared visitor secret" 1 \
   "$(grep -cF 'proxy_set_header X-Visitor-Secret "${ANALYTICS_VISITOR_IP_SECRET}";' "$TEMPLATE")"
 check "the forward resolves the counter by its network name" 1 \
   "$(grep -cF 'resolver 127.0.0.11 valid=10s ipv6=off;' "$TEMPLATE")"
+check "the forward refuses a request that did not come through the loopback proxy" 1 \
+  "$(grep -cF "if (\$http_x_forwarded_for !~ '(^|,)[[:space:]]*(127\\.0\\.0\\.1|::1|\\[::1\\])[[:space:]]*\$') {" "$TEMPLATE")"
+check "the refusal answers 403" 1 \
+  "$(grep -cF 'return 403;' "$TEMPLATE")"
 
 check "the image installs the config as an nginx template" 1 \
   "$(grep -cF 'COPY nginx/default.conf /etc/nginx/templates/default.conf.template' "$DOCKERFILE")"

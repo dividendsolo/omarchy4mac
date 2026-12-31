@@ -594,7 +594,12 @@ a Linux builder instead of only in the macOS CI job.
   envsubst template step, so `ANALYTICS_VISITOR_IP_SECRET` (read by
   `docs-site/.kamal/secrets` out of `~/.config/analytics-production.env`) filled
   into `${ANALYTICS_VISITOR_IP_SECRET}` in the config is the only substituted
-  value, and nginx's own `$` variables are left alone. ezio
+  value, and nginx's own `$` variables are left alone. The analytics forward
+  trusts the Cloudflare headers only when the request's last `X-Forwarded-For`
+  hop is loopback, which kamal-proxy sets for traffic cloudflared passes on
+  127.0.0.1; the proxy is published on loopback only and ezio's ufw
+  default-drops the rest, so no other peer can forge the visitor address
+  (`omarchy4mac#291`). ezio
   deploys it from `main`: agent-stack's pull-deploy carries it in
   `vps/config/apps.json` and `PULL_APPS` (agent-stack#560), so a merge to
   `main` puts the site live with no hand deploy, and the deploy tool's
