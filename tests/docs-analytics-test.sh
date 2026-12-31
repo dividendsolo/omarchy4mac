@@ -26,21 +26,29 @@ check "the tracker names this site" 1 \
 check "the tracker is deferred" 1 \
   "$(grep -cE '<script[^>]*defer[^>]*/_a/script\.js|<script[^>]*/_a/script\.js[^>]*defer' "$LAYOUT")"
 
-check "nginx forwards the tracker and its beacon paths" 1 \
-  "$(grep -cF 'location ~ ^/(?:_a|a)/(.*)$ {' "$TEMPLATE")"
-check "the forward reaches the counter on the internal network" 1 \
-  "$(grep -cF 'proxy_pass http://analytics-web:3000/a/$1$is_args$args;' "$TEMPLATE")"
-check "the forward drops the visitor's cookie" 1 \
+check "nginx forwards the tracker script at its exact path" 1 \
+  "$(grep -cF 'location = /_a/script.js {' "$TEMPLATE")"
+check "nginx forwards the beacon at its exact path" 1 \
+  "$(grep -cF 'location = /a/event {' "$TEMPLATE")"
+check "the script forward reaches the counter on the internal network" 1 \
+  "$(grep -cF 'proxy_pass http://analytics-web:3000/a/script.js$is_args$args;' "$TEMPLATE")"
+check "the beacon forward reaches the counter on the internal network" 1 \
+  "$(grep -cF 'proxy_pass http://analytics-web:3000/a/event$is_args$args;' "$TEMPLATE")"
+check "no analytics forward pastes a captured path into the upstream" 0 \
+  "$(grep -cE 'proxy_pass http://analytics-web:3000/[^ ]*\$[0-9]' "$TEMPLATE")"
+check "no analytics forward matches a wildcard path" 0 \
+  "$(grep -cE 'location (~|\^\~) \^/\(\?:_a\|a\)/' "$TEMPLATE")"
+check "each forward drops the visitor's cookie" 2 \
   "$(grep -cF 'proxy_set_header Cookie "";' "$TEMPLATE")"
-check "the forward drops the visitor's authorization" 1 \
+check "each forward drops the visitor's authorization" 2 \
   "$(grep -cF 'proxy_set_header Authorization "";' "$TEMPLATE")"
-check "the forward passes the visitor's address" 1 \
+check "each forward passes the visitor's address" 2 \
   "$(grep -cF 'proxy_set_header X-Visitor-IP $http_cf_connecting_ip;' "$TEMPLATE")"
-check "the forward passes the visitor's country" 1 \
+check "each forward passes the visitor's country" 2 \
   "$(grep -cF 'proxy_set_header X-Visitor-Country $http_cf_ipcountry;' "$TEMPLATE")"
-check "the forward sends the shared visitor secret" 1 \
+check "each forward sends the shared visitor secret" 2 \
   "$(grep -cF 'proxy_set_header X-Visitor-Secret "${ANALYTICS_VISITOR_IP_SECRET}";' "$TEMPLATE")"
-check "the forward resolves the counter by its network name" 1 \
+check "each forward resolves the counter by its network name" 2 \
   "$(grep -cF 'resolver 127.0.0.11 valid=10s ipv6=off;' "$TEMPLATE")"
 
 check "the image installs the config as an nginx template" 1 \

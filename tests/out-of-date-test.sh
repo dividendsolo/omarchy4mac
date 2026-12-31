@@ -40,6 +40,12 @@ setup() {
   printf '#!/bin/bash\n' > "$STUBS/swiftc"
   printf '#!/bin/bash\nexit 0\n' > "$STUBS/theme"
   printf '#!/bin/bash\nexit 0\n' > "$STUBS/launchctl"
+  RESP="$T/checks.json"
+  printf '{"check_runs":[{"name":"check","status":"completed","conclusion":"success"}]}\n' > "$RESP"
+  printf '#!/bin/bash\ncat "%s"\n' "$RESP" > "$STUBS/curl"
+  if ! command -v plutil >/dev/null 2>&1; then
+    printf '#!/bin/bash\nprintf "[\"%%s\"]\\n" "$*"\n' > "$STUBS/plutil"
+  fi
   chmod +x "$STUBS"/*
 }
 

@@ -51,6 +51,26 @@ omarchy_record_applied() {
   git -C "$root" rev-parse HEAD > "$state/applied-commit"
 }
 
+omarchy_update_verified() {
+  local sha="$1" json
+  json="$(curl -fsS --max-time 20 -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/dividendsolo/omarchy4mac/commits/$sha/check-runs" 2>/dev/null)" || return 1
+  printf '%s' "$json" | python3 -c '
+import json, sys
+try:
+    runs = json.load(sys.stdin).get("check_runs") or []
+except Exception:
+    sys.exit(1)
+found = False
+for run in runs:
+    if run.get("name") == "check" and run.get("status") == "completed" and run.get("conclusion") == "success":
+        found = True
+    if run.get("status") != "completed" or run.get("conclusion") not in ("success", "neutral", "skipped"):
+        sys.exit(1)
+sys.exit(0 if found else 1)
+'
+}
+
 omarchy_load_launchd() {
   local root="${1:-$DIR}" file name dst
   run mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
