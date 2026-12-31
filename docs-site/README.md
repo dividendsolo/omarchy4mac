@@ -70,16 +70,18 @@ soft blocked until 2026-12-24, so it serves nothing. The repo root's
 ## Analytics
 
 The pages load the counter's tracker from this site, at `/_a/script.js`, and
-nginx forwards `/_a/` and `/a/` to the counter container (`analytics-web:3000`
-on the internal Kamal network) with the visitor's address, the visitor's
-country and the shared secret, dropping the visitor's cookie and authorization.
-The tracker posts its beacons to `/a/event` on the site's own domain, so both
-paths go through the one forward. The forward trusts the Cloudflare headers
-only for a request whose `X-Forwarded-For` last hop is loopback: that is what
-kamal-proxy appends when cloudflared hands it the request on 127.0.0.1, and
-the proxy's ports are published on loopback only. Any other peer gets a 403
-instead of the secret, so a direct connection cannot pick the recorded address
-or country.
+nginx forwards that exact path and `/a/event` to the counter container
+(`analytics-web:3000` on the internal Kamal network) with the visitor's
+address, the visitor's country and the shared secret, dropping the visitor's
+cookie and authorization. The tracker posts its beacons to `/a/event` on the
+site's own domain. Each path has its own exact-match `location =` and a fixed
+upstream path, so a request can reach no other counter route through the
+forward, and a double-encoded `..` cannot leave `/a/`. Each forward trusts the
+Cloudflare headers only for a request whose `X-Forwarded-For` last hop is
+loopback: that is what kamal-proxy appends when cloudflared hands it the
+request on 127.0.0.1, and the proxy's ports are published on loopback only.
+Any other peer gets a 403 instead of the secret, so a direct connection cannot
+pick the recorded address or country.
 
 The forward needs `ANALYTICS_VISITOR_IP_SECRET`: `config/deploy.yml` passes it
 into the container and `.kamal/secrets` reads it from

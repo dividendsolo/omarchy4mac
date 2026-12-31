@@ -20,5 +20,11 @@ check "no unpinned ttfx install anywhere" \
   bash -c "! grep -rnE 'cargo install --git https://github.com/omacom/ttfx( *$| *&&)' '$ROOT/install.sh' '$ROOT/docs-site/content/docs'"
 check "install.sh pins ttfx with cargo install --rev <sha>" \
   grep -qE 'cargo install --git https://github.com/omacom/ttfx --rev [0-9a-f]{40}( |$)' "$ROOT/install.sh"
+check "agents.sh pins ccusage to one exact version" \
+  grep -qE 'bunx ccusage@[0-9]+\.[0-9]+\.[0-9]+ daily' "$ROOT/sketchybar/plugins/agents.sh"
+check "no unpinned ccusage run in the bar" \
+  bash -c "! grep -nE 'bunx ccusage( |\$)' '$ROOT/sketchybar/plugins/agents.sh' '$ROOT/sketchybar/sketchybarrc'"
+check "the Claude click script pins the same ccusage version" \
+  bash -c "a=\$(grep -oE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+' '$ROOT/sketchybar/plugins/agents.sh' | head -1); b=\$(grep -oE 'ccusage@[0-9]+\.[0-9]+\.[0-9]+' '$ROOT/sketchybar/sketchybarrc' | head -1); [ -n \"\$a\" ] && [ \"\$a\" = \"\$b\" ]"
 
 [[ "$fails" -eq 0 ]] && echo "PASS" || { echo "FAIL: $fails check(s)"; exit 1; }

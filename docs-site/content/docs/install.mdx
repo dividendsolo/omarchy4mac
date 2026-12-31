@@ -41,9 +41,12 @@ omarchy4mac-update
 ```
 
 It stops and changes nothing when the clone has uncommitted changes, is on a
-branch other than `main`, or has commits `origin/main` does not have. Otherwise
-it runs `git fetch origin` and `git pull --ff-only`, then links any new `bin/`
-script into `~/.local/bin`, rebuilds `theme-appearance-listener` or
+branch other than `main`, has commits `origin/main` does not have, or when the
+new `main` commit has not passed the repo's checks on GitHub. Otherwise it runs
+`git fetch origin`, asks GitHub for the new commit's check runs and refuses it
+while any is missing, pending or failed, runs `git pull --ff-only`, then links
+any new `bin/` script into `~/.local/bin`, rebuilds
+`theme-appearance-listener` or
 `omarchy-video-wallpaper` when the pull changed its `.swift` source or its
 binary is missing, runs `theme --sync`, and reloads the launchd agents so each
 one runs the new code. It prints the old and new commit and the number of

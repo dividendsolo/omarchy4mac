@@ -40,6 +40,12 @@ setup() {
   printf 'out=""\nwhile [ "$#" -gt 0 ]; do\n  if [ "$1" = "-o" ]; then shift; out="$1"; fi\n  shift\ndone\nprintf built > "$out"\nchmod +x "$out"\n' >> "$STUBS/swiftc"
   printf '#!/bin/bash\necho "theme $*" >> "%s"\n' "$LOG" > "$STUBS/theme"
   printf '#!/bin/bash\necho "launchctl $*" >> "%s"\n' "$LOG" > "$STUBS/launchctl"
+  RESP="$T/checks.json"
+  printf '{"check_runs":[{"name":"check","status":"completed","conclusion":"success"},{"name":"docs","status":"completed","conclusion":"success"}]}\n' > "$RESP"
+  printf '#!/bin/bash\necho "curl $*" >> "%s"\nif [ -f "%s/curl-down" ]; then exit 7; fi\ncat "%s"\n' "$LOG" "$T" "$RESP" > "$STUBS/curl"
+  if ! command -v plutil >/dev/null 2>&1; then
+    printf '#!/bin/bash\nprintf "[\"%%s\"]\\n" "$*"\n' > "$STUBS/plutil"
+  fi
   chmod +x "$STUBS"/*
   : > "$LOG"
 }
@@ -79,14 +85,77 @@ check "the update agent's installed plist is refreshed" [ -f "$H/Library/LaunchA
 check "the pulled .swift change rebuilt its binary" grep -q 'sample.swift' "$LOG"
 check "the output names the old and new short commit" grep -q "$OLD_SHORT -> $(git -C "$T/clone" rev-parse --short HEAD)" "$OUT"
 check "the output names the commit count" grep -q '1 commit(s) pulled' "$OUT"
+check "the update asked GitHub for the new commit's checks" grep -q "^curl .*commits/$WANT/check-runs" "$LOG"
+
+echo "a commit with a failed check is refused and changes nothing:"
+setup
+printf '#!/bin/bash\necho marker\n' > "$ORIGIN/bin/omarchy-hello"
+chmod +x "$ORIGIN/bin/omarchy-hello"
+commit "$ORIGIN" two
+HEAD_BEFORE="$(git -C "$T/clone" rev-parse HEAD)"
+printf '{"check_runs":[{"name":"check","status":"completed","conclusion":"success"},{"name":"docs","status":"completed","conclusion":"failure"}]}\n' > "$RESP"
+run_update
+check "it exits non-zero" [ "$CODE" -ne 0 ]
+check "it says the new head has not passed the checks" grep -q 'not passed the repo' "$OUT"
+check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
+check "the new script was not linked" [ ! -e "$H/.local/bin/omarchy-hello" ]
+check "no theme sync" bash -c "! grep -q theme '$LOG'"
+
+echo "a pending check is refused and changes nothing:"
+setup
+printf '#!/bin/bash\necho marker\n' > "$ORIGIN/bin/omarchy-hello"
+chmod +x "$ORIGIN/bin/omarchy-hello"
+commit "$ORIGIN" two
+HEAD_BEFORE="$(git -C "$T/clone" rev-parse HEAD)"
+printf '{"check_runs":[{"name":"check","status":"in_progress","conclusion":null}]}\n' > "$RESP"
+run_update
+check "it exits non-zero" [ "$CODE" -ne 0 ]
+check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
+check "no theme sync" bash -c "! grep -q theme '$LOG'"
+
+echo "a commit with no check run at all is refused:"
+setup
+printf '#!/bin/bash\necho marker\n' > "$ORIGIN/bin/omarchy-hello"
+chmod +x "$ORIGIN/bin/omarchy-hello"
+commit "$ORIGIN" two
+HEAD_BEFORE="$(git -C "$T/clone" rev-parse HEAD)"
+printf '{"check_runs":[]}\n' > "$RESP"
+run_update
+check "it exits non-zero" [ "$CODE" -ne 0 ]
+check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
+
+echo "a commit with no check job, only another run, is refused:"
+setup
+printf '#!/bin/bash\necho marker\n' > "$ORIGIN/bin/omarchy-hello"
+chmod +x "$ORIGIN/bin/omarchy-hello"
+commit "$ORIGIN" two
+HEAD_BEFORE="$(git -C "$T/clone" rev-parse HEAD)"
+printf '{"check_runs":[{"name":"docs","status":"completed","conclusion":"success"}]}\n' > "$RESP"
+run_update
+check "it exits non-zero" [ "$CODE" -ne 0 ]
+check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
+
+echo "when GitHub cannot be reached the update is refused:"
+setup
+printf '#!/bin/bash\necho marker\n' > "$ORIGIN/bin/omarchy-hello"
+chmod +x "$ORIGIN/bin/omarchy-hello"
+commit "$ORIGIN" two
+HEAD_BEFORE="$(git -C "$T/clone" rev-parse HEAD)"
+: > "$T/curl-down"
+run_update
+check "it exits non-zero" [ "$CODE" -ne 0 ]
+check "it says the new head has not passed the checks" grep -q 'not passed the repo' "$OUT"
+check "HEAD did not move" [ "$(git -C "$T/clone" rev-parse HEAD)" = "$HEAD_BEFORE" ]
 
 echo "nothing new on origin:"
+setup
 run_update
 check "it exits 0" [ "$CODE" -eq 0 ]
 check "it says it is up to date" grep -q 'already up to date at' "$OUT"
 check "no swift rebuild" bash -c "! grep -q swiftc '$LOG'"
 check "no theme sync" bash -c "! grep -q theme '$LOG'"
 check "no service restart" bash -c "! grep -q launchctl '$LOG'"
+check "no check query was made" bash -c "! grep -q '^curl ' '$LOG'"
 
 echo "a missing binary is rebuilt with nothing pulled:"
 setup
